@@ -1,10 +1,13 @@
 import json
 import os
+import sys
 import click
 from pathlib import Path
 
-from .config import Config, EmailConfig
+from .config import Config, EmailConfig, load_config, get_config_path
 from .hooks.install import install_hooks
+from .daemon import Daemon
+from .logging_config import setup_logger
 
 
 @click.group(invoke_without_command=True)
@@ -104,21 +107,69 @@ def setup():
 
 
 @main.command()
-def start():
+@click.option('--foreground', '-f', is_flag=True, help='Run in foreground')
+def start(foreground: bool):
     """Start the daemon."""
-    click.echo("Starting daemon...")
+    config_path = get_config_path()
+    if not config_path.exists():
+        click.echo("Error: Not configured. Run 'claude-remote-control setup' first.")
+        sys.exit(1)
+
+    config = load_config(config_path)
+    state_path = Path.home() / ".claude-remote-control"
+    logger = setup_logger("daemon", config.log_file)
+
+    daemon = Daemon(config, state_path)
+
+    if foreground:
+        click.echo("Starting daemon in foreground...")
+        daemon.start()
+    else:
+        # TODO: Implement proper daemonization
+        click.echo("Starting daemon in foreground (daemonize not yet implemented)...")
+        daemon.start()
 
 
 @main.command()
 def stop():
     """Stop the daemon."""
-    click.echo("Stopping daemon...")
+    # TODO: Implement via Unix socket IPC
+    click.echo("Stopping daemon... (IPC not yet implemented)")
 
 
 @main.command()
 def status():
     """Show current status."""
-    click.echo("Status: not implemented")
+    config_path = get_config_path()
+    if not config_path.exists():
+        click.echo("Status: Not configured")
+        return
+
+    state_path = Path.home() / ".claude-remote-control"
+    sessions_path = state_path / "sessions"
+    requests_path = state_path / "requests"
+
+    # Count active sessions
+    active_sessions = 0
+    if sessions_path.exists():
+        for f in sessions_path.glob("*.json"):
+            with open(f) as fp:
+                data = json.load(fp)
+                if data.get("status") == "active":
+                    active_sessions += 1
+
+    # Count pending requests
+    pending_requests = 0
+    if requests_path.exists():
+        for f in requests_path.glob("*.json"):
+            with open(f) as fp:
+                data = json.load(fp)
+                if data.get("status") == "pending":
+                    pending_requests += 1
+
+    click.echo(f"Status: Configured")
+    click.echo(f"Active sessions: {active_sessions}")
+    click.echo(f"Pending requests: {pending_requests}")
 
 
 @main.command()
