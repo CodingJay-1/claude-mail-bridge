@@ -1,17 +1,27 @@
 import re
+import html
 from typing import Tuple, Optional
 
 
 def parse_reply_content(raw_body: str) -> str:
     """Clean email reply content by removing quotes and signatures."""
-    lines = raw_body.strip().split('\n')
+    # Step 1: Decode HTML entities
+    text = html.unescape(raw_body)
+
+    # Step 2: Normalize line endings (\r\n -> \n)
+    text = text.replace('\r\n', '\n').replace('\r', '\n')
+
+    # Step 3: Normalize non-breaking spaces (&nbsp; -> space)
+    text = text.replace('\xa0', ' ')
+
+    lines = text.strip().split('\n')
     cleaned_lines = []
     in_quote = False
 
     for line in lines:
-        # Stop at signature separator (standard email signature marker)
-        # Also handle QQ mail style: "------------------ 原始邮件 ------------------"
         stripped = line.strip()
+
+        # Stop at signature separator (standard email signature marker)
         if stripped == '--' or stripped.startswith('-- ') or re.match(r'^-{3,}', stripped):
             break
 
@@ -19,7 +29,7 @@ def parse_reply_content(raw_body: str) -> str:
         if '原始邮件' in stripped or 'Original Message' in stripped:
             break
 
-        # Stop at quoted content (email client added)
+        # Stop at Gmail/iCloud "On ... wrote:" quote header
         if re.match(r'^On .* wrote:', line, re.IGNORECASE):
             in_quote = True
 
