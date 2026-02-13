@@ -1,0 +1,117 @@
+"""Tests for state management."""
+from datetime import datetime, timezone
+
+
+def test_session_to_dict():
+    """Test Session serialization to dict."""
+    from claude_remote_control.state import Session
+
+    session = Session(
+        id="session_001",
+        status="active",
+        project="test-project",
+        branch="main",
+        working_dir="/home/user/test",
+        tmux_session="test-tmux",
+        started_at=datetime(2025, 2, 13, 15, 0, 0, tzinfo=timezone.utc)
+    )
+
+    data = session.to_dict()
+
+    assert data["id"] == "session_001"
+    assert data["status"] == "active"
+    assert data["started_at"] == "2025-02-13T15:00:00+00:00"
+
+
+def test_permission_request_to_dict():
+    """Test PermissionRequest serialization to dict."""
+    from claude_remote_control.state import PermissionRequest
+
+    request = PermissionRequest(
+        id="perm_abc123",
+        type="permission",
+        status="pending",
+        session_id="session_001",
+        created_at=datetime(2025, 2, 13, 15, 30, 0, tzinfo=timezone.utc),
+        expires_at=datetime(2025, 2, 13, 17, 30, 0, tzinfo=timezone.utc),
+        screen_hash="abc123hash",
+        request={"tool": "Bash", "command": "rm -rf /tmp/*.log", "description": "clean temp"}
+    )
+
+    data = request.to_dict()
+
+    assert data["id"] == "perm_abc123"
+    assert data["status"] == "pending"
+    assert data["screen_hash"] == "abc123hash"
+    assert data["request"]["tool"] == "Bash"
+
+
+def test_permission_request_is_expired():
+    """Test PermissionRequest expiration check."""
+    from claude_remote_control.state import PermissionRequest
+
+    # Expired request
+    request = PermissionRequest(
+        id="perm_001",
+        type="permission",
+        status="pending",
+        session_id="session_001",
+        created_at=datetime(2025, 2, 13, 10, 0, 0, tzinfo=timezone.utc),
+        expires_at=datetime(2025, 2, 13, 11, 0, 0, tzinfo=timezone.utc),
+        screen_hash="hash",
+        request={"tool": "Bash", "command": "test"}
+    )
+
+    assert request.is_expired() is True
+
+    # Not expired
+    from datetime import timedelta
+    future = datetime.now(timezone.utc) + timedelta(hours=2)
+    request2 = PermissionRequest(
+        id="perm_002",
+        type="permission",
+        status="pending",
+        session_id="session_001",
+        created_at=datetime.now(timezone.utc),
+        expires_at=future,
+        screen_hash="hash",
+        request={"tool": "Bash", "command": "test"}
+    )
+
+    assert request2.is_expired() is False
+
+
+def test_permission_request_is_pending():
+    """Test PermissionRequest pending status check."""
+    from claude_remote_control.state import PermissionRequest
+    from datetime import timedelta
+
+    # Pending and not expired
+    future = datetime.now(timezone.utc) + timedelta(hours=2)
+    request = PermissionRequest(
+        id="perm_001",
+        type="permission",
+        status="pending",
+        session_id="session_001",
+        created_at=datetime.now(timezone.utc),
+        expires_at=future,
+        screen_hash="hash",
+        request={"tool": "Bash", "command": "test"}
+    )
+
+    assert request.is_pending() is True
+
+    # Expired pending should not be pending
+    past = datetime.now(timezone.utc) - timedelta(hours=2)
+    request2 = PermissionRequest(
+        id="perm_002",
+        type="permission",
+        status="pending",
+        session_id="session_001",
+        created_at=past - timedelta(hours=1),
+        expires_at=past,
+        screen_hash="hash",
+        request={"tool": "Bash", "command": "test"}
+    )
+
+    assert request2.is_pending() is False
