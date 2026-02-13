@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "claude-remote-control"
+version = "0.1.0"
+description = "Remote control service for Claude Code via email"
+requires-python = ">=3.9"
+dependencies = [
+    "click>=8.0",
+]
+
+[project.scripts]
+claude-remote-control = "claude_remote_control.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
