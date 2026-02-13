@@ -10,7 +10,13 @@ def parse_reply_content(raw_body: str) -> str:
 
     for line in lines:
         # Stop at signature separator (standard email signature marker)
-        if line.strip() == '--' or line.strip().startswith('-- '):
+        # Also handle QQ mail style: "------------------ 原始邮件 ------------------"
+        stripped = line.strip()
+        if stripped == '--' or stripped.startswith('-- ') or re.match(r'^-{3,}', stripped):
+            break
+
+        # Stop at QQ mail "原始邮件" separator
+        if '原始邮件' in stripped or 'Original Message' in stripped:
             break
 
         # Stop at quoted content (email client added)

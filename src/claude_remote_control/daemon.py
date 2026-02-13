@@ -1,8 +1,10 @@
 import time
 import signal
 import logging
+import os
+import json
 from pathlib import Path
-from typing import Optional
+from typing import Optional, Set
 
 from .config import Config
 from .state import StateManager, Session, PermissionRequest
@@ -22,6 +24,28 @@ class Daemon:
         self.email_receiver = EmailReceiver(config.email)
         self.tmux = TmuxController()
         self.running = False
+        self.pid = os.getpid()
+        self._processed_message_ids: Set[str] = self._load_processed_ids()
+        self._processed_ids_file = state_path / "processed_emails.json"
+
+    def _load_processed_ids(self) -> Set[str]:
+        """Load set of already processed message IDs."""
+        path = self.state_path / "processed_emails.json"
+        if path.exists():
+            try:
+                with open(path) as f:
+                    return set(json.load(f))
+            except Exception:
+                pass
+        return set()
+
+    def _save_processed_ids(self):
+        """Save processed message IDs to disk."""
+        try:
+            with open(self._processed_ids_file, 'w') as f:
+                json.dump(list(self._processed_message_ids), f)
+        except Exception as e:
+            logger.warning(f"Failed to save processed IDs: {e}")
 
     def start(self):
         """Start the daemon main loop."""
@@ -31,13 +55,34 @@ class Daemon:
 
         logger.info("Daemon started")
 
-        while self.running:
-            try:
-                self._poll_and_process()
-            except Exception as e:
-                logger.error(f"Error in main loop: {e}")
+        try:
+            while self.running:
+                try:
+                    self._poll_and_process()
+                except KeyboardInterrupt:
+                    logger.info("KeyboardInterrupt received, stopping...")
+                    self.running = False
+                    break
+                except Exception as e:
+                    logger.error(f"Error in main loop: {e}", exc_info=True)
+                    # 对于严重错误，停止运行
+                    error_str = str(e).lower()
+                    if "authentication" in error_str or "login" in error_str or "auth" in error_str:
+                        logger.error("Authentication/login error, stopping daemon")
+                        self.running = False
+                        break
 
-            time.sleep(self.config.poll_interval)
+                # 只在仍然运行时才 sleep
+                # 使用分段 sleep 以便更快响应 Ctrl+C
+                if self.running:
+                    for _ in range(10):  # 分成 10 次小 sleep
+                        if not self.running:
+                            break
+                        time.sleep(self.config.poll_interval / 10)
+        except KeyboardInterrupt:
+            logger.info("KeyboardInterrupt received, stopping...")
+        finally:
+            logger.info("Daemon stopped")
 
     def stop(self):
         """Stop the daemon."""
@@ -45,6 +90,7 @@ class Daemon:
         logger.info("Daemon stopping")
 
     def _handle_signal(self, signum, frame):
+        """Handle stop signals gracefully."""
         logger.info(f"Received signal {signum}")
         self.stop()
 
@@ -61,12 +107,34 @@ class Daemon:
 
     def _process_reply(self, reply: dict):
         """Process a single email reply."""
+        message_id = reply.get('message_id', '')
         from_addr = reply.get('from', '')
+        in_reply_to = reply.get('in_reply_to', '')
+
+        # Skip if already processed
+        if message_id and message_id in self._processed_message_ids:
+            logger.debug(f"Skipping already processed email: {message_id}")
+            return
 
         # Verify sender
         if from_addr not in self.config.trusted_senders:
             logger.warning(f"Ignoring reply from untrusted sender: {from_addr}")
             return
+
+        # Must be a reply (have In-Reply-To header) to avoid processing our own sent emails
+        if not in_reply_to:
+            logger.debug(f"Ignoring email without In-Reply-To header (not a reply)")
+            return
+
+        # Verify In-Reply-To matches one of our sent emails
+        if not self._is_our_email(in_reply_to):
+            logger.warning(f"Ignoring reply to unknown email: {in_reply_to[:50]}...")
+            return
+
+        # Mark as processed BEFORE handling to prevent re-processing on error
+        if message_id:
+            self._processed_message_ids.add(message_id)
+            self._save_processed_ids()
 
         # Parse content
         raw_body = reply.get('body', '')
@@ -88,6 +156,29 @@ class Daemon:
             self._handle_status(reply)
         elif cmd_type == 'custom':
             self._handle_custom_command(arg)
+
+    def _is_our_email(self, message_id: str) -> bool:
+        """Check if a message ID belongs to one of our sent emails."""
+        # Check against all known email_thread_ids in sessions and requests
+        for path in (self.state_path / "sessions").glob("*.json"):
+            try:
+                with open(path) as f:
+                    data = json.load(f)
+                if data.get("email_thread_id") == message_id:
+                    return True
+            except Exception:
+                continue
+
+        for path in (self.state_path / "requests").glob("*.json"):
+            try:
+                with open(path) as f:
+                    data = json.load(f)
+                if data.get("email_thread_id") == message_id:
+                    return True
+            except Exception:
+                continue
+
+        return False
 
     def _handle_approve(self, request_id: Optional[str]):
         """Handle approval command."""
@@ -147,12 +238,11 @@ class Daemon:
         pass
 
     def _handle_custom_command(self, command: str):
-        """Handle custom command injection."""
-        # Get current session and inject command
-        session = self.tmux.get_current_session()
-        if session:
-            self.tmux.send_keys(session, command)
-            logger.info(f"Injected command: {command}")
+        """Handle unrecognized command - DISABLED for safety."""
+        # SECURITY: Custom command injection is disabled to prevent accidental
+        # execution of arbitrary commands. If this feature is needed, add
+        # proper validation and explicit user opt-in.
+        logger.warning(f"Ignoring unrecognized command (custom injection disabled): {command[:50]}...")
 
     def _cleanup_expired_requests(self):
         """Remove expired request files."""
