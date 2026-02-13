@@ -1,4 +1,10 @@
+import json
+import os
 import click
+from pathlib import Path
+
+from .config import Config, EmailConfig
+from .hooks.install import install_hooks
 
 
 @click.group(invoke_without_command=True)
@@ -7,7 +13,94 @@ import click
 def main(ctx):
     """Claude Remote Control - Remote management for Claude Code."""
     if ctx.invoked_subcommand is None:
-        click.echo(ctx.get_help())
+        # No subcommand, check if setup needed
+        config_path = Path.home() / ".claude-remote-control" / "config.json"
+        if not config_path.exists():
+            ctx.invoke(setup)
+        else:
+            click.echo(ctx.get_help())
+
+
+@main.command()
+def setup():
+    """Interactive setup for first-time use."""
+    click.echo("Claude Remote Control Setup")
+    click.echo("=" * 40)
+
+    config_path = Path.home() / ".claude-remote-control" / "config.json"
+
+    # Check if already configured
+    if config_path.exists():
+        if not click.confirm("Config already exists. Overwrite?"):
+            return
+
+    # Get email settings
+    email = click.prompt("Email address", type=str)
+
+    click.echo("\nSelect email provider:")
+    click.echo("1. QQ Mail (smtp.qq.com)")
+    click.echo("2. Gmail (smtp.gmail.com)")
+    click.echo("3. Custom")
+
+    provider = click.prompt("Provider", type=int, default=1)
+
+    if provider == 1:
+        smtp_host = "smtp.qq.com"
+        smtp_port = 465
+        imap_host = "imap.qq.com"
+        imap_port = 993
+    elif provider == 2:
+        smtp_host = "smtp.gmail.com"
+        smtp_port = 465
+        imap_host = "imap.gmail.com"
+        imap_port = 993
+    else:
+        smtp_host = click.prompt("SMTP host", type=str)
+        smtp_port = click.prompt("SMTP port", type=int, default=465)
+        imap_host = click.prompt("IMAP host", type=str)
+        imap_port = click.prompt("IMAP port", type=int, default=993)
+
+    password = click.prompt("Authorization code / App password", type=str, hide_input=True)
+
+    # Create config
+    config = Config(
+        email=EmailConfig(
+            smtp_host=smtp_host,
+            smtp_port=smtp_port,
+            imap_host=imap_host,
+            imap_port=imap_port,
+            user=email,
+            password=password
+        ),
+        trusted_senders=[email]
+    )
+
+    # Save config
+    config_path.parent.mkdir(parents=True, exist_ok=True)
+    with open(config_path, 'w') as f:
+        json.dump({
+            "email": {
+                "smtp_host": config.email.smtp_host,
+                "smtp_port": config.email.smtp_port,
+                "imap_host": config.email.imap_host,
+                "imap_port": config.email.imap_port,
+                "user": config.email.user,
+                "password": config.email.password
+            },
+            "trusted_senders": config.trusted_senders,
+            "poll_interval": config.poll_interval
+        }, f, indent=2)
+
+    # Set restrictive permissions
+    os.chmod(config_path, 0o600)
+    click.echo(f"\nConfig saved to {config_path} (permissions: 600)")
+
+    # Install hooks
+    if click.confirm("\nInstall Claude Code hooks?", default=True):
+        install_hooks()
+        click.echo("Hooks installed successfully")
+
+    click.echo("\nSetup complete! Run 'claude-remote-control start' to begin.")
 
 
 @main.command()
