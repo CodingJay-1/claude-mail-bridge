@@ -1,5 +1,11 @@
 # Claude Remote Control - 设计文档
 
+## 核心原则
+
+> **错误输入的后果远比漏掉输入的后果严重，拒绝任何有可能的错误输入！**
+
+在设计任何过滤、审批逻辑时，宁可漏掉（不处理、让终端继续等待），也不要产生错误的输入（重复批准、错误批准）。任何有歧义或不确定的情况，都应该选择保守策略——不执行。
+
 ## 项目概述
 
 Claude Remote Control 是一个为 Claude Code 提供远程控制能力的服务，支持：
@@ -110,19 +116,47 @@ Claude Remote Control 是一个为 Claude Code 提供远程控制能力的服务
 ## 目录结构
 
 ```
-~/claude-remote-control/          # 配置目录，权限 600
-├── config.json                   # 邮箱配置
-
-~/.local/share/claude-remote/     # 数据目录
+~/.claude-remote-control/         # 统一管理目录
+├── config.json                   # 邮箱配置（权限 600）
 ├── daemon.log                    # 日志文件，最大 10MB
-
-/tmp/claude-remote/{user}/        # 状态文件目录
-├── sessions/
+├── sessions/                     # 会话状态
 │   └── session_001.json
-├── requests/
+├── requests/                     # 权限请求
 │   └── perm_abc123.json
-└── daemon.sock                   # Unix socket
+└── daemon.sock                   # Unix socket (IPC)
 ```
+
+**设计说明**：
+- 所有数据统一在 `~/.claude-remote-control/` 下管理
+- 不再使用 `/tmp` 目录，避免临时文件被清理的问题
+- `config.json` 包含敏感信息（授权码），权限必须为 600
+
+## 安全考虑
+
+### 已有安全措施
+
+| 措施 | 说明 |
+|------|------|
+| 配置文件权限 600 | 防止其他用户读取授权码 |
+| 发件人验证 | 只接受配置邮箱的回复 |
+| 严格过滤请求 | 宁可漏掉也不错误执行 |
+| SSL/TLS | SMTP/IMAP 使用加密连接 |
+
+### 潜在风险与对策
+
+| 风险 | 级别 | 对策 |
+|------|------|------|
+| 状态文件被读取 | 中 | 目录权限 700，文件权限 600 |
+| Unix socket 被访问 | 中 | Socket 权限限制，仅当前用户可访问 |
+| 邮件内容泄露 | 低 | 邮件本身不加密，敏感命令需用户自行判断 |
+| tmux 会话劫持 | 低 | 需要有系统访问权限，属于系统层面问题 |
+| 状态文件竞争 | 低 | 使用文件锁或原子写入 |
+
+### 不在范围内的风险
+
+- 服务器被入侵：属于系统安全问题
+- 邮箱账号被盗：属于邮箱安全问题
+- 网络中间人攻击：SSL/TLS 已保护
 
 ## 功能详解
 
@@ -300,8 +334,9 @@ Stop → stopped
 
 ### 权限请求处理
 
+- **Hook 不阻塞**：PermissionRequest hook 发邮件后立即退出，让终端显示审批提示
+- **有效期 2 小时**：请求文件 `expires_at = now + 2h`，过期后忽略邮件回复
 - **顺序处理**：多个权限请求按顺序审批，前一个批准后才处理下一个
-- **永不过期**：权限请求一直等待，直到用户处理（邮件或终端）
 - **状态恢复**：daemon 重启后从状态文件恢复未处理的请求
 
 ## 终端与邮件并行审批
@@ -311,30 +346,34 @@ Stop → stopped
 ```
 Claude 请求权限
     ↓
-同时触发:
-├── 终端显示 [y/n/a] 等待
-└── 发送审批邮件（勿扰期间不发）
-    ↓
+PermissionRequest hook 执行
+├── 检查白名单 → 返回 approve（自动批准）
+└── 非白名单:
+    ├── 创建请求文件 (status: pending, expires_at: now+2h, screen_hash: xxx)
+    ├── 发送审批邮件（勿扰期间不发）
+    └── 立即退出 → 终端显示 [y/n/a] 提示
+
 用户操作（任一）:
-├── 终端按键 → 更新状态文件 → 邮件回复被忽略
-└── 邮件回复 → 更新状态文件 → 终端等待解除
+├── 终端按键 → Claude Code 处理 → 请求结束
+└── 邮件回复 "approve/deny" → daemon:
+    ├── 检查 status == pending && expires_at > now
+    ├── 获取当前 tmux 屏幕 top10 行 hash
+    ├── 比较 hash vs 请求文件中的 screen_hash
+    │   ├── 相同 → 还在等待 → tmux send-keys 'y' 或 'n' → 审批通过/拒绝
+    │   └── 不同 → 用户已操作 → 忽略邮件，记录日志
+    └── 更新状态文件
 ```
 
-### 优先级
+### 请求有效性判断（严格过滤）
 
-**终端优先**：如果终端已处理，后续邮件回复忽略
+遵循核心原则"错误输入的后果远比漏掉输入的后果严重"，daemon 处理邮件回复时进行严格检查：
 
-### 请求有效性判断
+**必须全部满足才处理邮件回复**：
+1. `status == pending` — 请求未被处理过
+2. `expires_at > now` — 请求未过期（2 小时有效期）
+3. `screen_hash == 当前 tmux top10 行 hash` — 终端还在等待
 
-通过状态文件判断：
-```json
-{
-  "id": "perm_abc123",
-  "status": "pending"  // pending → approved/denied
-}
-```
-
-如果 status 不是 `pending`，则忽略邮件回复。
+**任何一项不满足 → 忽略邮件回复，不做任何操作**
 
 ## 邮件关联机制
 
@@ -388,6 +427,8 @@ Claude 请求权限
   "status": "pending",
   "session_id": "session_001",
   "created_at": "2025-02-13T15:30:00Z",
+  "expires_at": "2025-02-13T17:30:00Z",
+  "screen_hash": "a1b2c3d4e5f6...",
   "resolved_at": null,
   "request": {
     "tool": "Bash",
@@ -398,6 +439,12 @@ Claude 请求权限
   "email_thread_id": "<abc123@mail.qq.com>"
 }
 ```
+
+**screen_hash 说明**：
+- 创建请求时，用 `tmux capture-pane -p -S -10 | head -10` 获取终端顶部 10 行内容
+- 计算 hash 值存储
+- daemon 处理邮件时比对当前 hash，相同才执行注入
+- 用户在终端操作后，顶部内容变化，hash 不同，邮件回复被忽略
 
 ### 清理策略
 
@@ -469,12 +516,27 @@ Claude 请求权限
 
 ## 用户可用命令（邮件回复）
 
-| 命令 | 说明 |
-|------|------|
-| `approve #perm_xxx` | 批准权限请求 |
-| `deny #perm_xxx` | 拒绝权限请求 |
+### 命令列表
+
+| 关键词 | 说明 |
+|--------|------|
+| `approve` | 批准权限请求（单次） |
+| `always` | 批准权限请求 + 后续类似操作自动批准 |
+| `deny` | 拒绝权限请求 |
 | `status` | 查询当前会话状态 |
-| `任意其他内容` | 作为新命令注入到 tmux |
+| 其他内容 | 作为新命令注入到 tmux |
+
+### 模糊匹配规则
+
+采用**模糊匹配**：邮件内容包含关键词即触发对应指令。
+
+- 包含 `approve` → 批准最新 pending 请求
+- 包含 `always` → 批准 + 设置 always allow
+- 包含 `deny` → 拒绝最新 pending 请求
+- 包含 `status` → 返回状态查询
+- 都不包含 → 作为命令注入 tmux
+
+**注意**：用户回复 "please approve the changes when ready" 会被解析为审批指令。
 
 ## 与 Claude-Code-Remote 的对比
 
