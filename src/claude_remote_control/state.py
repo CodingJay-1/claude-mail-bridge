@@ -82,3 +82,59 @@ class PermissionRequest:
 
     def is_pending(self) -> bool:
         return self.status == "pending" and not self.is_expired()
+
+
+class StateManager:
+    """Manages file-based persistence for sessions and requests."""
+
+    def __init__(self, base_path: Path):
+        self.base_path = Path(base_path)
+        self.sessions_path = self.base_path / "sessions"
+        self.requests_path = self.base_path / "requests"
+        self._ensure_dirs()
+
+    def _ensure_dirs(self):
+        """Ensure storage directories exist."""
+        self.sessions_path.mkdir(parents=True, exist_ok=True)
+        self.requests_path.mkdir(parents=True, exist_ok=True)
+
+    def save_session(self, session: Session) -> Path:
+        """Save session to file."""
+        path = self.sessions_path / f"{session.id}.json"
+        with open(path, 'w') as f:
+            json.dump(session.to_dict(), f, indent=2)
+        return path
+
+    def load_session(self, session_id: str) -> Optional[Session]:
+        """Load session from file."""
+        path = self.sessions_path / f"{session_id}.json"
+        if not path.exists():
+            return None
+        with open(path) as f:
+            data = json.load(f)
+        return Session.from_dict(data)
+
+    def save_request(self, request: PermissionRequest) -> Path:
+        """Save permission request to file."""
+        path = self.requests_path / f"{request.id}.json"
+        with open(path, 'w') as f:
+            json.dump(request.to_dict(), f, indent=2)
+        return path
+
+    def load_request(self, request_id: str) -> Optional[PermissionRequest]:
+        """Load permission request from file."""
+        path = self.requests_path / f"{request_id}.json"
+        if not path.exists():
+            return None
+        with open(path) as f:
+            data = json.load(f)
+        return PermissionRequest.from_dict(data)
+
+    def list_pending_requests(self) -> list[PermissionRequest]:
+        """List all pending (not expired) requests."""
+        requests = []
+        for path in self.requests_path.glob("*.json"):
+            req = self.load_request(path.stem)
+            if req and req.is_pending():
+                requests.append(req)
+        return requests

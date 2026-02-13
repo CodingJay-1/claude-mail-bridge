@@ -115,3 +115,120 @@ def test_permission_request_is_pending():
     )
 
     assert request2.is_pending() is False
+
+
+def test_state_manager_save_load_session():
+    """Test StateManager saves and loads sessions."""
+    import tempfile
+    from pathlib import Path
+    from claude_remote_control.state import StateManager, Session
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+        manager = StateManager(Path(tmpdir))
+
+        session = Session(
+            id="session_001",
+            status="active",
+            project="test",
+            branch="main",
+            working_dir="/home/test",
+            tmux_session="tmux",
+            started_at=datetime(2025, 2, 13, 15, 0, 0, tzinfo=timezone.utc)
+        )
+
+        manager.save_session(session)
+        loaded = manager.load_session("session_001")
+
+        assert loaded is not None
+        assert loaded.id == session.id
+        assert loaded.project == session.project
+        assert loaded.status == session.status
+
+
+def test_state_manager_save_load_request():
+    """Test StateManager saves and loads permission requests."""
+    import tempfile
+    from pathlib import Path
+    from datetime import timedelta
+    from claude_remote_control.state import StateManager, PermissionRequest
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+        manager = StateManager(Path(tmpdir))
+
+        future = datetime.now(timezone.utc) + timedelta(hours=2)
+        request = PermissionRequest(
+            id="perm_001",
+            type="permission",
+            status="pending",
+            session_id="session_001",
+            created_at=datetime.now(timezone.utc),
+            expires_at=future,
+            screen_hash="hash123",
+            request={"tool": "Bash", "command": "test"}
+        )
+
+        manager.save_request(request)
+        loaded = manager.load_request("perm_001")
+
+        assert loaded is not None
+        assert loaded.id == request.id
+        assert loaded.status == request.status
+        assert loaded.screen_hash == request.screen_hash
+
+
+def test_state_manager_list_pending_requests():
+    """Test StateManager lists pending requests."""
+    import tempfile
+    from pathlib import Path
+    from datetime import timedelta
+    from claude_remote_control.state import StateManager, PermissionRequest
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+        manager = StateManager(Path(tmpdir))
+
+        # Create pending request
+        future = datetime.now(timezone.utc) + timedelta(hours=2)
+        pending = PermissionRequest(
+            id="perm_pending",
+            type="permission",
+            status="pending",
+            session_id="session_001",
+            created_at=datetime.now(timezone.utc),
+            expires_at=future,
+            screen_hash="hash1",
+            request={"tool": "Bash", "command": "test"}
+        )
+
+        # Create approved request
+        approved = PermissionRequest(
+            id="perm_approved",
+            type="permission",
+            status="approved",
+            session_id="session_001",
+            created_at=datetime.now(timezone.utc),
+            expires_at=future,
+            screen_hash="hash2",
+            request={"tool": "Bash", "command": "test"}
+        )
+
+        # Create expired request
+        past = datetime.now(timezone.utc) - timedelta(hours=1)
+        expired = PermissionRequest(
+            id="perm_expired",
+            type="permission",
+            status="pending",
+            session_id="session_001",
+            created_at=past - timedelta(hours=1),
+            expires_at=past,
+            screen_hash="hash3",
+            request={"tool": "Bash", "command": "test"}
+        )
+
+        manager.save_request(pending)
+        manager.save_request(approved)
+        manager.save_request(expired)
+
+        pending_list = manager.list_pending_requests()
+
+        assert len(pending_list) == 1
+        assert pending_list[0].id == "perm_pending"
