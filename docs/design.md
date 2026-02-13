@@ -471,11 +471,13 @@ PermissionRequest hook 执行
 
 按系统用户隔离：
 ```
-/tmp/claude-remote/
+~/.claude-remote-control/          # 每个用户独立目录
 ├── yjsun/
+│   ├── config.json
 │   ├── sessions/
 │   └── requests/
 ├── another_user/
+│   ├── config.json
 │   ├── sessions/
 │   └── requests/
 ```
@@ -484,9 +486,74 @@ PermissionRequest hook 执行
 
 ## 日志管理
 
-- **输出位置**：终端 + 文件 (`~/.local/share/claude-remote/daemon.log`)
+- **输出位置**：统一写入 `~/.claude-remote-control/daemon.log`
+- **原则**：尽量少 print，所有日志集中到 daemon.log
 - **大小限制**：10MB，超出后滚动
 - **格式**：时间戳 + 级别 + 消息
+
+## 邮件内容解析
+
+### 问题
+
+邮件回复可能包含干扰内容：
+- 邮件客户端自动添加的签名（如 "Sent from my iPhone"）
+- HTML 格式内容
+- 引用原文（如 "On ... wrote:", "> ..."）
+
+直接注入 tmux 会导致 Claude 困惑。
+
+### 解析规则
+
+1. **只读取 text/plain 部分**，忽略 HTML
+2. **剔除邮件引用头**：
+   - 匹配 `On .* wrote:` 及其后内容
+   - 匹配以 `>` 开头的引用行
+3. **剔除签名**：
+   - 识别 `-- ` 分隔符（标准签名分隔符）
+   - 分隔符后的内容全部剔除
+4. **提取有效内容**：
+   - 剩余内容去除首尾空白
+   - 空内容则忽略
+
+### 示例
+
+```
+原始邮件:
+---
+approve
+
+On Thu, Feb 13, 2025 at 3:00 PM, Claude <noreply@claude.com> wrote:
+> [Claude Code] 权限请求 #perm_abc123
+> ...
+--
+Sent from my iPhone
+
+解析后: "approve"
+```
+
+## Daemon 与 Tmux 通道
+
+明确两个独立通道：
+
+| 通道 | 命令 | 用途 |
+|------|------|------|
+| **Control Channel** | `tmux send-keys` | 注入批准 (y/n) 或用户命令 |
+| **Observation Channel** | `tmux capture-pane` | 获取终端内容，计算 hash |
+
+### Control Channel
+
+```
+tmux send-keys -t {session} 'y' Enter   # 批准
+tmux send-keys -t {session} 'n' Enter   # 拒绝
+tmux send-keys -t {session} '用户命令' Enter  # 注入命令
+```
+
+### Observation Channel
+
+```
+tmux capture-pane -t {session} -p -S -10 | head -10  # 获取 top10 行用于 hash 计算
+tmux capture-pane -t {session} -p -S -100            # 获取更多内容用于任务完成邮件
+```
 
 ## 错误处理
 
