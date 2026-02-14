@@ -189,6 +189,8 @@ class EmailReceiver:
                 reply = self._parse_email(msg)
                 if reply:
                     replies.append(reply)
+                    # Mark as SEEN after successful parse
+                    imap.store(num, '+FLAGS', '\\Seen')
 
         finally:
             try:

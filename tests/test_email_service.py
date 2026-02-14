@@ -190,3 +190,78 @@ def test_get_text_body_plain():
 
     result = receiver._get_text_body(msg)
     assert 'Plain text body' in result
+
+
+import pytest
+import imaplib
+
+
+@pytest.fixture
+def mock_imap():
+    """Fixture for mocking IMAP connection."""
+    with patch('claude_remote_control.email_service.imaplib.IMAP4_SSL') as mock:
+        yield mock
+
+
+class TestEmailReceiverSeenFlag:
+    """Tests for SEEN flag marking."""
+
+    def test_mark_email_as_seen_after_parse(self, mock_imap):
+        """Test that successfully parsed emails are marked as SEEN."""
+        from claude_remote_control.email_service import EmailReceiver, EmailConfig
+
+        config = EmailConfig(
+            smtp_host="smtp.example.com",
+            smtp_port=465,
+            imap_host="imap.example.com",
+            imap_port=993,
+            user="test@example.com",
+            password="password"
+        )
+
+        receiver = EmailReceiver(config)
+
+        # Mock IMAP connection and responses
+        mock_imap_instance = MagicMock()
+        mock_imap_instance.search.return_value = ('OK', [b'1'])
+        mock_imap_instance.fetch.return_value = ('OK', [(b'1', b'From: sender@example.com\nSubject: Test\nIn-Reply-To: <123@test.com>\nMessage-ID: <msg123@test.com>\n\nyes')])
+        mock_imap_instance.select.return_value = ('OK', [])
+        mock_imap_instance.close.return_value = None
+        mock_imap_instance.logout.return_value = None
+
+        mock_imap.return_value = mock_imap_instance
+
+        receiver.fetch_unread_replies()
+
+        # Verify store was called to mark as SEEN
+        mock_imap_instance.store.assert_called_once_with(b'1', '+FLAGS', '\\Seen')
+
+    def test_no_seen_flag_on_parse_failure(self, mock_imap):
+        """Test that SEEN flag is not set when email parsing fails."""
+        from claude_remote_control.email_service import EmailReceiver, EmailConfig
+
+        config = EmailConfig(
+            smtp_host="smtp.example.com",
+            smtp_port=465,
+            imap_host="imap.example.com",
+            imap_port=993,
+            user="test@example.com",
+            password="password"
+        )
+
+        receiver = EmailReceiver(config)
+
+        # Mock IMAP - fetch returns invalid data
+        mock_imap_instance = MagicMock()
+        mock_imap_instance.search.return_value = ('OK', [b'1'])
+        mock_imap_instance.fetch.return_value = ('BAD', [])  # Fetch fails
+        mock_imap_instance.select.return_value = ('OK', [])
+        mock_imap_instance.close.return_value = None
+        mock_imap_instance.logout.return_value = None
+
+        mock_imap.return_value = mock_imap_instance
+
+        receiver.fetch_unread_replies()
+
+        # Verify store was NOT called
+        mock_imap_instance.store.assert_not_called()
