@@ -23,8 +23,8 @@ def test_load_config_from_file():
             "user": "test@qq.com",
             "password": "test_auth_code"
         },
-        "trusted_senders": ["test@qq.com"],
-        "poll_interval": 60
+        "receiver_email": "user@example.com",
+        "poll_interval": 30
     }
 
     with tempfile.NamedTemporaryFile(mode='w', suffix='.json', delete=False) as f:
@@ -39,5 +39,5 @@ def test_load_config_from_file():
     assert config.email.imap_port == 993
     assert config.email.user == "test@qq.com"
     assert config.email.password == "test_auth_code"
-    assert config.trusted_senders == ["test@qq.com"]
-    assert config.poll_interval == 60
+    assert config.receiver_email == "user@example.com"
+    assert config.poll_interval == 30

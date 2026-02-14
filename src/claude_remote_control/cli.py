@@ -7,7 +7,7 @@ from pathlib import Path
 from .config import Config, EmailConfig, load_config, get_config_path
 from .hooks.install import install_hooks
 from .daemon import Daemon
-from .logging_config import setup_logger
+from .logging_config import setup_root_logger
 
 
 @click.group(invoke_without_command=True)
@@ -37,8 +37,9 @@ def setup():
         if not click.confirm("Config already exists. Overwrite?"):
             return
 
-    # Get email settings
-    email = click.prompt("Email address", type=str)
+    click.echo("\n[System Email] - Used by the program to send requests and receive replies")
+    # Get system email settings
+    system_email = click.prompt("System email address", type=str)
 
     click.echo("\nSelect email provider:")
     click.echo("1. QQ Mail (smtp.qq.com)")
@@ -65,6 +66,9 @@ def setup():
 
     password = click.prompt("Authorization code / App password", type=str, hide_input=True)
 
+    click.echo("\n[Receiver Email] - Your personal email to receive requests and send commands")
+    receiver_email = click.prompt("Receiver email address", type=str)
+
     # Create config
     config = Config(
         email=EmailConfig(
@@ -72,10 +76,10 @@ def setup():
             smtp_port=smtp_port,
             imap_host=imap_host,
             imap_port=imap_port,
-            user=email,
+            user=system_email,
             password=password
         ),
-        trusted_senders=[email]
+        receiver_email=receiver_email
     )
 
     # Save config
@@ -90,7 +94,7 @@ def setup():
                 "user": config.email.user,
                 "password": config.email.password
             },
-            "trusted_senders": config.trusted_senders,
+            "receiver_email": config.receiver_email,
             "poll_interval": config.poll_interval
         }, f, indent=2)
 
@@ -107,7 +111,7 @@ def setup():
 
 
 @main.command()
-@click.option('--foreground', '-f', is_flag=True, help='Run in foreground')
+@click.option('--foreground', '-f', is_flag=True, help='Run in foreground', default=True)
 def start(foreground: bool):
     """Start the daemon."""
     config_path = get_config_path()
@@ -115,19 +119,29 @@ def start(foreground: bool):
         click.echo("Error: Not configured. Run 'claude-remote-control setup' first.")
         sys.exit(1)
 
-    config = load_config(config_path)
-    state_path = Path.home() / ".claude-remote-control"
-    logger = setup_logger("daemon", config.log_file)
+    try:
+        config = load_config(config_path)
+        state_path = Path.home() / ".claude-remote-control"
 
-    daemon = Daemon(config, state_path)
+        # Setup root logger so daemon.py's logger also works
+        logger = setup_root_logger(config.log_file)
+        logger.info("Daemon starting...")
 
-    if foreground:
+        daemon = Daemon(config, state_path)
+
         click.echo("Starting daemon in foreground...")
+        click.echo(f"Daemon PID: {daemon.pid}")
+        click.echo("Press Ctrl+C to stop")
+        click.echo("=" * 50)
+
         daemon.start()
-    else:
-        # TODO: Implement proper daemonization
-        click.echo("Starting daemon in foreground (daemonize not yet implemented)...")
-        daemon.start()
+
+    except KeyboardInterrupt:
+        click.echo("\nDaemon stopped by user")
+    except Exception as e:
+        click.echo(f"Error starting daemon: {e}", err=True)
+        logger.error(f"Failed to start daemon: {e}", exc_info=True)
+        sys.exit(1)
 
 
 @main.command()

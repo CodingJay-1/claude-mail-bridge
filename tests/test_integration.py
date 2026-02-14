@@ -24,7 +24,7 @@ def test_full_permission_flow():
                 user="test@test.com",
                 password="test"
             ),
-            trusted_senders=["test@test.com"]
+            receiver_email="user@example.com"
         )
 
         state_manager = StateManager(Path(tmpdir))
@@ -94,7 +94,7 @@ def test_daemon_integration_with_state():
                 user="test@test.com",
                 password="test"
             ),
-            trusted_senders=["test@test.com"]
+            receiver_email="user@example.com"
         )
 
         daemon = Daemon(config, Path(tmpdir))
@@ -135,7 +135,7 @@ def test_email_config_integration():
                 user="test@test.com",
                 password="test"
             ),
-            trusted_senders=["test@test.com"]
+            receiver_email="user@example.com"
         )
 
         # Create daemon which has EmailSender
@@ -158,16 +158,16 @@ def test_config_from_dict_integration():
             "user": "test@qq.com",
             "password": "test_auth_code"
         },
-        "trusted_senders": ["test@qq.com"],
-        "poll_interval": 60
+        "receiver_email": "user@example.com",
+        "poll_interval": 30
     }
 
     config = Config.from_dict(config_data)
 
     assert config.email.smtp_host == "smtp.qq.com"
     assert config.email.user == "test@qq.com"
-    assert config.trusted_senders == ["test@qq.com"]
-    assert config.poll_interval == 60
+    assert config.receiver_email == "user@example.com"
+    assert config.poll_interval == 30
 
 
 def test_session_persistence_integration():

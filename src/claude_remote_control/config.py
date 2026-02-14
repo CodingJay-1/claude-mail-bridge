@@ -17,8 +17,8 @@ class EmailConfig:
 @dataclass
 class Config:
     email: EmailConfig
-    trusted_senders: list[str] = field(default_factory=list)
-    poll_interval: int = 60
+    receiver_email: str = ""  # User's email address (receives requests, sends commands)
+    poll_interval: int = 30
     log_file: str = "~/.claude-remote-control/daemon.log"
     log_max_size_mb: int = 10
 
@@ -35,8 +35,8 @@ class Config:
         )
         return cls(
             email=email,
-            trusted_senders=data.get("trusted_senders", []),
-            poll_interval=data.get("poll_interval", 60),
+            receiver_email=data.get("receiver_email", ""),
+            poll_interval=data.get("poll_interval", 30),
             log_file=data.get("log_file", "~/.claude-remote-control/daemon.log"),
             log_max_size_mb=data.get("log_max_size_mb", 10)
         )

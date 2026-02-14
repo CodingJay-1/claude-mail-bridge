@@ -15,7 +15,7 @@ def test_daemon_initialization():
             user="test@test.com",
             password="test"
         ),
-        trusted_senders=["test@test.com"]
+        receiver_email="user@example.com"
     )
 
     daemon = Daemon(config, Path(tempfile.mkdtemp()))
@@ -32,7 +32,7 @@ def test_daemon_stop_sets_running_false():
             user="test@test.com",
             password="test"
         ),
-        trusted_senders=["test@test.com"]
+        receiver_email="user@example.com"
     )
 
     daemon = Daemon(config, Path(tempfile.mkdtemp()))
@@ -52,7 +52,7 @@ def test_daemon_has_state_manager():
             user="test@test.com",
             password="test"
         ),
-        trusted_senders=["test@test.com"]
+        receiver_email="user@example.com"
     )
 
     daemon = Daemon(config, Path(tempfile.mkdtemp()))
@@ -69,7 +69,7 @@ def test_daemon_has_email_sender():
             user="test@test.com",
             password="test"
         ),
-        trusted_senders=["test@test.com"]
+        receiver_email="user@example.com"
     )
 
     daemon = Daemon(config, Path(tempfile.mkdtemp()))
@@ -86,7 +86,7 @@ def test_daemon_has_email_receiver():
             user="test@test.com",
             password="test"
         ),
-        trusted_senders=["test@test.com"]
+        receiver_email="user@example.com"
     )
 
     daemon = Daemon(config, Path(tempfile.mkdtemp()))
@@ -103,7 +103,7 @@ def test_daemon_has_tmux_controller():
             user="test@test.com",
             password="test"
         ),
-        trusted_senders=["test@test.com"]
+        receiver_email="user@example.com"
     )
 
     daemon = Daemon(config, Path(tempfile.mkdtemp()))

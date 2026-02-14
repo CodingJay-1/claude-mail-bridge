@@ -33,7 +33,10 @@ class TmuxController:
         )
         return result.stdout
 
-    def get_screen_hash(self, session: str, lines: int = 10) -> str:
+    def get_screen_hash(self, session: str, lines: int = 11) -> str:
+        """Get hash of screen content, skipping first line to avoid dynamic content."""
         output = self.capture_pane(session, lines)
-        top_lines = '\n'.join(output.strip().split('\n')[:lines])
-        return hashlib.sha256(top_lines.encode()).hexdigest()
+        all_lines = output.strip().split('\n')
+        # Skip first line, take next 10 lines (lines 2-11)
+        content_lines = all_lines[1:11]
+        return hashlib.sha256('\n'.join(content_lines).encode()).hexdigest()

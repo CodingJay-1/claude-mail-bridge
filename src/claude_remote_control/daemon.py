@@ -116,9 +116,9 @@ class Daemon:
             logger.debug(f"Skipping already processed email: {message_id}")
             return
 
-        # Verify sender
-        if from_addr not in self.config.trusted_senders:
-            logger.warning(f"Ignoring reply from untrusted sender: {from_addr}")
+        # Verify sender - must be from receiver_email
+        if from_addr != self.config.receiver_email:
+            logger.warning(f"Ignoring reply from non-receiver: {from_addr}")
             return
 
         # Must be a reply (have In-Reply-To header) to avoid processing our own sent emails

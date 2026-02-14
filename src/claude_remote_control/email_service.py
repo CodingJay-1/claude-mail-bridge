@@ -7,6 +7,7 @@ import imaplib
 import email
 from email.header import decode_header
 from dataclasses import dataclass
+from datetime import datetime, timedelta
 from typing import Optional
 
 
@@ -71,16 +72,27 @@ class EmailReceiver:
         replies = []
         context = ssl.create_default_context()
 
-        with imaplib.IMAP4_SSL(
-            self.config.imap_host,
-            self.config.imap_port,
-            context=context
-        ) as imap:
+        # Python 3.12+ uses ssl_context parameter, older versions use context
+        import sys
+        if sys.version_info >= (3, 12):
+            imap = imaplib.IMAP4_SSL(
+                self.config.imap_host,
+                self.config.imap_port,
+                ssl_context=context
+            )
+        else:
+            imap = imaplib.IMAP4_SSL(
+                self.config.imap_host,
+                self.config.imap_port
+            )
+
+        try:
             imap.login(self.config.user, self.config.password)
             imap.select('INBOX')
 
-            # Search for unread messages
-            status, messages = imap.search(None, 'UNSEEN')
+            # Search for unread messages from last 1 day
+            since_date = (datetime.now() - timedelta(days=1)).strftime("%d-%b-%Y")
+            status, messages = imap.search(None, 'UNSEEN', f'SINCE {since_date}')
             if status != 'OK':
                 return replies
 
@@ -96,6 +108,16 @@ class EmailReceiver:
                 reply = self._parse_email(msg)
                 if reply:
                     replies.append(reply)
+
+        finally:
+            try:
+                imap.close()
+            except:
+                pass
+            try:
+                imap.logout()
+            except:
+                pass
 
         return replies
 
