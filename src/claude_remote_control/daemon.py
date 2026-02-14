@@ -12,6 +12,7 @@ from .state import StateManager, Session, PermissionRequest
 from .email_service import EmailSender, EmailReceiver
 from .email_parser import parse_reply_content, extract_command
 from .tmux_controller import TmuxController
+from .security import is_command_safe
 
 logger = logging.getLogger(__name__)
 
@@ -188,7 +189,12 @@ class Daemon:
         elif cmd_type == 'status':
             self._handle_status(reply)
         elif cmd_type == 'custom':
-            self._handle_custom_command(arg)
+            # Get tmux session from the matched request
+            tmux_session_id = self._get_tmux_session_for_request(matched_request_id)
+            if tmux_session_id:
+                self._handle_custom_command(arg, tmux_session_id)
+            else:
+                logger.warning(f"No tmux session found for custom command")
 
     def _is_our_email_by_id(self, message_id: str) -> Optional[str]:
         """Check if a message ID belongs to one of our sent emails.
@@ -433,12 +439,46 @@ class Daemon:
         # TODO: Implement session listing
         pass
 
-    def _handle_custom_command(self, command: str):
-        """Handle unrecognized command - DISABLED for safety."""
-        # SECURITY: Custom command injection is disabled to prevent accidental
-        # execution of arbitrary commands. If this feature is needed, add
-        # proper validation and explicit user opt-in.
-        logger.warning(f"Ignoring unrecognized command (custom injection disabled): {command[:50]}...")
+    def _handle_custom_command(self, command: str, tmux_session: str):
+        """Handle custom command with security checks.
+
+        Args:
+            command: The command to execute.
+            tmux_session: The tmux session ID to send the command to.
+        """
+        if not is_command_safe(command):
+            logger.warning(f"Blocked dangerous command: {command[:50]}...")
+            return
+
+        logger.info(f"Executing custom command in session {tmux_session}: {command[:50]}...")
+        self.tmux.send_keys(tmux_session, command)
+
+    def _get_tmux_session_for_request(self, request_id: Optional[str]) -> Optional[str]:
+        """Get tmux session ID for a request or session.
+
+        Args:
+            request_id: The request or session ID.
+
+        Returns:
+            The tmux session ID, or None if not found.
+        """
+        if not request_id:
+            return None
+
+        # Try loading as a request first
+        request = self.state_manager.load_request(request_id)
+        if request:
+            tmux_session_id = request.tmux_session_id
+            if not tmux_session_id:
+                tmux_session_id = request.tmux_session
+            return tmux_session_id
+
+        # Try loading as a session
+        session = self.state_manager.load_session(request_id)
+        if session:
+            return session.tmux_session_id or session.tmux_session
+
+        return None
 
     def _find_option_number(self, screen_content: str, keyword: str) -> Optional[str]:
         """Find the number corresponding to a keyword in screen content.
