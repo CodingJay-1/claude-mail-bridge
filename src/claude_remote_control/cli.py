@@ -2,6 +2,7 @@ import json
 import os
 import sys
 import time
+import signal
 import click
 from pathlib import Path
 from datetime import datetime
@@ -121,6 +122,70 @@ def start(foreground: bool):
     if not config_path.exists():
         click.echo("Error: Not configured. Run 'claude-remote-control setup' first.")
         sys.exit(1)
+
+    # Kill any existing daemon processes first (one user = one daemon)
+    import subprocess
+    try:
+        # Use the actual process name that appears in ps output
+        result = subprocess.run(
+            ['pgrep', '-f', 'claude-remote-control start'],
+            capture_output=True, text=True
+        )
+        if result.returncode == 0 and result.stdout.strip():
+            old_pids = result.stdout.strip().split('\n')
+            # Exclude current process
+            current_pid = os.getpid()
+            old_pids = [p for p in old_pids if int(p) != current_pid]
+            if old_pids:
+                click.echo(f"Stopping existing daemon(s): {', '.join(old_pids)}")
+                for pid in old_pids:
+                    try:
+                        os.kill(int(pid), signal.SIGTERM)
+                    except ProcessLookupError:
+                        pass
+
+                # Wait and verify all old daemons have stopped
+                max_wait = 10  # Maximum 10 seconds
+                for i in range(max_wait):
+                    time.sleep(1)
+                    # Check if any old PIDs are still running
+                    still_running = []
+                    for pid in old_pids:
+                        try:
+                            os.kill(int(pid), 0)  # Check if process exists
+                            still_running.append(pid)
+                        except ProcessLookupError:
+                            pass  # Process is gone, good
+
+                    if not still_running:
+                        break
+
+                    # If still running after 3 seconds, force kill
+                    if i >= 3:
+                        click.echo(f"Force killing stubborn daemon(s): {', '.join(still_running)}")
+                        for pid in still_running:
+                            try:
+                                os.kill(int(pid), signal.SIGKILL)
+                            except ProcessLookupError:
+                                pass
+
+                # Final verification
+                result = subprocess.run(
+                    ['pgrep', '-f', 'claude-remote-control start'],
+                    capture_output=True, text=True
+                )
+                remaining = []
+                if result.returncode == 0 and result.stdout.strip():
+                    for p in result.stdout.strip().split('\n'):
+                        if int(p) != current_pid:
+                            remaining.append(p)
+
+                if remaining:
+                    click.echo(f"Warning: Could not stop all daemons: {', '.join(remaining)}")
+                else:
+                    click.echo("✓ Old daemon(s) stopped")
+    except Exception as e:
+        click.echo(f"Warning: Could not check for existing daemons: {e}")
 
     try:
         config = load_config(config_path)
