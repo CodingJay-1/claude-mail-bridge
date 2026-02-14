@@ -1,14 +1,14 @@
 """Email services for SMTP sending and IMAP receiving."""
 from email.message import EmailMessage
-from email.utils import make_msgid
 import smtplib
 import ssl
 import imaplib
 import email
-from email.header import decode_header
+from email.header import decode_header, make_header
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Optional
+import time
 
 
 @dataclass
@@ -22,7 +22,7 @@ class EmailConfig:
 
 
 class EmailSender:
-    """Sends emails via SMTP."""
+    """Sends emails via SMTP and retrieves actual Message-ID from IMAP."""
 
     def __init__(self, config: EmailConfig):
         self.config = config
@@ -34,16 +34,15 @@ class EmailSender:
         body: str,
         in_reply_to: Optional[str] = None
     ) -> str:
-        """Send an email and return the message ID."""
+        """Send an email and return the ACTUAL message ID from IMAP Sent folder."""
         msg = EmailMessage()
         msg['From'] = self.config.user
         msg['To'] = to
         msg['Subject'] = subject
         msg.set_content(body)
 
-        # Generate unique message ID for threading
-        msg_id = make_msgid(domain=self.config.user.split('@')[1])
-        msg['Message-ID'] = msg_id
+        # Don't generate Message-ID - let email provider generate it
+        # We'll retrieve the actual ID from IMAP Sent folder
 
         if in_reply_to:
             msg['In-Reply-To'] = in_reply_to
@@ -58,7 +57,85 @@ class EmailSender:
             server.login(self.config.user, self.config.password)
             server.send_message(msg)
 
-        return msg_id
+        # Get actual Message-ID from IMAP Sent folder
+        # Wait a bit for the email to sync to IMAP
+        time.sleep(2)
+        actual_msg_id = self._get_sent_message_id(subject)
+        return actual_msg_id
+
+    def _get_sent_message_id(self, subject: str, retries: int = 5, delay: float = 2.0) -> str:
+        """Get Message-ID of recently sent email from IMAP Sent folder."""
+        context = ssl.create_default_context()
+
+        for attempt in range(retries):
+            try:
+                imap = imaplib.IMAP4_SSL(
+                    self.config.imap_host,
+                    self.config.imap_port,
+                    ssl_context=context
+                )
+                imap.login(self.config.user, self.config.password)
+
+                # Try common Sent folder names
+                sent_folders = ['Sent', 'INBOX.Sent', 'Sent Messages', '&XfJT0ZAB-']
+                found_folder = None
+
+                for folder in sent_folders:
+                    try:
+                        status, _ = imap.select(f'"{folder}"', readonly=True)
+                        if status == 'OK':
+                            found_folder = folder
+                            break
+                    except:
+                        continue
+
+                if not found_folder:
+                    imap.logout()
+                    continue
+
+                # Search for recent emails and match by subject
+                since_date = (datetime.now() - timedelta(days=1)).strftime("%d-%b-%Y")
+                status, messages = imap.search(None, 'ALL', f'SINCE {since_date}')
+
+                if status == 'OK' and messages[0]:
+                    msg_nums = messages[0].split()
+                    for msg_num in reversed(msg_nums[-20:]):
+                        status, data = imap.fetch(msg_num, '(BODY[HEADER.FIELDS (MESSAGE-ID SUBJECT)])')
+                        if status == 'OK':
+                            header_data = data[0][1].decode('utf-8', errors='ignore')
+                            header_subject = ""
+                            msg_id = ""
+                            for line in header_data.split('\n'):
+                                line_lower = line.lower()
+                                if line_lower.startswith('subject:'):
+                                    raw_subject = line.split(':', 1)[1].strip()
+                                    header_subject = self._decode_subject(raw_subject)
+                                elif line_lower.startswith('message-id:'):
+                                    msg_id = line.split(':', 1)[1].strip()
+
+                            if subject in header_subject or header_subject in subject:
+                                imap.logout()
+                                return msg_id
+
+                imap.logout()
+
+            except Exception as e:
+                pass  # Silent fail, will retry
+
+            if attempt < retries - 1:
+                time.sleep(delay)
+
+        return ""
+
+    def _decode_subject(self, subject: str) -> str:
+        """Decode encoded subject header (handles mixed encoded/plain text)."""
+        if not subject:
+            return ""
+        try:
+            # make_header properly handles mixed encoded and plain text
+            return str(make_header(decode_header(subject)))
+        except:
+            return subject
 
 
 class EmailReceiver:

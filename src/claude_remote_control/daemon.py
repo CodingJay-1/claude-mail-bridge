@@ -111,6 +111,10 @@ class Daemon:
         from_addr = reply.get('from', '')
         in_reply_to = reply.get('in_reply_to', '')
 
+        # Debug: log full reply info
+        logger.info(f"Processing reply - from: {from_addr}, expected: {self.config.receiver_email}")
+        logger.debug(f"Full reply: message_id={message_id}, in_reply_to={in_reply_to}")
+
         # Skip if already processed
         if message_id and message_id in self._processed_message_ids:
             logger.debug(f"Skipping already processed email: {message_id}")

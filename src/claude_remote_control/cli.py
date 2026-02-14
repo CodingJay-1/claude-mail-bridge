@@ -1,13 +1,16 @@
 import json
 import os
 import sys
+import time
 import click
 from pathlib import Path
+from datetime import datetime
 
 from .config import Config, EmailConfig, load_config, get_config_path
 from .hooks.install import install_hooks
 from .daemon import Daemon
 from .logging_config import setup_root_logger
+from .email_service import EmailSender, EmailReceiver
 
 
 @click.group(invoke_without_command=True)
@@ -194,6 +197,102 @@ def dnd(duration: str):
         click.echo("Do-not-disturb mode disabled")
     else:
         click.echo(f"Do-not-disturb mode enabled for {duration}")
+
+
+@main.command()
+@click.option('--timeout', '-t', default=120, help='Timeout in seconds to wait for reply')
+def test_email(timeout: int):
+    """Send a test email and wait for reply (for development/debugging)."""
+    config_path = get_config_path()
+    if not config_path.exists():
+        click.echo("Error: Not configured. Run 'claude-remote-control setup' first.")
+        sys.exit(1)
+
+    config = load_config(config_path)
+    sender = EmailSender(config.email)
+    receiver = EmailReceiver(config.email)
+
+    # Send test email
+    test_id = f"test_{datetime.now().strftime('%Y%m%d_%H%M%S')}"
+    subject = f"[Claude Code] 测试邮件 #{test_id}"
+    body = f"""这是一封测试邮件
+
+测试 ID: {test_id}
+发送时间: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}
+系统邮箱: {config.email.user}
+接收邮箱: {config.receiver_email}
+
+请回复此邮件进行测试。回复任意内容即可。
+"""
+
+    click.echo(f"发送测试邮件到 {config.receiver_email}...")
+    msg_id = sender.send_email(
+        to=config.receiver_email,
+        subject=subject,
+        body=body
+    )
+
+    click.echo(f"✓ 邮件已发送")
+    click.echo(f"  Message-ID: {msg_id}")
+    click.echo(f"  主题: {subject}")
+    click.echo(f"")
+    click.echo(f"等待回复... (超时: {timeout} 秒)")
+    click.echo(f"请在你的 {config.receiver_email} 邮箱中回复这封邮件")
+    click.echo("=" * 50)
+
+    # Wait for reply
+    start_time = time.time()
+    processed_ids = set()
+
+    while time.time() - start_time < timeout:
+        replies = receiver.fetch_unread_replies()
+
+        for reply in replies:
+            reply_id = reply.get('message_id', '')
+            if reply_id in processed_ids:
+                continue
+            processed_ids.add(reply_id)
+
+            in_reply_to = reply.get('in_reply_to', '')
+            from_addr = reply.get('from', '')
+
+            # Check if this is a reply to our test email
+            if in_reply_to == msg_id:
+                click.echo(f"\n✓ 收到回复!")
+                click.echo("=" * 50)
+                click.echo(f"From: {from_addr}")
+                click.echo(f"Message-ID: {reply_id}")
+                click.echo(f"In-Reply-To: {in_reply_to}")
+                click.echo(f"Subject: {reply.get('subject', '')}")
+                click.echo(f"\nBody:\n{reply.get('body', '')[:500]}")
+                click.echo("=" * 50)
+
+                # Validation
+                click.echo(f"\n验证结果:")
+                from_valid = from_addr == config.receiver_email
+                reply_valid = in_reply_to == msg_id
+
+                click.echo(f"  发件人验证: {'✓ 通过' if from_valid else '✗ 失败'}")
+                click.echo(f"    期望: {config.receiver_email}")
+                click.echo(f"    实际: {from_addr}")
+
+                click.echo(f"  In-Reply-To 验证: {'✓ 通过' if reply_valid else '✗ 失败'}")
+                click.echo(f"    期望: {msg_id}")
+                click.echo(f"    实际: {in_reply_to}")
+
+                if from_valid and reply_valid:
+                    click.echo(f"\n✓ 测试通过! 邮件回复格式正确。")
+                else:
+                    click.echo(f"\n✗ 测试失败! 请检查上述验证结果。")
+
+                return
+
+        time.sleep(5)
+        elapsed = int(time.time() - start_time)
+        if elapsed % 30 == 0:
+            click.echo(f"已等待 {elapsed} 秒...")
+
+    click.echo(f"\n✗ 超时! 在 {timeout} 秒内未收到回复。")
 
 
 if __name__ == '__main__':
