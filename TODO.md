@@ -29,6 +29,28 @@
 
 ---
 
+## 待完成（高优先级）
+
+- [ ] **邮件解析压力测试** - 建立邮件样本库和批量测试脚本
+  - 创建 `tests/email_samples/` 目录收集各邮件客户端样本
+  - 覆盖：QQ 邮箱（手机 App、网页版）、Gmail（网页版、手机 App）、Outlook、iCloud、163/126 等
+  - 编写批量测试脚本 `test_all_samples.py`
+  - 基于数据驱动开发，而非假设驱动开发（详见 `docs/lessons-learned.md`）
+
+- [ ] **Status 命令实现** - 补全 `_handle_status()` 空实现
+  - 当前位置：`daemon.py:436-440`
+  - 功能：查询活动会话状态、待处理权限请求
+  - 发送状态报告邮件
+
+- [ ] **用户主动对话机制** - 支持用户主动发起与 Claude 的对话
+  - 设计选项：
+    - 选项 A: CLI 新增 `send` 命令，直接发送启动邮件
+    - 选项 B: 发送到特定邮件地址（如 `claude+{machine_name}@domain.com`）
+    - 选项 C: 会话 token 机制（类似 reference 项目的 8 字符 token）
+  - 当前系统只能回复通知邮件，无法主动发起对话
+
+---
+
 ## 待完成（中优先级）
 
 - [ ] 实现处理非 yes/no 的多选项邮件命令
@@ -40,12 +62,6 @@
   - 使用 `Ctrl+J`（C-j）在行间插入换行符
   - 最后一行才按 Enter 发送
   - 需在 custom 命令安全验证完成后启用
-
-- [ ] **邮件解析测试样本** - 收集各邮件客户端的测试样本
-  - QQ 邮箱（手机 App、网页版）
-  - Gmail（网页版、手机 App）
-  - Outlook、iCloud、163/126 等
-  - 详见：`docs/lessons-learned.md`
 
 ---
 
