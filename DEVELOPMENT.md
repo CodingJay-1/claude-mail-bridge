@@ -378,6 +378,30 @@ flake8 src/ tests/
 
 ## 测试指南
 
+### 关键测试（必须通过）
+
+> **⚠️ 重要：以下测试对系统稳定性至关重要，绝不能跳过或禁用！**
+
+#### test_cli_start.py - Daemon 进程管理
+
+**文件:** `tests/test_cli_start.py`
+
+这个测试验证 `claude-remote-control start` 命令能够正确清理所有旧的 daemon 进程。
+
+**为什么重要：**
+1. **防止多个 daemon 同时运行** - 多个 daemon 会导致竞争条件
+2. **避免邮件重复处理** - 每个 daemon 都会轮询邮件，可能导致同一邮件被处理多次
+3. **确保系统可预测性** - 只有一个 daemon 才能保证行为一致
+
+**测试内容：**
+- 多次运行 start 命令后，应该只有 1 个 daemon
+- 孤儿 daemon（从崩溃中恢复）能被正确清理
+
+**如果此测试失败：**
+- 检查 `cli.py` 中的进程清理逻辑
+- 检查 `pgrep -f "claude-remote-control start"` 是否能正确匹配进程
+- 不要发布代码，直到测试通过
+
 ### 测试结构
 
 ```

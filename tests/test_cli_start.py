@@ -1,4 +1,24 @@
-"""Test that start command kills all existing daemon processes."""
+"""
+Test that start command kills all existing daemon processes.
+
+IMPORTANT: This is a CRITICAL test that MUST pass!
+===============================================
+
+The `claude-remote-control start` command MUST kill all previously running
+daemon processes before starting a new one. If this fails:
+
+1. Multiple daemons will run simultaneously
+2. Each daemon will poll for emails, causing race conditions
+3. Email replies may be processed multiple times
+4. Unpredictable behavior and hard-to-debug issues will occur
+
+This test verifies that:
+- Starting a new daemon kills all existing daemons
+- Only ONE daemon exists after multiple start commands
+- Orphaned daemons (from crashes, kills, etc.) are cleaned up
+
+DO NOT skip or disable this test. It's essential for system stability.
+"""
 import subprocess
 import time
 import os
