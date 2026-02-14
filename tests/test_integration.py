@@ -4,11 +4,25 @@ import tempfile
 from pathlib import Path
 from datetime import datetime, timezone
 from unittest.mock import patch, MagicMock
+import pytest
 
 from claude_remote_control.config import Config, EmailConfig
 from claude_remote_control.state import StateManager, Session, PermissionRequest
 from claude_remote_control.daemon import Daemon
 from claude_remote_control.whitelist import is_whitelisted
+
+
+@pytest.fixture
+def mock_email_config():
+    """Fixture providing a mock email configuration for testing."""
+    return EmailConfig(
+        smtp_host="smtp.test.com",
+        smtp_port=465,
+        imap_host="imap.test.com",
+        imap_port=993,
+        user="test@test.com",
+        password="test"
+    )
 
 
 def test_full_permission_flow():
@@ -230,3 +244,94 @@ def test_permission_request_expiration():
         # Verify is_pending works correctly
         assert expired_request.is_pending() is False
         assert future_request.is_pending() is True
+
+
+class TestCustomCommandIntegration:
+    """Integration tests for custom command flow."""
+
+    def test_safe_command_end_to_end(self, tmp_path, mock_email_config):
+        """Test that a safe command flows through the entire system."""
+        # Create config
+        config = Config(
+            email=mock_email_config,
+            machine_name="test-machine",
+            receiver_email="admin@example.com",
+            poll_interval=60
+        )
+
+        # Create daemon
+        daemon = Daemon(config, tmp_path)
+
+        # Mock email receiver to return a custom command reply
+        mock_reply = {
+            'from': 'admin@example.com',
+            'subject': 'Re: [Claude] session_abc123',
+            'body': 'git status',
+            'in_reply_to': '<session_abc123@example.com>',
+            'message_id': '<reply123@example.com>'
+        }
+
+        # Create a session file with all required fields
+        session_file = tmp_path / "sessions" / "session_abc123.json"
+        session_file.parent.mkdir(parents=True, exist_ok=True)
+        session_file.write_text(json.dumps({
+            "id": "session_abc123",
+            "status": "active",
+            "project": "test-project",
+            "branch": "main",
+            "working_dir": "/tmp/test",
+            "tmux_session": "test-tmux",
+            "tmux_session_id": "tmux_123",
+            "started_at": datetime.now(timezone.utc).isoformat(),
+            "email_thread_id": "<session_abc123@example.com>"
+        }))
+
+        # Mock tmux
+        daemon.tmux = MagicMock()
+
+        with patch.object(daemon.email_receiver, 'fetch_unread_replies', return_value=[mock_reply]):
+            daemon._poll_and_process()
+
+        # Verify command was sent to tmux
+        daemon.tmux.send_keys.assert_called_once_with("tmux_123", "git status")
+
+    def test_dangerous_command_blocked_end_to_end(self, tmp_path, mock_email_config):
+        """Test that a dangerous command is blocked at the daemon level."""
+        config = Config(
+            email=mock_email_config,
+            machine_name="test-machine",
+            receiver_email="admin@example.com",
+            poll_interval=60
+        )
+
+        daemon = Daemon(config, tmp_path)
+
+        mock_reply = {
+            'from': 'admin@example.com',
+            'subject': 'Re: [Claude] session_abc123',
+            'body': 'rm -rf /',
+            'in_reply_to': '<session_abc123@example.com>',
+            'message_id': '<reply456@example.com>'
+        }
+
+        session_file = tmp_path / "sessions" / "session_abc123.json"
+        session_file.parent.mkdir(parents=True, exist_ok=True)
+        session_file.write_text(json.dumps({
+            "id": "session_abc123",
+            "status": "active",
+            "project": "test-project",
+            "branch": "main",
+            "working_dir": "/tmp/test",
+            "tmux_session": "test-tmux",
+            "tmux_session_id": "tmux_123",
+            "started_at": datetime.now(timezone.utc).isoformat(),
+            "email_thread_id": "<session_abc123@example.com>"
+        }))
+
+        daemon.tmux = MagicMock()
+
+        with patch.object(daemon.email_receiver, 'fetch_unread_replies', return_value=[mock_reply]):
+            daemon._poll_and_process()
+
+        # Verify command was NOT sent to tmux
+        daemon.tmux.send_keys.assert_not_called()
