@@ -178,14 +178,30 @@ def main():
         sender = EmailSender(config.email)
         logger.info("EmailSender initialized")
 
-        body = f"""[Claude Code 权限请求] #{request_id}
+        # Build tool-specific details
+        tool_details = ""
+        if tool == "Bash":
+            command = args.get('command', '')
+            description = args.get('description', '')
+            if command:
+                tool_details += f"命令: {command}\n"
+            if description:
+                tool_details += f"说明: {description}"
+        elif tool in ("Write", "Edit"):
+            file_path = args.get('file_path', '')
+            if file_path:
+                tool_details = f"文件: {file_path}"
+        elif tool == "Read":
+            file_path = args.get('file_path', '')
+            if file_path:
+                tool_details = f"文件: {file_path}"
+
+        tool_details = tool_details.strip() if tool_details else ""
+
+        body = f"""[Claude Remote Control] 权限请求 #{request_id}
 
 时间: {request.created_at.strftime('%Y-%m-%d %H:%M:%S')}
-会话: {session_id}
-请求类型: {tool} 操作
-
-命令: {args.get('command', 'N/A')}
-说明: {args.get('description', 'N/A')}
+工具: {tool}{chr(10) + tool_details if tool_details else ''}
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 当前终端内容（最后 100 行）
@@ -200,11 +216,14 @@ def main():
 
         logger.info(f"Email body length: {len(body)} characters")
         logger.info(f"Sending email to: {config.email.user}")
-        logger.info(f"Email subject: [Claude Code] 权限请求 #{request_id}")
+
+        machine_name = config.machine_name or "unknown"
+        subject = f"[Claude Remote Control] [{machine_name}] [tmux: {tmux_session}]权限请求#{request_id}"
+        logger.info(f"Email subject: {subject}")
 
         msg_id = sender.send_email(
             to=config.receiver_email,
-            subject=f"[Claude Code] 权限请求 #{request_id}",
+            subject=subject,
             body=body
         )
 

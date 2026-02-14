@@ -18,6 +18,7 @@ class EmailConfig:
 class Config:
     email: EmailConfig
     receiver_email: str = ""  # User's email address (receives requests, sends commands)
+    machine_name: str = ""  # Friendly name for this machine (shown in email subjects)
     poll_interval: int = 30
     log_file: str = "~/.claude-remote-control/daemon.log"
     log_max_size_mb: int = 10
@@ -36,6 +37,7 @@ class Config:
         return cls(
             email=email,
             receiver_email=data.get("receiver_email", ""),
+            machine_name=data.get("machine_name", ""),
             poll_interval=data.get("poll_interval", 30),
             log_file=data.get("log_file", "~/.claude-remote-control/daemon.log"),
             log_max_size_mb=data.get("log_max_size_mb", 10)

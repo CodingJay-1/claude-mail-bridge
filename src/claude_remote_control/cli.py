@@ -73,6 +73,11 @@ def setup():
     click.echo("\n[Receiver Email] - Your personal email to receive requests and send commands")
     receiver_email = click.prompt("Receiver email address", type=str)
 
+    click.echo("\n[Machine Name] - A friendly name to identify this machine in email subjects")
+    import socket
+    default_name = socket.gethostname().split('.')[0]
+    machine_name = click.prompt("Machine name", type=str, default=default_name)
+
     # Create config
     config = Config(
         email=EmailConfig(
@@ -83,7 +88,8 @@ def setup():
             user=system_email,
             password=password
         ),
-        receiver_email=receiver_email
+        receiver_email=receiver_email,
+        machine_name=machine_name
     )
 
     # Save config
@@ -99,6 +105,7 @@ def setup():
                 "password": config.email.password
             },
             "receiver_email": config.receiver_email,
+            "machine_name": config.machine_name,
             "poll_interval": config.poll_interval
         }, f, indent=2)
 
@@ -112,6 +119,13 @@ def setup():
         click.echo("Hooks installed successfully")
 
     click.echo("\nSetup complete! Run 'claude-remote-control start' to begin.")
+
+
+@main.command(name='install-hooks')
+def install_hooks_cli():
+    """Reinstall Claude Code hooks (use after pip install)."""
+    install_hooks()
+    click.echo("Hooks installed successfully")
 
 
 @main.command()
@@ -279,7 +293,8 @@ def test_email(timeout: int):
 
     # Send test email
     test_id = f"test_{datetime.now().strftime('%Y%m%d_%H%M%S')}"
-    subject = f"[Claude Code] 测试邮件 #{test_id}"
+    machine_name = config.machine_name or "unknown"
+    subject = f"[Claude Remote Control] [{machine_name}] 测试邮件#{test_id}"
     body = f"""这是一封测试邮件
 
 测试 ID: {test_id}

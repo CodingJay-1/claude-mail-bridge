@@ -41,11 +41,11 @@ fi
 
 # 2. 停止正在运行的 daemon
 echo -e "${YELLOW}[1/5] 停止正在运行的 daemon...${NC}"
-if pgrep -f "claude_remote_control" > /dev/null; then
+if pgrep -f "claude-remote-control" > /dev/null; then
     echo "  查找到运行中的 daemon 进程"
-    pkill -f "claude_remote_control" || true
+    pkill -f "claude-remote-control" || true
     sleep 1
-    if pgrep -f "claude_remote_control" > /dev/null; then
+    if pgrep -f "claude-remote-control" > /dev/null; then
         echo -e "${RED}  警告: daemon 仍在运行，请手动停止${NC}"
     else
         echo -e "${GREEN}  ✓ Daemon 已停止${NC}"
@@ -124,6 +124,15 @@ if pip show claude-remote-control > /dev/null 2>&1; then
     if [ -d "$HOOKS_DIR" ]; then
         chmod +x "$HOOKS_DIR"/*.py 2>/dev/null
         echo -e "${GREEN}  ✓ Hooks 权限已修复${NC}"
+    fi
+
+    # Reinstall hooks to update paths
+    echo "  正在更新 hooks 配置..."
+    claude-remote-control install-hooks > /dev/null 2>&1
+    if [ $? -eq 0 ]; then
+        echo -e "${GREEN}  ✓ Hooks 配置已更新${NC}"
+    else
+        echo -e "${YELLOW}  ! Hooks 配置更新失败，请手动运行: claude-remote-control install-hooks${NC}"
     fi
 else
     echo -e "${RED}  ✗ 安装验证失败${NC}"

@@ -62,7 +62,7 @@ def main():
         # Send completion email
         sender = EmailSender(config.email)
 
-        body = f"""[Claude Code] 任务完成 #{session_id}
+        body = f"""[Claude Remote Control] 任务完成 #{session_id}
 
 会话 ID: {session_id}
 项目: {session.project}
@@ -74,9 +74,12 @@ def main():
 回复此邮件发送新命令给 Claude
 """
 
+        machine_name = config.machine_name or "unknown"
+        subject = f"[Claude Remote Control] [{machine_name}] [tmux: {session.tmux_session}]任务完成#{session_id}"
+
         sender.send_email(
             to=config.receiver_email,
-            subject=f"[Claude Code] 任务完成 #{session_id}",
+            subject=subject,
             body=body,
             in_reply_to=session.email_thread_id
         )

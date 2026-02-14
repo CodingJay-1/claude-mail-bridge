@@ -77,7 +77,7 @@ def main():
             sys.exit(0)
 
         # Send notification email
-        body = f"""[Claude Code] 会话启动 #{session_id}
+        body = f"""[Claude Remote Control] 会话启动 #{session_id}
 
 会话 ID: {session_id}
 项目: {project_name}
@@ -90,9 +90,12 @@ tmux session: {session.tmux_session}
 回复任意内容发送命令给 Claude
 """
 
+        machine_name = config.machine_name or "unknown"
+        subject = f"[Claude Remote Control] [{machine_name}] [tmux: {session.tmux_session}]会话启动#{session_id}"
+
         msg_id = sender.send_email(
             to=config.receiver_email,
-            subject=f"[Claude Code] 会话启动 #{session_id}",
+            subject=subject,
             body=body
         )
 
