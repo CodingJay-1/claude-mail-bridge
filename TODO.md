@@ -1,8 +1,12 @@
 # TODO
 
-## 邮件命令系统
+---
 
-### 多选项（非 Yes/No）支持
+## 待完成 / 进行中
+
+### 邮件命令系统
+
+#### 多选项支持（非 Yes/No）
 
 - [ ] 实现处理非 yes/no 的多选项邮件命令
   - 需求文档：`docs/requirements/multi-option-email-commands.md`
@@ -14,7 +18,7 @@
 
 ## 已完成
 
-### 来自 `docs/plans/todo-security-fixes.md`
+### 安全修复（来自 `docs/plans/todo-security-fixes.md`）
 
 - [x] 白名单验证 - `_is_our_email()` 检查 In-Reply-To 是否匹配我们发出的邮件
 - [x] 已处理邮件去重 - `_processed_message_ids` 防止重复处理
@@ -27,7 +31,7 @@
 - [x] 双邮箱模式 - `config.receiver_email` 分离系统邮箱和用户邮箱
 - [x] Screen hash 动态问题 - 跳过第1行，取第2-11行计算 hash
 
-### 来自 v0.2.0 实现 (2026-02-14)
+### v0.2.0 实现 (2026-02-14)
 
 - [x] 已处理邮件标记 SEEN - 在成功解析后调用 `imap.store(num, '+FLAGS', '\\Seen')`
 - [x] 重启 custom 命令 + 黑名单检查 - 安全模块 `security.py` 已实现
@@ -39,16 +43,14 @@
 
 ---
 
-## 待完成
+## 待完成（中优先级）
 
-### 中优先级
-
-- [ ] **多行命令发送** - 支持 custom 命令发送多行内容：
+- [ ] **多行命令发送** - 支持 custom 命令发送多行内容
   - 使用 `Ctrl+J`（C-j）在行间插入换行符
   - 最后一行才按 Enter 发送
   - 需在 custom 命令安全验证完成后启用
 
-- [ ] **邮件解析测试样本** - 收集各邮件客户端的测试样本：
+- [ ] **邮件解析测试样本** - 收集各邮件客户端的测试样本
   - QQ 邮箱（手机 App、网页版）
   - Gmail（网页版、手机 App）
   - Outlook、iCloud、163/126 等
