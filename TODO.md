@@ -31,16 +31,10 @@
 
 ## 待完成（中优先级）
 
-### 邮件命令系统
-
-#### 多选项支持
-
 - [ ] 实现处理非 yes/no 的多选项邮件命令
   - 需求文档：`docs/requirements/multi-option-email-commands.md`
   - 当前系统仅支持简单二元命令（yes/no/always/status/custom）
   - 需要支持通过数字（如 "1"、"2"）选择多个选项的场景
-
-#### Custom 命令增强
 
 - [ ] **多行命令发送** - 支持 custom 命令发送多行内容
   - 使用 `Ctrl+J`（C-j）在行间插入换行符
