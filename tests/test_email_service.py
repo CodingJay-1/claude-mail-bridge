@@ -77,9 +77,16 @@ def test_fetch_replies():
         password="password"
     )
 
-    with patch('imaplib.IMAP4_SSL') as mock_imap:
+    # Patch in the module where IMAP4_SSL is used
+    import sys
+    if sys.version_info >= (3, 12):
+        target = 'claude_remote_control.email_service.imaplib.IMAP4_SSL'
+    else:
+        target = 'claude_remote_control.email_service.imaplib.IMAP4_SSL'
+
+    with patch(target) as mock_imap:
         mock_instance = MagicMock()
-        mock_imap.return_value.__enter__.return_value = mock_instance
+        mock_imap.return_value = mock_instance
 
         # Setup mock responses
         mock_instance.search.return_value = ('OK', [b'1'])

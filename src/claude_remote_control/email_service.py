@@ -5,10 +5,12 @@ import ssl
 import imaplib
 import email
 from email.header import decode_header, make_header
+from email.utils import make_msgid
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Optional
 import time
+import uuid
 
 
 @dataclass
@@ -34,15 +36,21 @@ class EmailSender:
         body: str,
         in_reply_to: Optional[str] = None
     ) -> str:
-        """Send an email and return the ACTUAL message ID from IMAP Sent folder."""
+        """Send an email and return the Message-ID.
+
+        We generate our own Message-ID to avoid relying on IMAP Sent folder sync.
+        QQ Mail sometimes has delays or issues with IMAP sync.
+        """
         msg = EmailMessage()
         msg['From'] = self.config.user
         msg['To'] = to
         msg['Subject'] = subject
         msg.set_content(body)
 
-        # Don't generate Message-ID - let email provider generate it
-        # We'll retrieve the actual ID from IMAP Sent folder
+        # Generate our own Message-ID using UUID
+        # Format: <uuid@domain>
+        msg_id = make_msgid(domain=self.config.user.split('@')[1] if '@' in self.config.user else 'local')
+        msg['Message-ID'] = msg_id
 
         if in_reply_to:
             msg['In-Reply-To'] = in_reply_to
@@ -57,11 +65,7 @@ class EmailSender:
             server.login(self.config.user, self.config.password)
             server.send_message(msg)
 
-        # Get actual Message-ID from IMAP Sent folder
-        # Wait a bit for the email to sync to IMAP
-        time.sleep(2)
-        actual_msg_id = self._get_sent_message_id(subject)
-        return actual_msg_id
+        return msg_id
 
     def _get_sent_message_id(self, subject: str, retries: int = 5, delay: float = 2.0) -> str:
         """Get Message-ID of recently sent email from IMAP Sent folder."""

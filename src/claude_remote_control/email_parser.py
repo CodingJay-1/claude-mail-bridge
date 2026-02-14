@@ -46,27 +46,27 @@ def parse_reply_content(raw_body: str) -> str:
 
 
 def extract_command(content: str) -> Tuple[str, Optional[str]]:
-    """
-    Extract command from cleaned email content.
-    Returns (command_type, argument)
-    """
-    content_lower = content.lower()
+    """Extract command type and argument from cleaned content.
 
-    # Check for keywords
+    Priority: no > yes > always > status > custom
+
+    Returns:
+        Tuple of (command_type, argument)
+    """
+    content_lower = content.lower().strip()
+
+    # Priority order: no > yes > always
+    if 'no' in content_lower:
+        return 'no', None
+
+    if 'yes' in content_lower:
+        return 'yes', None
+
     if 'always' in content_lower:
-        match = re.search(r'#(\w+)', content)
-        return ('always', match.group(1) if match else None)
+        return 'always', None
 
-    if 'approve' in content_lower:
-        match = re.search(r'#(\w+)', content)
-        return ('approve', match.group(1) if match else None)
+    if content_lower == 'status':
+        return 'status', None
 
-    if 'deny' in content_lower:
-        match = re.search(r'#(\w+)', content)
-        return ('deny', match.group(1) if match else None)
-
-    if 'status' in content_lower:
-        return ('status', None)
-
-    # Default: treat as custom command
-    return ('custom', content)
+    # Everything else is treated as a custom command
+    return 'custom', content

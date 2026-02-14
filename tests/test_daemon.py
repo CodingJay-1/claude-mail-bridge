@@ -108,3 +108,39 @@ def test_daemon_has_tmux_controller():
 
     daemon = Daemon(config, Path(tempfile.mkdtemp()))
     assert daemon.tmux is not None
+
+
+def test_find_option_number():
+    """Test finding option number for a keyword."""
+    daemon = Daemon.__new__(Daemon)  # Create instance without __init__
+
+    screen = "Do you want to proceed?\n1. Yes\n2. No\n3. Always"
+    assert daemon._find_option_number(screen, "Yes") == '1'
+    assert daemon._find_option_number(screen, "No") == '2'
+    assert daemon._find_option_number(screen, "Always") == '3'
+
+
+def test_find_option_number_case_insensitive():
+    """Test that keyword matching is case-insensitive."""
+    daemon = Daemon.__new__(Daemon)
+
+    screen = "1. YES\n2. no\n3. Always"
+    assert daemon._find_option_number(screen, "yes") == '1'
+    assert daemon._find_option_number(screen, "NO") == '2'
+
+
+def test_find_option_number_not_found():
+    """Test that None is returned when keyword is not found."""
+    daemon = Daemon.__new__(Daemon)
+
+    screen = "1. Yes\n2. No"
+    assert daemon._find_option_number(screen, "Always") is None
+
+
+def test_find_option_number_with_extra_spaces():
+    """Test that extra spaces between number and keyword are handled."""
+    daemon = Daemon.__new__(Daemon)
+
+    screen = "1.   Yes\n2.  No"
+    assert daemon._find_option_number(screen, "Yes") == '1'
+    assert daemon._find_option_number(screen, "No") == '2'

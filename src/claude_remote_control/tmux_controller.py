@@ -8,8 +8,20 @@ class TmuxController:
         pass
 
     def get_current_session(self) -> Optional[str]:
+        """Get current tmux session name."""
         result = subprocess.run(
             ['tmux', 'display-message', '-p', '#{session_name}'],
+            capture_output=True,
+            text=True
+        )
+        if result.returncode == 0:
+            return result.stdout.strip()
+        return None
+
+    def get_current_session_id(self) -> Optional[str]:
+        """Get current tmux session id (e.g., $35)."""
+        result = subprocess.run(
+            ['tmux', 'display-message', '-p', '#{session_id}'],
             capture_output=True,
             text=True
         )

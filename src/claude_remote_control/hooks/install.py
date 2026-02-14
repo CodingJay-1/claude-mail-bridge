@@ -16,21 +16,46 @@ def install_hooks():
     else:
         settings = {}
 
-    # Add hooks configuration
+    # Add hooks configuration using new format with matchers
     if "hooks" not in settings:
         settings["hooks"] = {}
 
-    settings["hooks"]["SessionStart"] = [{
-        "command": str(hooks_dir / "session_start.py")
-    }]
+    # SessionStart hook (no matcher needed for non-tool events)
+    settings["hooks"]["SessionStart"] = [
+        {
+            "hooks": [
+                {
+                    "type": "command",
+                    "command": str(hooks_dir / "session_start.py")
+                }
+            ]
+        }
+    ]
 
-    settings["hooks"]["PermissionRequest"] = [{
-        "command": str(hooks_dir / "permission_request.py")
-    }]
+    # PermissionRequest hook (use matcher to specify tools)
+    settings["hooks"]["PermissionRequest"] = [
+        {
+            "matcher": ".*",  # Match all tools (Bash, Edit, Write, etc.)
+            "hooks": [
+                {
+                    "type": "command",
+                    "command": str(hooks_dir / "permission_request.py")
+                }
+            ]
+        }
+    ]
 
-    settings["hooks"]["Stop"] = [{
-        "command": str(hooks_dir / "stop.py")
-    }]
+    # Stop hook (no matcher needed for non-tool events)
+    settings["hooks"]["Stop"] = [
+        {
+            "hooks": [
+                {
+                    "type": "command",
+                    "command": str(hooks_dir / "stop.py")
+                }
+            ]
+        }
+    ]
 
     # Save settings
     settings_path.parent.mkdir(parents=True, exist_ok=True)

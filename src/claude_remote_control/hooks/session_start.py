@@ -22,6 +22,9 @@ def main():
         print("Warning: Invalid JSON input", file=sys.stderr)
         sys.exit(0)
 
+    # Debug: 记录收到的输入数据
+    print(f"[DEBUG] SessionStart hook input: {json.dumps(input_data, indent=2)}", file=sys.stderr)
+
     # Get environment info
     tmux_session = os.environ.get('TMUX', '')
     working_dir = os.getcwd()
@@ -63,6 +66,7 @@ def main():
             branch=branch,
             working_dir=working_dir,
             tmux_session=tmux.get_current_session() or "unknown",
+            tmux_session_id=tmux.get_current_session_id(),
             started_at=datetime.now(timezone.utc)
         )
 
@@ -87,7 +91,7 @@ tmux session: {session.tmux_session}
 """
 
         msg_id = sender.send_email(
-            to=config.email.user,
+            to=config.receiver_email,
             subject=f"[Claude Code] 会话启动 #{session_id}",
             body=body
         )

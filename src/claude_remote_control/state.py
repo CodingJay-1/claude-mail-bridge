@@ -13,8 +13,9 @@ class Session:
     project: str
     branch: str
     working_dir: str
-    tmux_session: str
-    started_at: datetime
+    tmux_session: str  # session name for debug
+    started_at: datetime  # required, no default
+    tmux_session_id: Optional[str] = None  # session id (e.g., $35) for internal use
     stopped_at: Optional[datetime] = None
     dnd_until: Optional[datetime] = None
     email_thread_id: Optional[str] = None
@@ -35,6 +36,7 @@ class Session:
             branch=data["branch"],
             working_dir=data["working_dir"],
             tmux_session=data["tmux_session"],
+            tmux_session_id=data.get("tmux_session_id"),
             started_at=datetime.fromisoformat(data["started_at"]) if data.get("started_at") else None,
             stopped_at=datetime.fromisoformat(data["stopped_at"]) if data.get("stopped_at") else None,
             dnd_until=datetime.fromisoformat(data["dnd_until"]) if data.get("dnd_until") else None,
@@ -52,6 +54,8 @@ class PermissionRequest:
     expires_at: datetime
     screen_hash: str
     request: dict  # {tool, command/description, cwd}
+    tmux_session: Optional[str] = None  # session name for debug
+    tmux_session_id: Optional[str] = None  # session id for internal use
     resolved_at: Optional[datetime] = None
     email_thread_id: Optional[str] = None
 
@@ -73,6 +77,8 @@ class PermissionRequest:
             expires_at=datetime.fromisoformat(data["expires_at"]) if data.get("expires_at") else None,
             screen_hash=data["screen_hash"],
             request=data["request"],
+            tmux_session=data.get("tmux_session"),
+            tmux_session_id=data.get("tmux_session_id"),
             resolved_at=datetime.fromisoformat(data["resolved_at"]) if data.get("resolved_at") else None,
             email_thread_id=data.get("email_thread_id")
         )
@@ -109,6 +115,16 @@ class StateManager:
         """Load session from file."""
         path = self.sessions_path / f"{session_id}.json"
         if not path.exists():
+            # Try to find session by UUID (Claude's internal session_id)
+            for session_file in self.sessions_path.glob("*.json"):
+                try:
+                    with open(session_file) as f:
+                        data = json.load(f)
+                    # Match by id field (which could be UUID or session_xxx format)
+                    if data.get("id") == session_id:
+                        return Session.from_dict(data)
+                except Exception:
+                    continue
             return None
         with open(path) as f:
             data = json.load(f)

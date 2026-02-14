@@ -2,7 +2,7 @@ from claude_remote_control.email_parser import parse_reply_content, extract_comm
 
 
 def test_parse_reply_content_strips_quote():
-    raw_body = """approve
+    raw_body = """yes
 
 On Thu, Feb 13, 2025 at 3:00 PM, Claude <noreply@claude.com> wrote:
 > [Claude Code] 权限请求 #perm_abc123
@@ -11,49 +11,80 @@ On Thu, Feb 13, 2025 at 3:00 PM, Claude <noreply@claude.com> wrote:
 Sent from my iPhone"""
 
     cleaned = parse_reply_content(raw_body)
-    assert cleaned == "approve"
+    assert cleaned == "yes"
 
 
 def test_parse_reply_content_plain():
-    raw_body = "approve"
+    raw_body = "yes"
     cleaned = parse_reply_content(raw_body)
-    assert cleaned == "approve"
+    assert cleaned == "yes"
 
 
-def test_extract_command_approve():
-    content = "please approve this request"
+def test_extract_command_yes():
+    """Test that 'yes' keyword is extracted correctly."""
+    content = "yes"
     cmd = extract_command(content)
-    assert cmd == ("approve", None)
+    assert cmd == ("yes", None)
+
+
+def test_extract_command_yes_with_context():
+    """Test that 'yes' is extracted from a sentence."""
+    content = "Yes, please proceed"
+    cmd = extract_command(content)
+    assert cmd == ("yes", None)
+
+
+def test_extract_command_no():
+    """Test that 'no' keyword is extracted correctly."""
+    content = "no"
+    cmd = extract_command(content)
+    assert cmd == ("no", None)
+
+
+def test_extract_command_no_with_context():
+    """Test that 'no' is extracted from a sentence."""
+    content = "No, don't do that"
+    cmd = extract_command(content)
+    assert cmd == ("no", None)
+
+
+def test_extract_command_priority_no_over_yes():
+    """Test that 'no' has higher priority than 'yes'."""
+    content = "no yes"
+    cmd = extract_command(content)
+    assert cmd == ("no", None)
+
+
+def test_extract_command_priority_no_over_always():
+    """Test that 'no' has highest priority."""
+    content = "always no"
+    cmd = extract_command(content)
+    assert cmd == ("no", None)
+
+
+def test_extract_command_priority_yes_over_always():
+    """Test that 'yes' has higher priority than 'always'."""
+    content = "always yes"
+    cmd = extract_command(content)
+    assert cmd == ("yes", None)
 
 
 def test_extract_command_status():
-    content = "what is the status?"
+    content = "status"
     cmd = extract_command(content)
     assert cmd == ("status", None)
 
 
-def test_extract_command_deny():
-    content = "deny this"
+def test_extract_command_always():
+    content = "always approve this"
     cmd = extract_command(content)
-    assert cmd == ("deny", None)
+    assert cmd == ("always", None)
 
 
 def test_extract_command_custom():
     content = "continue with the login feature"
     cmd = extract_command(content)
     assert cmd == ("custom", "continue with the login feature")
-
-
-def test_extract_command_always():
-    content = "always approve"
-    cmd = extract_command(content)
-    assert cmd == ("always", None)
-
-
-def test_extract_command_with_id():
-    content = "approve #perm_abc123"
-    cmd = extract_command(content)
-    assert cmd == ("approve", "perm_abc123")
 
 
 def test_parse_removes_signature():

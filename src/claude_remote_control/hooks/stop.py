@@ -75,7 +75,7 @@ def main():
 """
 
         sender.send_email(
-            to=config.email.user,
+            to=config.receiver_email,
             subject=f"[Claude Code] 任务完成 #{session_id}",
             body=body,
             in_reply_to=session.email_thread_id
