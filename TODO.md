@@ -2,23 +2,9 @@
 
 ---
 
-## 待完成 / 进行中
-
-### 邮件命令系统
-
-#### 多选项支持（非 Yes/No）
-
-- [ ] 实现处理非 yes/no 的多选项邮件命令
-  - 需求文档：`docs/requirements/multi-option-email-commands.md`
-  - 当前系统仅支持简单二元命令（yes/no/always/status/custom）
-  - 需要支持通过数字（如 "1"、"2"）选择多个选项的场景
-  - 待确定：最终设计方案（从4个选项中选择或组合）
-
----
-
 ## 已完成
 
-### 安全修复（来自 `docs/plans/todo-security-fixes.md`）
+### 安全修复
 
 - [x] 白名单验证 - `_is_our_email()` 检查 In-Reply-To 是否匹配我们发出的邮件
 - [x] 已处理邮件去重 - `_processed_message_ids` 防止重复处理
@@ -44,6 +30,17 @@
 ---
 
 ## 待完成（中优先级）
+
+### 邮件命令系统
+
+#### 多选项支持
+
+- [ ] 实现处理非 yes/no 的多选项邮件命令
+  - 需求文档：`docs/requirements/multi-option-email-commands.md`
+  - 当前系统仅支持简单二元命令（yes/no/always/status/custom）
+  - 需要支持通过数字（如 "1"、"2"）选择多个选项的场景
+
+#### Custom 命令增强
 
 - [ ] **多行命令发送** - 支持 custom 命令发送多行内容
   - 使用 `Ctrl+J`（C-j）在行间插入换行符
