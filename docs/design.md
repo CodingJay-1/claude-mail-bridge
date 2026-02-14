@@ -218,8 +218,9 @@ tmux session: claude-dev
 命令: rm -rf /tmp/*.log
 说明: 清理临时日志文件
 
-回复 "approve #perm_abc123" 批准
-回复 "deny #perm_abc123" 拒绝
+回复 yes 批准
+回复 no 拒绝
+回复 always 总是批准（添加到白名单）
 ```
 
 **审批后反馈**:
@@ -263,7 +264,7 @@ tmux session: claude-dev
 
 ### 5. 双向控制
 
-**触发**: 用户回复任务完成邮件，内容不是 "status" 或 "approve/deny"
+**触发**: 用户回复任务完成邮件，内容不是 "status" 或 "yes/no/always"
 
 **流程**:
 ```
@@ -349,18 +350,18 @@ Claude 请求权限
 PermissionRequest hook 执行
 ├── 检查白名单 → 返回 approve（自动批准）
 └── 非白名单:
-    ├── 创建请求文件 (status: pending, expires_at: now+2h, screen_hash: xxx)
+    ├── 创建请求文件 (status: pending, expires_at: now+2h)
     ├── 发送审批邮件（勿扰期间不发）
-    └── 立即退出 → 终端显示 [y/n/a] 提示
+    └── 立即退出 → 终端显示选项菜单
 
 用户操作（任一）:
 ├── 终端按键 → Claude Code 处理 → 请求结束
-└── 邮件回复 "approve/deny" → daemon:
+└── 邮件回复 "yes/no/always" → daemon:
     ├── 检查 status == pending && expires_at > now
-    ├── 获取当前 tmux 屏幕 top10 行 hash
-    ├── 比较 hash vs 请求文件中的 screen_hash
-    │   ├── 相同 → 还在等待 → tmux send-keys 'y' 或 'n' → 审批通过/拒绝
-    │   └── 不同 → 用户已操作 → 忽略邮件，记录日志
+    ├── 捕获当前 tmux 屏幕内容
+    ├── 查找关键字对应的选项数字（智能映射）
+    │   ├── 找到 → tmux send-keys 数字（不加 Enter） → 审批通过/拒绝
+    │   └── 未找到 → 记录日志，不做操作
     └── 更新状态文件
 ```
 
@@ -371,9 +372,11 @@ PermissionRequest hook 执行
 **必须全部满足才处理邮件回复**：
 1. `status == pending` — 请求未被处理过
 2. `expires_at > now` — 请求未过期（2 小时有效期）
-3. `screen_hash == 当前 tmux top10 行 hash` — 终端还在等待
+3. 智能选项映射成功 — 在屏幕中找到对应关键字
 
 **任何一项不满足 → 忽略邮件回复，不做任何操作**
+
+> **注意**: 屏幕哈希检查已被移除，因为它过于严格导致邮件回复经常失败。现在依靠 `is_pending()` 和 `processed_message_ids` 防止重复处理。详见 `docs/plans/2026-02-14-smart-option-mapping-design.md`。
 
 ## 邮件关联机制
 
@@ -412,6 +415,7 @@ PermissionRequest hook 执行
   "branch": "dev",
   "working_dir": "/home/yjsun/develop/glue-ai-resources/dev",
   "tmux_session": "claude-dev",
+  "tmux_session_id": "$35",
   "started_at": "2025-02-13T15:00:00Z",
   "stopped_at": null,
   "dnd_until": "2025-02-13T18:00:00Z",
@@ -429,6 +433,8 @@ PermissionRequest hook 执行
   "created_at": "2025-02-13T15:30:00Z",
   "expires_at": "2025-02-13T17:30:00Z",
   "screen_hash": "a1b2c3d4e5f6...",
+  "tmux_session": "claude-dev",
+  "tmux_session_id": "$35",
   "resolved_at": null,
   "request": {
     "tool": "Bash",
@@ -440,10 +446,12 @@ PermissionRequest hook 执行
 }
 ```
 
-**screen_hash 说明**：
-- 创建请求时，用 `tmux capture-pane -p -S -10 | head -10` 获取终端顶部 10 行内容
-- 计算 hash 值存储
-- daemon 处理邮件时比对当前 hash，相同才执行注入
+**字段说明**：
+- `tmux_session`: tmux session 名称（用于 debug）
+- `tmux_session_id`: tmux session ID（如 `$35`，用于内部通信）
+- `screen_hash`: ~~已弃用~~（保留用于兼容性，但不再检查）
+
+> **注意**: 屏幕哈希检查已被移除，因为它过于严格。现在使用智能选项映射来确保正确的操作。
 - 用户在终端操作后，顶部内容变化，hash 不同，邮件回复被忽略
 
 ### 清理策略
@@ -520,7 +528,7 @@ PermissionRequest hook 执行
 ```
 原始邮件:
 ---
-approve
+yes
 
 On Thu, Feb 13, 2025 at 3:00 PM, Claude <noreply@claude.com> wrote:
 > [Claude Code] 权限请求 #perm_abc123
@@ -528,7 +536,7 @@ On Thu, Feb 13, 2025 at 3:00 PM, Claude <noreply@claude.com> wrote:
 --
 Sent from my iPhone
 
-解析后: "approve"
+解析后: "yes"
 ```
 
 ## Daemon 与 Tmux 通道
@@ -537,8 +545,21 @@ Sent from my iPhone
 
 | 通道 | 命令 | 用途 |
 |------|------|------|
-| **Control Channel** | `tmux send-keys` | 注入批准 (y/n) 或用户命令 |
-| **Observation Channel** | `tmux capture-pane` | 获取终端内容，计算 hash |
+| **Control Channel** | `tmux send-keys` | 注入选项数字或用户命令 |
+| **Observation Channel** | `tmux capture-pane` | 获取终端内容，智能查找选项 |
+
+### Control Channel
+
+```
+tmux send-keys -t $35 '2'          # 选择选项 2（不加 Enter）
+tmux send-keys -t $35 '用户命令' Enter  # 注入命令
+```
+
+### Observation Channel
+
+```
+tmux capture-pane -t $35 -p -S -50  # 获取 50 行用于查找选项
+```
 
 ### Control Channel
 
@@ -585,25 +606,34 @@ tmux capture-pane -t {session} -p -S -100            # 获取更多内容用于�
 
 ### 命令列表
 
-| 关键词 | 说明 |
-|--------|------|
-| `approve` | 批准权限请求（单次） |
-| `always` | 批准权限请求 + 后续类似操作自动批准 |
-| `deny` | 拒绝权限请求 |
-| `status` | 查询当前会话状态 |
-| 其他内容 | 作为新命令注入到 tmux |
+| 关键词 | 说明 | 优先级 |
+|--------|------|--------|
+| `no` | 拒绝权限请求 | 最高 |
+| `yes` | 批准权限请求（单次） | 中 |
+| `always` | 批准权限请求 + 后续类似操作自动批准 | 低 |
+| `status` | 查询当前会话状态 | - |
+| 其他内容 | 作为新命令注入到 tmux | - |
 
-### 模糊匹配规则
+### 关键字匹配规则
 
-采用**模糊匹配**：邮件内容包含关键词即触发对应指令。
+采用**关键字匹配 + 优先级**：邮件内容包含关键词即触发对应指令。
 
-- 包含 `approve` → 批准最新 pending 请求
+**优先级顺序：no > yes > always**
+
+- 包含 `no` → 拒绝最新 pending 请求（最高优先级）
+- 包含 `yes` → 批准最新 pending 请求
 - 包含 `always` → 批准 + 设置 always allow
-- 包含 `deny` → 拒绝最新 pending 请求
 - 包含 `status` → 返回状态查询
 - 都不包含 → 作为命令注入 tmux
 
-**注意**：用户回复 "please approve the changes when ready" 会被解析为审批指令。
+**智能选项映射**：当用户回复 "yes" 或 "no" 时，daemon 会：
+1. 捕获当前 tmux 屏幕内容
+2. 在屏幕中查找关键字对应的选项数字（如 "2. Yes" → 数字 2）
+3. 发送对应数字（不加 Enter 键）
+
+**注意**：
+- 用户回复 "no yes" 只会执行 `no`（优先级更高）
+- 系统会自动找到正确的选项数字，适应动态菜单变化
 
 ## 与 Claude-Code-Remote 的对比
 
