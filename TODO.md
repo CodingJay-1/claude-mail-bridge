@@ -42,12 +42,9 @@
   - 功能：查询活动会话状态、待处理权限请求
   - 发送状态报告邮件
 
-- [ ] **用户主动对话机制** - 支持用户主动发起与 Claude 的对话
-  - 设计选项：
-    - 选项 A: CLI 新增 `send` 命令，直接发送启动邮件
-    - 选项 B: 发送到特定邮件地址（如 `claude+{machine_name}@domain.com`）
-    - 选项 C: 会话 token 机制（类似 reference 项目的 8 字符 token）
-  - 当前系统只能回复通知邮件，无法主动发起对话
+- [] ** custom 机制下线**
+  - 项目不再提供custom注入，转向让claude主动发邮件与用户沟通，评估下线影响，然后开始下线
+  - 如果用户想主动沟通，可以发一条mail me给邮件，然后邮件告诉claude code，然后claude code主动调用mcp产生对话
 
 ---
 
@@ -57,11 +54,6 @@
   - 需求文档：`docs/requirements/multi-option-email-commands.md`
   - 当前系统仅支持简单二元命令（yes/no/always/status/custom）
   - 需要支持通过数字（如 "1"、"2"）选择多个选项的场景
-
-- [ ] **多行命令发送** - 支持 custom 命令发送多行内容
-  - 使用 `Ctrl+J`（C-j）在行间插入换行符
-  - 最后一行才按 Enter 发送
-  - 需在 custom 命令安全验证完成后启用
 
 ---
 
