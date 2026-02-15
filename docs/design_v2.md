@@ -31,10 +31,14 @@ V2 版本将系统从单一的"远程遥控器"升级为**"分层式人机协作
 
 ### 3.1 Daemon：智能开关
 * **指令集**：`yes`, `no`, `always`, `mail me`。
-* **mail me 握手协议**（实现中）：
-    1.  扫描屏幕找到 `No` 对应的数字并注入。
-    2.  等待 1.5s 恢复 REPL。
-    3.  注入固定唤醒词引导 Claude 调用 MCP 工具。
+* **mail me 机制**：
+    * **触发场景**：用户可回复任意系统邮件（session 启动邮件或 permission 邮件）触发。
+    * **屏幕检测**：注入前检测当前是否在 permission 审批页面。
+    * **处理逻辑**：
+        1. 若在审批页面 → 先按 No 关闭对话框 → 等待恢复 → 注入唤醒消息。
+        2. 若不在审批页面 → 直接注入唤醒消息。
+    * **唤醒消息**：`[Remote System] User requested mail communication. Please use ask_user_and_wait.`
+    * 详见 [mail me 机制设计](./plans/2026-02-15-mail-me-mechanism-design.md)。
 
 ### 3.2 MCP Server：双向通信
 

@@ -25,11 +25,12 @@ def main():
     # Debug: 记录收到的输入数据
     print(f"[DEBUG] SessionStart hook input: {json.dumps(input_data, indent=2)}", file=sys.stderr)
 
-    # Use Claude's session_id (important for stop hook to find the session)
-    session_id = input_data.get('session_id', '')
-    if not session_id:
-        import uuid
-        session_id = f"session_{uuid.uuid4().hex[:8]}"
+    # Get Claude's original session_id (UUID) for reference
+    claude_session_id = input_data.get('session_id', '')
+
+    # Generate session_xxx format ID for daemon matching (like perm_xxx)
+    import uuid
+    session_id = f"session_{uuid.uuid4().hex[:8]}"
 
     # Get environment info
     tmux_session = os.environ.get('TMUX', '')
@@ -68,6 +69,7 @@ def main():
             branch=branch,
             working_dir=working_dir,
             tmux_session=tmux.get_current_session() or "unknown",
+            claude_session_id=claude_session_id,
             tmux_session_id=tmux.get_current_session_id(),
             started_at=datetime.now(timezone.utc)
         )

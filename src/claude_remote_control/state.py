@@ -8,13 +8,14 @@ from typing import Optional
 
 @dataclass
 class Session:
-    id: str
+    id: str  # session_xxx format for daemon matching
     status: str  # active, waiting_permission, stopped
     project: str
     branch: str
     working_dir: str
     tmux_session: str  # session name for debug
     started_at: datetime  # required, no default
+    claude_session_id: Optional[str] = None  # Claude's original session_id (UUID)
     tmux_session_id: Optional[str] = None  # session id (e.g., $35) for internal use
     stopped_at: Optional[datetime] = None
     dnd_until: Optional[datetime] = None
@@ -36,6 +37,7 @@ class Session:
             branch=data["branch"],
             working_dir=data["working_dir"],
             tmux_session=data["tmux_session"],
+            claude_session_id=data.get("claude_session_id"),
             tmux_session_id=data.get("tmux_session_id"),
             started_at=datetime.fromisoformat(data["started_at"]) if data.get("started_at") else None,
             stopped_at=datetime.fromisoformat(data["stopped_at"]) if data.get("stopped_at") else None,
