@@ -92,6 +92,7 @@ tmux session: {session.tmux_session}
 
 回复 "status" 查询当前状态
 回复任意内容发送命令给 Claude
+回复 "mail me" 通过邮件与 Claude 沟通
 """
 
         machine_name = config.machine_name or "unknown"
