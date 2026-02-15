@@ -1,5 +1,6 @@
 import json
 import os
+import subprocess
 import sys
 import time
 import signal
@@ -116,7 +117,11 @@ def setup():
     # Install hooks
     if click.confirm("\nInstall Claude Code hooks?", default=True):
         install_hooks()
-        click.echo("Hooks installed successfully")
+        click.echo("Hooks installed")
+
+    # Install MCP server
+    if click.confirm("\nInstall MCP server for Claude Code?", default=True):
+        _install_mcp_server()
 
     click.echo("\nSetup complete! Run 'claude-remote-control start' to begin.")
 
@@ -126,6 +131,34 @@ def install_hooks_cli():
     """Reinstall Claude Code hooks (use after pip install)."""
     install_hooks()
     click.echo("Hooks installed successfully")
+
+
+def _install_mcp_server():
+    """Install MCP server to Claude Code (internal)."""
+    import subprocess
+
+    result = subprocess.run(
+        [
+            "claude",
+            "mcp",
+            "add",
+            "--scope",
+            "user",
+            "claude-remote-control",
+            "--",
+            "python",
+            "-m",
+            "claude_remote_control.mcps.remote_control",
+        ],
+        capture_output=True,
+        text=True,
+    )
+
+    if result.returncode != 0:
+        click.echo(f"Warning: MCP installation failed: {result.stderr}")
+    else:
+        click.echo("MCP server installed (scope: user)")
+        click.echo("  Run 'claude mcp list' to verify")
 
 
 @main.command()
