@@ -1,6 +1,10 @@
 import subprocess
 import hashlib
+import time
+import logging
 from typing import Optional
+
+logger = logging.getLogger(__name__)
 
 
 class TmuxController:
@@ -30,12 +34,28 @@ class TmuxController:
         return None
 
     def send_keys(self, session: str, keys: str, enter: bool = True) -> bool:
+        # First send the text
         cmd = ['tmux', 'send-keys', '-t', session, keys]
-        if enter:
-            cmd.append('Enter')
-
         result = subprocess.run(cmd, capture_output=True, text=True)
-        return result.returncode == 0
+
+        if result.returncode != 0:
+            logger.error(f"send_keys failed to send text: {result.stderr}")
+            return False
+
+        if enter:
+            # Add a small delay before sending Enter to ensure the program
+            # is ready to receive it. Without this delay, claude CLI interprets
+            # Enter as newline instead of submit.
+            time.sleep(0.1)
+
+            cmd_enter = ['tmux', 'send-keys', '-t', session, 'Enter']
+            result = subprocess.run(cmd_enter, capture_output=True, text=True)
+
+            if result.returncode != 0:
+                logger.error(f"send_keys failed to send Enter: {result.stderr}")
+                return False
+
+        return True
 
     def capture_pane(self, session: str, lines: int = 10) -> str:
         result = subprocess.run(

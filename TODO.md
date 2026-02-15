@@ -17,6 +17,12 @@
 - [x] 双邮箱模式 - `config.receiver_email` 分离系统邮箱和用户邮箱
 - [x] Screen hash 动态问题 - 跳过第1行，取第2-11行计算 hash
 
+### v0.3.0 邮件通信测试 (2026-02-15)
+
+- [x] `ask_user_and_wait` MCP 工具测试通过
+  - 成功发送邮件并收到用户回复
+  - 验证了远程邮件通信流程正常工作
+
 ### v0.2.0 实现 (2026-02-14)
 
 - [x] 已处理邮件标记 SEEN - 在成功解析后调用 `imap.store(num, '+FLAGS', '\\Seen')`
@@ -64,3 +70,14 @@
 
 - `docs/bugs/002-email-parser-qq-mail-quote.md` - QQ 邮件引用分隔符
 - `docs/bugs/003-custom-command-injection.md` - 严重：无限注入循环
+- `docs/bugs/2026-02-15-mail-me-not-working.md` - mail me 功能异常
+- **待确认** 权限请求邮件回复中的 "always" 关键词被忽略
+  - 场景：用户回复权限请求邮件时写 "always" 表示永久授权
+  - 邮件内容示例：
+    ```
+    回复：[Claude Remote Control] [jay@141] [tmux: skills]权限请求#perm_da3a4fd3
+    Jay🐒<719248060@qq.com>
+    retrospect<1542293894@qq.com>
+    always
+    ```
+  - 问题：系统未识别 "always" 指令，可能是解析逻辑问题
