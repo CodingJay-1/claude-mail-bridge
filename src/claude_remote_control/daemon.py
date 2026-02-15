@@ -314,7 +314,9 @@ class Daemon:
         # Capture screen and find option number
         try:
             logger.info(f"Capturing screen from tmux session: {tmux_session_id}")
-            screen_content = self.tmux.capture_pane(tmux_session_id, lines=50)
+            # Capture more lines to ensure we get the permission dialog
+            # which might have scrolled up due to Claude's output
+            screen_content = self.tmux.capture_pane(tmux_session_id, lines=200)
             logger.info(f"Captured {len(screen_content)} characters of screen content")
 
             option_num = self._find_option_number(screen_content, "Yes")
@@ -322,7 +324,15 @@ class Daemon:
 
             if not option_num:
                 logger.warning(f"Cannot find 'Yes' option in screen")
-                logger.debug(f"Screen content:\n{screen_content[:500]}")
+                # Save screen content for debugging
+                debug_file = Path.home() / ".claude-remote-control" / "debug_screen.txt"
+                with open(debug_file, 'w') as f:
+                    f.write(f"=== Screen content when 'Yes' not found ===\n")
+                    f.write(f"Request ID: {request.id}\n")
+                    f.write(f"Length: {len(screen_content)} chars\n")
+                    f.write("=" * 50 + "\n")
+                    f.write(screen_content)
+                logger.info(f"Screen content saved to {debug_file}")
                 return
 
             logger.info(f"Sending option {option_num} to tmux session {tmux_session_id}")
@@ -364,7 +374,9 @@ class Daemon:
 
         # Capture screen and find option number
         try:
-            screen_content = self.tmux.capture_pane(tmux_session_id, lines=50)
+            # Capture more lines to ensure we get the permission dialog
+            # which might have scrolled up due to Claude's output
+            screen_content = self.tmux.capture_pane(tmux_session_id, lines=200)
             option_num = self._find_option_number(screen_content, "No")
             logger.info(f"Found 'No' option number: {option_num}")
 
@@ -417,7 +429,9 @@ class Daemon:
 
         # Capture screen and find "Always" option
         try:
-            screen_content = self.tmux.capture_pane(tmux_session_id, lines=50)
+            # Capture more lines to ensure we get the permission dialog
+            # which might have scrolled up due to Claude's output
+            screen_content = self.tmux.capture_pane(tmux_session_id, lines=200)
             option_num = self._find_option_number(screen_content, "Always")
 
             if not option_num:
@@ -492,7 +506,9 @@ class Daemon:
 
         try:
             # Step 1: Find and inject 'No' option
-            screen_content = self.tmux.capture_pane(tmux_session_id, lines=50)
+            # Capture more lines to ensure we get the permission dialog
+            # which might have scrolled up due to Claude's output
+            screen_content = self.tmux.capture_pane(tmux_session_id, lines=200)
             option_num = self._find_option_number(screen_content, "No")
 
             if option_num:
@@ -559,10 +575,22 @@ Please summarize current context and use ask_user_and_wait to contact user."""
         Example:
             screen_content contains "1. Yes" → returns '1'
             screen_content contains "2. No" → returns '2'
+            screen_content contains "1 Yes" → returns '1'
         """
-        pattern = rf'(\d+)\.\s*{keyword}'
-        match = re.search(pattern, screen_content, re.IGNORECASE)
-        return match.group(1) if match else None
+        # Try multiple patterns to match different formats
+        patterns = [
+            rf'(\d+)\.\s*{keyword}',      # "1. Yes"
+            rf'(\d+)\s+{keyword}',         # "1 Yes" or "1  Yes"
+            rf'\((\d+)\)\s*{keyword}',     # "(1) Yes"
+            rf'(\d+)\)\s*{keyword}',       # "1) Yes"
+        ]
+
+        for pattern in patterns:
+            match = re.search(pattern, screen_content, re.IGNORECASE)
+            if match:
+                return match.group(1)
+
+        return None
 
     def _cleanup_expired_requests(self):
         """Remove expired request files."""

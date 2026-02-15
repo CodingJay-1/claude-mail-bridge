@@ -40,7 +40,7 @@ if [ ! -f "pyproject.toml" ]; then
 fi
 
 # 2. 停止正在运行的 daemon
-echo -e "${YELLOW}[1/6] 停止正在运行的 daemon...${NC}"
+echo -e "${YELLOW}[1/7] 停止正在运行的 daemon...${NC}"
 if pgrep -f "claude-remote-control" > /dev/null; then
     echo "  查找到运行中的 daemon 进程"
     # 先尝试 SIGTERM，再强制 SIGKILL
@@ -62,7 +62,7 @@ fi
 echo ""
 
 # 3. 清理并构建 wheel
-echo -e "${YELLOW}[2/6] 清理并构建 wheel...${NC}"
+echo -e "${YELLOW}[2/7] 清理并构建 wheel...${NC}"
 rm -rf build/ dist/ *.egg-info/ 2>/dev/null || true
 echo -e "${GREEN}  ✓ 缓存已清理${NC}"
 
@@ -83,7 +83,7 @@ fi
 echo ""
 
 # 4. 卸载旧版本
-echo -e "${YELLOW}[3/6] 卸载旧版本...${NC}"
+echo -e "${YELLOW}[3/7] 卸载旧版本...${NC}"
 if pip show claude-remote-control > /dev/null 2>&1; then
     echo "  正在卸载..."
     pip uninstall claude-remote-control -y > /dev/null 2>&1
@@ -99,7 +99,7 @@ fi
 echo ""
 
 # 5. 安装 wheel
-echo -e "${YELLOW}[4/6] 安装 wheel...${NC}"
+echo -e "${YELLOW}[4/7] 安装 wheel...${NC}"
 WHEEL_FILE=$(ls dist/*.whl | head -1)
 
 # 使用临时文件避免管道中断 pip 安装 (SIGPIPE issue)
@@ -124,7 +124,7 @@ fi
 echo ""
 
 # 6. 验证安装
-echo -e "${YELLOW}[5/6] 验证安装...${NC}"
+echo -e "${YELLOW}[5/7] 验证安装...${NC}"
 if pip show claude-remote-control > /dev/null 2>&1; then
     VERSION=$(pip show claude-remote-control | grep Version | awk '{print $2}')
     LOCATION=$(pip show claude-remote-control | grep Location | awk '{print $2}')
@@ -144,8 +144,13 @@ fi
 echo ""
 
 # 7. 安装 Claude Code 插件
-echo -e "${YELLOW}[6/6] 安装 Claude Code 插件...${NC}"
+echo -e "${YELLOW}[6/7] 安装 Claude Code 插件...${NC}"
 claude-remote-control install-claude-plugin 2>&1 | grep -E "(Installing|✓|✗|Error)" || true
+echo ""
+
+# 7. 启动 daemon
+echo -e "${YELLOW}[7/7] 启动 daemon...${NC}"
+claude-remote-control start
 echo ""
 
 # 完成
@@ -154,7 +159,6 @@ echo -e "${GREEN}              ✅ Rebuild 完成！${NC}"
 echo -e "${GREEN}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
 echo ""
 echo -e "${YELLOW}下一步操作：${NC}"
-echo "  1. 验证配置:  claude-remote-control status"
-echo "  2. 启动 daemon: claude-remote-control start"
-echo "  3. 查看 hooks:  cat ~/.claude/settings.json | grep -A 10 hooks"
+echo "  1. 验证状态:  claude-remote-control status"
+echo "  2. 查看 hooks:  cat ~/.claude/settings.json | grep -A 10 hooks"
 echo ""
