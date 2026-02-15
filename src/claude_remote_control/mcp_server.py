@@ -145,10 +145,16 @@ class AskUserAndWaitTool:
             body=body
         )
 
-        # Wait for reply
+        # Wait for reply with adaptive polling
+        # First 6 polls: every 20 seconds (2 minutes total)
+        # After that: every 60 seconds
         receiver = EmailReceiver(config.email)
         start_time = time.time()
         timeout_seconds = timeout_minutes * 60
+        poll_count = 0
+        FAST_POLL_INTERVAL = 20  # seconds
+        FAST_POLL_COUNT = 6  # 6 * 20s = 2 minutes
+        SLOW_POLL_INTERVAL = 60  # seconds
 
         while time.time() - start_time < timeout_seconds:
             replies = receiver.fetch_unread_replies()
@@ -161,10 +167,15 @@ class AskUserAndWaitTool:
                     raw_body = reply.get("body", "")
                     return parse_reply_content(raw_body)
 
-            time.sleep(10)  # Poll every 10 seconds
+            # Adaptive polling interval
+            poll_count += 1
+            if poll_count <= FAST_POLL_COUNT:
+                time.sleep(FAST_POLL_INTERVAL)
+            else:
+                time.sleep(SLOW_POLL_INTERVAL)
 
         raise TimeoutError(
-            f"No reply received within {timeout_minutes} minutes for ticket {ticket_id}"
+            f"用户在 {timeout_minutes} 分钟内未回复 (ticket: {ticket_id})"
         )
 
 
