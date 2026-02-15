@@ -11,6 +11,7 @@ from pathlib import Path
 
 from .config import load_config, get_config_path
 from .email_service import EmailSender, EmailReceiver
+from .email_parser import parse_reply_content
 from .tmux_controller import TmuxController
 
 
@@ -156,7 +157,9 @@ class AskUserAndWaitTool:
                 # Check if this is a reply to our ticket
                 subject = reply.get("subject", "")
                 if f"#{ticket_id}" in subject or ticket_id in subject:
-                    return reply.get("body", "")
+                    # Use email_parser to clean the reply content
+                    raw_body = reply.get("body", "")
+                    return parse_reply_content(raw_body)
 
             time.sleep(10)  # Poll every 10 seconds
 
