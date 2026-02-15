@@ -40,11 +40,17 @@ if [ ! -f "pyproject.toml" ]; then
 fi
 
 # 2. 停止正在运行的 daemon
-echo -e "${YELLOW}[1/5] 停止正在运行的 daemon...${NC}"
+echo -e "${YELLOW}[1/6] 停止正在运行的 daemon...${NC}"
 if pgrep -f "claude-remote-control" > /dev/null; then
     echo "  查找到运行中的 daemon 进程"
-    pkill -f "claude-remote-control" || true
+    # 先尝试 SIGTERM，再强制 SIGKILL
+    pkill -f "claude-remote-control" 2>/dev/null || true
     sleep 1
+    if pgrep -f "claude-remote-control" > /dev/null; then
+        echo "  进程未响应，强制终止..."
+        pkill -9 -f "claude-remote-control" 2>/dev/null || true
+        sleep 1
+    fi
     if pgrep -f "claude-remote-control" > /dev/null; then
         echo -e "${RED}  警告: daemon 仍在运行，请手动停止${NC}"
     else
@@ -56,7 +62,7 @@ fi
 echo ""
 
 # 3. 清理并构建 wheel
-echo -e "${YELLOW}[2/5] 清理并构建 wheel...${NC}"
+echo -e "${YELLOW}[2/6] 清理并构建 wheel...${NC}"
 rm -rf build/ dist/ *.egg-info/ 2>/dev/null || true
 echo -e "${GREEN}  ✓ 缓存已清理${NC}"
 
@@ -77,7 +83,7 @@ fi
 echo ""
 
 # 4. 卸载旧版本
-echo -e "${YELLOW}[3/5] 卸载旧版本...${NC}"
+echo -e "${YELLOW}[3/6] 卸载旧版本...${NC}"
 if pip show claude-remote-control > /dev/null 2>&1; then
     echo "  正在卸载..."
     pip uninstall claude-remote-control -y > /dev/null 2>&1
@@ -93,14 +99,20 @@ fi
 echo ""
 
 # 5. 安装 wheel
-echo -e "${YELLOW}[4/5] 安装 wheel...${NC}"
+echo -e "${YELLOW}[4/6] 安装 wheel...${NC}"
 WHEEL_FILE=$(ls dist/*.whl | head -1)
 
+# 使用临时文件避免管道中断 pip 安装 (SIGPIPE issue)
+INSTALL_LOG=$(mktemp)
+pip install "$WHEEL_FILE" > "$INSTALL_LOG" 2>&1
+INSTALL_EXIT=$?
+
 if [ "$VERBOSE" = true ]; then
-    pip install "$WHEEL_FILE"
+    cat "$INSTALL_LOG"
 else
-    pip install "$WHEEL_FILE" 2>&1 | grep -E "(Successfully|Installing|Requirement|error|ERROR)" | head -10
+    cat "$INSTALL_LOG" | grep -E "(Successfully|Installing|Requirement|error|ERROR)" | head -10
 fi
+rm -f "$INSTALL_LOG"
 
 if pip show claude-remote-control > /dev/null 2>&1; then
     echo -e "${GREEN}  ✓ 安装成功${NC}"
@@ -112,7 +124,7 @@ fi
 echo ""
 
 # 6. 验证安装
-echo -e "${YELLOW}[5/5] 验证安装...${NC}"
+echo -e "${YELLOW}[5/6] 验证安装...${NC}"
 if pip show claude-remote-control > /dev/null 2>&1; then
     VERSION=$(pip show claude-remote-control | grep Version | awk '{print $2}')
     LOCATION=$(pip show claude-remote-control | grep Location | awk '{print $2}')
@@ -125,19 +137,15 @@ if pip show claude-remote-control > /dev/null 2>&1; then
         chmod +x "$HOOKS_DIR"/*.py 2>/dev/null
         echo -e "${GREEN}  ✓ Hooks 权限已修复${NC}"
     fi
-
-    # Reinstall hooks to update paths
-    echo "  正在更新 hooks 配置..."
-    claude-remote-control install-hooks > /dev/null 2>&1
-    if [ $? -eq 0 ]; then
-        echo -e "${GREEN}  ✓ Hooks 配置已更新${NC}"
-    else
-        echo -e "${YELLOW}  ! Hooks 配置更新失败，请手动运行: claude-remote-control install-hooks${NC}"
-    fi
 else
     echo -e "${RED}  ✗ 安装验证失败${NC}"
     exit 1
 fi
+echo ""
+
+# 7. 安装 Claude Code 插件
+echo -e "${YELLOW}[6/6] 安装 Claude Code 插件...${NC}"
+claude-remote-control install-claude-plugin 2>&1 | grep -E "(Installing|✓|✗|Error)" || true
 echo ""
 
 # 完成

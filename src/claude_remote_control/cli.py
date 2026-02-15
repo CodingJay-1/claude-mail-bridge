@@ -126,11 +126,33 @@ def setup():
     click.echo("\nSetup complete! Run 'claude-remote-control start' to begin.")
 
 
-@main.command(name='install-hooks')
-def install_hooks_cli():
-    """Reinstall Claude Code hooks (use after pip install)."""
-    install_hooks()
-    click.echo("Hooks installed successfully")
+@main.command(name='install-claude-plugin')
+def install_claude_plugin():
+    """Install Claude Code plugin (hooks + MCP).
+
+    Run this after pip install to configure Claude Code integration.
+    """
+    click.echo("Installing Claude Code plugin...")
+    click.echo("")
+
+    # Install hooks
+    click.echo("[1/2] Installing hooks...")
+    try:
+        install_hooks()
+        click.echo("      ✓ Hooks installed")
+    except Exception as e:
+        click.echo(f"      ✗ Failed to install hooks: {e}")
+
+    # Install MCP server
+    click.echo("[2/2] Installing MCP server...")
+    try:
+        _install_mcp_server()
+    except Exception as e:
+        click.echo(f"      ✗ Failed to install MCP: {e}")
+
+    click.echo("")
+    click.echo("✓ Installation complete!")
+    click.echo("  Note: Restart Claude Code session to apply changes.")
 
 
 def _install_mcp_server():

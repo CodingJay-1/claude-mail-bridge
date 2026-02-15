@@ -122,7 +122,7 @@ tmux session: {session.tmux_session}
 - 用户能实时看到你的输出
 
 ## 离线模式 (away)
-- 优先使用 ask_user_and_wait 发邮件沟通
+- 使用 MCP 工具 ask_user_and_wait 发邮件与用户沟通
 - 遇到歧义、需要用户决策时，发邮件询问
 - 完成关键节点时，发邮件汇报进度
 - 短暂等待（命令执行等）没问题，但不要无限等待用户输入
