@@ -12,8 +12,6 @@ from claude_remote_control.config import load_config, get_config_path
 from claude_remote_control.state import Session, StateManager
 from claude_remote_control.email_service import EmailSender
 from claude_remote_control.tmux_controller import TmuxController
-from claude_remote_control.presence import PresenceManager
-from claude_remote_control.templates import render_behavior_guidelines
 
 
 def main():
@@ -109,14 +107,29 @@ tmux session: {session.tmux_session}
     except Exception as e:
         print(f"Warning: Failed to send session notification: {e}", file=sys.stderr)
 
-    # V2: Output behavior guidelines based on presence
-    try:
-        presence_manager = PresenceManager()
-        presence_mode = presence_manager.get_mode()
-        guidelines = render_behavior_guidelines(presence_mode)
-        print(guidelines)  # Output to stdout for Claude to receive
-    except Exception as e:
-        print(f"Warning: Failed to load behavior guidelines: {e}", file=sys.stderr)
+    # V2: Output behavior guidelines
+    guidelines = """# Claude Remote Control 行为准则
+
+## 如何判断用户状态
+读取状态文件: ~/.claude-remote-control/presence.json
+- mode = "online" → 用户在终端前
+- mode = "away"   → 用户不在
+
+## 在线模式 (online)
+- 可以直接在终端对话
+- 用户能实时看到你的输出
+
+## 离线模式 (away)
+- 优先使用 ask_user_and_wait 发邮件沟通
+- 遇到歧义、需要用户决策时，发邮件询问
+- 完成关键节点时，发邮件汇报进度
+- 短暂等待（命令执行等）没问题，但不要无限等待用户输入
+
+## 通用准则
+- 禁止在未收到权限或用户回复前猜测输入
+- 禁止绕过安全机制
+"""
+    print(guidelines)
 
     # Always exit 0 to not block Claude
     sys.exit(0)
