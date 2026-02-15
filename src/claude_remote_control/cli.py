@@ -184,89 +184,78 @@ def _install_mcp_server():
 
 
 @main.command()
-@click.option('--foreground', '-f', is_flag=True, help='Run in foreground', default=True)
+@click.option('--foreground', '-f', is_flag=True, help='Run in foreground (for debugging)', default=False)
 def start(foreground: bool):
-    """Start the daemon."""
+    """Start the daemon (runs in background by default)."""
     config_path = get_config_path()
     if not config_path.exists():
         click.echo("Error: Not configured. Run 'claude-remote-control setup' first.")
         sys.exit(1)
 
-    # Kill any existing daemon processes first (one user = one daemon)
-    import subprocess
-    try:
-        # Use the actual process name that appears in ps output
-        result = subprocess.run(
-            ['pgrep', '-f', 'claude-remote-control start'],
-            capture_output=True, text=True
-        )
-        if result.returncode == 0 and result.stdout.strip():
-            old_pids = result.stdout.strip().split('\n')
-            # Exclude current process
-            current_pid = os.getpid()
-            old_pids = [p for p in old_pids if int(p) != current_pid]
-            if old_pids:
-                click.echo(f"Stopping existing daemon(s): {', '.join(old_pids)}")
-                for pid in old_pids:
-                    try:
-                        os.kill(int(pid), signal.SIGTERM)
-                    except ProcessLookupError:
-                        pass
+    # Check if daemon is already running
+    result = subprocess.run(
+        ['pgrep', '-f', 'claude-remote-control start'],
+        capture_output=True, text=True
+    )
+    if result.returncode == 0 and result.stdout.strip():
+        pids = result.stdout.strip().split('\n')
+        click.echo(f"Daemon already running (PID: {', '.join(pids)})")
+        click.echo("Use 'claude-remote-control stop' to stop it first.")
+        return
 
-                # Wait and verify all old daemons have stopped
-                max_wait = 10  # Maximum 10 seconds
-                for i in range(max_wait):
-                    time.sleep(1)
-                    # Check if any old PIDs are still running
-                    still_running = []
-                    for pid in old_pids:
-                        try:
-                            os.kill(int(pid), 0)  # Check if process exists
-                            still_running.append(pid)
-                        except ProcessLookupError:
-                            pass  # Process is gone, good
+    if foreground:
+        # Foreground mode for debugging
+        _run_daemon_foreground(config_path)
+    else:
+        # Background mode (default)
+        _run_daemon_background(config_path)
 
-                    if not still_running:
-                        break
 
-                    # If still running after 3 seconds, force kill
-                    if i >= 3:
-                        click.echo(f"Force killing stubborn daemon(s): {', '.join(still_running)}")
-                        for pid in still_running:
-                            try:
-                                os.kill(int(pid), signal.SIGKILL)
-                            except ProcessLookupError:
-                                pass
+def _run_daemon_background(config_path: Path):
+    """Start daemon in background using nohup."""
+    config = load_config(config_path)
+    log_file = config.log_file
 
-                # Final verification
-                result = subprocess.run(
-                    ['pgrep', '-f', 'claude-remote-control start'],
-                    capture_output=True, text=True
-                )
-                remaining = []
-                if result.returncode == 0 and result.stdout.strip():
-                    for p in result.stdout.strip().split('\n'):
-                        if int(p) != current_pid:
-                            remaining.append(p)
+    # Ensure log directory exists
+    log_dir = Path(log_file).parent
+    log_dir.mkdir(parents=True, exist_ok=True)
 
-                if remaining:
-                    click.echo(f"Warning: Could not stop all daemons: {', '.join(remaining)}")
-                else:
-                    click.echo("✓ Old daemon(s) stopped")
-    except Exception as e:
-        click.echo(f"Warning: Could not check for existing daemons: {e}")
+    # Start daemon in background using nohup
+    # Redirect stdout/stderr to log file
+    subprocess.Popen(
+        ['nohup', sys.executable, '-m', 'claude_remote_control', 'start', '--foreground'],
+        stdout=open(log_file, 'a'),
+        stderr=subprocess.STDOUT,
+        start_new_session=True,  # Detach from terminal
+    )
 
+    # Wait a moment and verify daemon started
+    time.sleep(0.5)
+    result = subprocess.run(
+        ['pgrep', '-f', 'claude-remote-control start'],
+        capture_output=True, text=True
+    )
+    if result.returncode == 0 and result.stdout.strip():
+        pid = result.stdout.strip().split('\n')[-1]
+        click.echo(f"✓ Daemon started in background (PID: {pid})")
+        click.echo(f"  Log file: {log_file}")
+    else:
+        click.echo("✗ Failed to start daemon. Check log file for details.")
+
+
+def _run_daemon_foreground(config_path: Path):
+    """Run daemon in foreground (for debugging)."""
     try:
         config = load_config(config_path)
         state_path = Path.home() / ".claude-remote-control"
 
         # Setup root logger so daemon.py's logger also works
         logger = setup_root_logger(config.log_file)
-        logger.info("Daemon starting...")
+        logger.info("Daemon starting in foreground mode...")
 
         daemon = Daemon(config, state_path)
 
-        click.echo("Starting daemon in foreground...")
+        click.echo("Starting daemon in foreground (debug mode)...")
         click.echo(f"Daemon PID: {daemon.pid}")
         click.echo("Press Ctrl+C to stop")
         click.echo("=" * 50)
@@ -284,8 +273,53 @@ def start(foreground: bool):
 @main.command()
 def stop():
     """Stop the daemon."""
-    # TODO: Implement via Unix socket IPC
-    click.echo("Stopping daemon... (IPC not yet implemented)")
+    click.echo("Stopping daemon...")
+
+    # Check if daemon is running
+    result = subprocess.run(
+        ['pgrep', '-f', 'claude-remote-control start'],
+        capture_output=True, text=True
+    )
+
+    if result.returncode != 0 or not result.stdout.strip():
+        click.echo("✓ No daemon running")
+        return
+
+    pids = result.stdout.strip().split('\n')
+    click.echo(f"Found daemon process(es): {', '.join(pids)}")
+
+    # Try SIGTERM first
+    try:
+        subprocess.run(['pkill', '-f', 'claude-remote-control start'], capture_output=True)
+        time.sleep(1)
+
+        # Check if still running
+        result = subprocess.run(
+            ['pgrep', '-f', 'claude-remote-control start'],
+            capture_output=True, text=True
+        )
+
+        if result.returncode == 0 and result.stdout.strip():
+            # Force kill with SIGKILL
+            click.echo("Process not responding, force killing...")
+            subprocess.run(['pkill', '-9', '-f', 'claude-remote-control start'], capture_output=True)
+            time.sleep(1)
+
+            # Final check
+            result = subprocess.run(
+                ['pgrep', '-f', 'claude-remote-control start'],
+                capture_output=True, text=True
+            )
+
+            if result.returncode == 0 and result.stdout.strip():
+                remaining = result.stdout.strip().split('\n')
+                click.echo(f"✗ Warning: Could not stop process(es): {', '.join(remaining)}")
+            else:
+                click.echo("✓ Daemon stopped (force killed)")
+        else:
+            click.echo("✓ Daemon stopped")
+    except Exception as e:
+        click.echo(f"✗ Error stopping daemon: {e}")
 
 
 @main.command()
