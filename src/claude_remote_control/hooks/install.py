@@ -45,6 +45,18 @@ def install_hooks():
         }
     ]
 
+    # Stop hook - outputs prompt for Claude to decide whether to email
+    settings["hooks"]["Stop"] = [
+        {
+            "hooks": [
+                {
+                    "type": "command",
+                    "command": str(hooks_dir / "stop.py")
+                }
+            ]
+        }
+    ]
+
     # Save settings
     settings_path.parent.mkdir(parents=True, exist_ok=True)
     with open(settings_path, 'w') as f:
