@@ -14,6 +14,7 @@ dependencies = [
 
 [project.scripts]
 claude-remote-control = "claude_remote_control.cli:main"
+claude-remote-control-v2 = "claude_remote_control.cli:main"  # V2 development alias
 
 [tool.setuptools.packages.find]
 where = ["src"]
