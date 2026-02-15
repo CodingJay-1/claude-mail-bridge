@@ -1,5 +1,22 @@
 # Claude Remote Control 开发笔记
 
+## ⚠️ 重要：安装方式
+
+**真实测试时必须使用 `rebuild.sh`，不要用 `pip install -e .`**
+
+原因：
+- `pip install -e .` 只是开发模式链接，不会触发 `install-hooks`
+- 导致 `~/.claude/settings.json` 中的 hooks 路径指向旧位置
+- Stop hook 等会报错：`/bin/sh:行1: ...`
+
+```bash
+# ✅ 正确方式
+bash rebuild.sh
+
+# ❌ 错误方式（hooks 路径不会更新）
+pip install -e .
+```
+
 ## 重启测试流程
 
 ```bash
