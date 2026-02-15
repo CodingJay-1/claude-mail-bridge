@@ -278,6 +278,33 @@ def dnd(duration: str):
         click.echo(f"Do-not-disturb mode enabled for {duration}")
 
 
+@main.group()
+def presence():
+    """Manage user presence status (online/away)."""
+    pass
+
+
+@presence.command(name='set')
+@click.argument('mode', type=click.Choice(['online', 'away']))
+def set_presence(mode: str):
+    """Set presence mode to 'online' or 'away'."""
+    from .presence import PresenceManager
+
+    manager = PresenceManager()
+    manager.set_mode(mode)
+    click.echo(f"Presence set to: {mode}")
+
+
+@presence.command(name='get')
+def get_presence():
+    """Get current presence mode."""
+    from .presence import PresenceManager
+
+    manager = PresenceManager()
+    mode = manager.get_mode()
+    click.echo(f"Current presence: {mode}")
+
+
 @main.command()
 @click.option('--timeout', '-t', default=120, help='Timeout in seconds to wait for reply')
 def test_email(timeout: int):

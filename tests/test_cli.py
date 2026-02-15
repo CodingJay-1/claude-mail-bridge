@@ -1,5 +1,12 @@
+import pytest
 from click.testing import CliRunner
 from claude_remote_control.cli import main
+
+
+@pytest.fixture
+def cli_runner():
+    """Fixture for CLI runner."""
+    return CliRunner()
 
 
 def test_cli_help():
@@ -63,3 +70,37 @@ def test_dnd_with_duration():
     result = runner.invoke(main, ['dnd', '1h'])
     assert result.exit_code == 0
     assert '1h' in result.output
+
+
+class TestPresenceCLI:
+    def test_presence_set_away(self, cli_runner, tmp_path, monkeypatch):
+        """Setting presence to away should succeed."""
+        monkeypatch.setenv("CLAUDE_REMOTE_CONTROL_STATE_DIR", str(tmp_path))
+        result = cli_runner.invoke(main, ['presence', 'set', 'away'])
+        assert result.exit_code == 0
+        assert "away" in result.output.lower()
+
+    def test_presence_set_online(self, cli_runner, tmp_path, monkeypatch):
+        """Setting presence to online should succeed."""
+        monkeypatch.setenv("CLAUDE_REMOTE_CONTROL_STATE_DIR", str(tmp_path))
+        result = cli_runner.invoke(main, ['presence', 'set', 'online'])
+        assert result.exit_code == 0
+        assert "online" in result.output.lower()
+
+    def test_presence_get(self, cli_runner, tmp_path, monkeypatch):
+        """Getting presence should show current mode."""
+        monkeypatch.setenv("CLAUDE_REMOTE_CONTROL_STATE_DIR", str(tmp_path))
+
+        # Set to away first
+        cli_runner.invoke(main, ['presence', 'set', 'away'])
+
+        # Get should show away
+        result = cli_runner.invoke(main, ['presence', 'get'])
+        assert result.exit_code == 0
+        assert "away" in result.output.lower()
+
+    def test_presence_set_invalid(self, cli_runner, tmp_path, monkeypatch):
+        """Setting invalid presence mode should fail."""
+        monkeypatch.setenv("CLAUDE_REMOTE_CONTROL_STATE_DIR", str(tmp_path))
+        result = cli_runner.invoke(main, ['presence', 'set', 'invalid'])
+        assert result.exit_code != 0
