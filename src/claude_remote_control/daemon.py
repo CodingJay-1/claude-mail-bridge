@@ -592,6 +592,31 @@ Please summarize current context and use ask_user_and_wait to contact user."""
 
         return None
 
+    def _is_permission_prompt(self, screen_content: str) -> bool:
+        """Detect if the screen content shows a permission prompt.
+
+        Args:
+            screen_content: The captured screen content
+
+        Returns:
+            True if a permission prompt is detected, False otherwise
+        """
+        if not screen_content:
+            return False
+
+        # Patterns that indicate a permission prompt
+        patterns = [
+            r'Claude\s+requests?\s+permission',
+            r'Allow\s+Claude\s+to',
+            r'\d+\.\s*(Yes|No|Always)',  # Option list format like "1. Yes"
+        ]
+
+        for pattern in patterns:
+            if re.search(pattern, screen_content, re.IGNORECASE):
+                return True
+
+        return False
+
     def _cleanup_expired_requests(self):
         """Remove expired request files."""
         # TODO: Implement based on retention policy

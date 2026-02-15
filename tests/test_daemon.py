@@ -364,3 +364,93 @@ class TestDaemonMailMe:
                         wakeup_sent = True
                         break
                 assert wakeup_sent, "Wake-up message should be sent"
+
+
+class TestDaemonPermissionPromptDetection:
+    """Tests for permission prompt detection."""
+
+    def test_detects_permission_prompt_with_claude_requests(self):
+        """Test detection of permission prompt with 'Claude requests permission'."""
+        from claude_remote_control.daemon import Daemon
+        from claude_remote_control.config import Config, EmailConfig
+
+        config = Config(
+            email=EmailConfig(
+                smtp_host="smtp.test.com", smtp_port=465,
+                imap_host="imap.test.com", imap_port=993,
+                user="test@test.com", password="password"
+            ),
+            receiver_email="user@test.com"
+        )
+
+        daemon = Daemon(config, Path("/tmp/test_state"))
+
+        screen = """Some output here...
+Claude requests permission to use Bash.
+1. Yes
+2. No
+3. Always
+"""
+        assert daemon._is_permission_prompt(screen) is True
+
+    def test_detects_permission_prompt_with_option_list(self):
+        """Test detection of permission prompt with option list format."""
+        from claude_remote_control.daemon import Daemon
+        from claude_remote_control.config import Config, EmailConfig
+
+        config = Config(
+            email=EmailConfig(
+                smtp_host="smtp.test.com", smtp_port=465,
+                imap_host="imap.test.com", imap_port=993,
+                user="test@test.com", password="password"
+            ),
+            receiver_email="user@test.com"
+        )
+
+        daemon = Daemon(config, Path("/tmp/test_state"))
+
+        screen = """Some output...
+1. Yes  (allows once)
+2. No   (denies once)
+3. Always allow
+"""
+        assert daemon._is_permission_prompt(screen) is True
+
+    def test_returns_false_for_normal_repl(self):
+        """Test that normal REPL output is not detected as permission prompt."""
+        from claude_remote_control.daemon import Daemon
+        from claude_remote_control.config import Config, EmailConfig
+
+        config = Config(
+            email=EmailConfig(
+                smtp_host="smtp.test.com", smtp_port=465,
+                imap_host="imap.test.com", imap_port=993,
+                user="test@test.com", password="password"
+            ),
+            receiver_email="user@test.com"
+        )
+
+        daemon = Daemon(config, Path("/tmp/test_state"))
+
+        screen = """I've completed the task.
+The files are ready.
+What would you like to do next?"""
+        assert daemon._is_permission_prompt(screen) is False
+
+    def test_returns_false_for_empty_screen(self):
+        """Test that empty screen is not detected as permission prompt."""
+        from claude_remote_control.daemon import Daemon
+        from claude_remote_control.config import Config, EmailConfig
+
+        config = Config(
+            email=EmailConfig(
+                smtp_host="smtp.test.com", smtp_port=465,
+                imap_host="imap.test.com", imap_port=993,
+                user="test@test.com", password="password"
+            ),
+            receiver_email="user@test.com"
+        )
+
+        daemon = Daemon(config, Path("/tmp/test_state"))
+
+        assert daemon._is_permission_prompt("") is False
