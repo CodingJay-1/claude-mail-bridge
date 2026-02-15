@@ -10,7 +10,7 @@
 
 Claude Remote Control 是一个为 Claude Code 提供远程控制能力的服务，支持：
 - **远程权限审批**：不在电脑前时，通过邮件批准/拒绝权限请求
-- **任务完成通知**：Claude 完成任务后发送邮件通知
+- **会话启动通知**：Claude 会话启动时发送邮件通知
 - **双向控制**：回复邮件向 Claude 发送新命令
 - **状态查询**：通过邮件查询当前会话状态
 - **勿扰模式**：暂停邮件通知，终端手动处理
@@ -88,7 +88,6 @@ Claude Remote Control 是一个为 Claude Code 提供远程控制能力的服务
 │                    Claude Code Hooks                     │
 │  - SessionStart  → 创建会话文件 + 发 Start 邮件          │
 │  - PermissionRequest → 白名单判断 + 发审批邮件           │
-│  - Stop  → 发完成邮件 + 更新会话状态                      │
 │                                                          │
 │  白名单逻辑在 hook 中实现，自动批准，不依赖 daemon        │
 └─────────────────────────────────────────────────────────┘
@@ -227,27 +226,7 @@ tmux session: claude-dev
 - 成功：不发邮件
 - 失败：发送失败通知邮件
 
-### 3. Stop（任务完成）
-
-**触发**: Claude 完成任务时
-
-**邮件内容**:
-```
-主题: [Claude Code] 任务完成 #session_001
-
-会话 ID: session_001
-项目: glue-ai-resources
-执行时间: 5 分钟
-
---- 终端输出（最后 500 行）---
-...
-
-回复此邮件发送新命令给 Claude
-```
-
-**终端输出获取**: 使用 `tmux capture-pane` 实时截取，不存储日志文件
-
-### 4. 状态查询
+### 3. 状态查询
 
 **触发**: 用户回复任意 Claude 邮件内容为 "status"
 
@@ -262,9 +241,9 @@ tmux session: claude-dev
 - 待处理请求: perm_abc123 (rm -rf /tmp/*.log)
 ```
 
-### 5. 双向控制
+### 4. 双向控制
 
-**触发**: 用户回复任务完成邮件，内容不是 "status" 或 "yes/no/always"
+**触发**: 用户回复会话邮件，内容不是 "status" 或 "yes/no/always"
 
 **流程**:
 ```
@@ -300,7 +279,6 @@ claude-remote-control dnd off
 |------|------|
 | 白名单操作 | 自动批准（不发邮件） |
 | 非白名单操作 | 终端等待用户手动审批（不发邮件） |
-| 任务完成 | 不发邮件 |
 | 会话启动 | 不发邮件 |
 
 ### 状态存储
@@ -329,8 +307,6 @@ SessionStart → active
     ↓
 PermissionRequest → waiting_permission
     ↓ 审批后 → active
-    ↓
-Stop → stopped
 ```
 
 ### 权限请求处理
@@ -640,12 +616,11 @@ tmux capture-pane -t {session} -p -S -100            # 获取更多内容用于�
 | 功能 | Claude-Code-Remote | Claude Remote Control |
 |------|:------------------:|:---------------------:|
 | 远程审批权限请求 | ❌ | ✅ 核心 |
-| 任务完成通知 | ✅ | ✅ |
+| 会话启动通知 | ❌ | ✅ |
 | 远程发送新命令 | ✅ | ✅ |
 | 白名单自动批准 | ❌ | ✅ |
 | 终端+邮件并行审批 | ❌ | ✅ |
 | 终端优先级更高 | ❌ | ✅ |
-| 会话启动通知 | ❌ | ✅ |
 | 状态查询 | ❌ | ✅ |
 | 勿扰模式 | ❌ | ✅ |
 | CLI 控制 | ❌ | ✅ |
@@ -685,4 +660,3 @@ tmux capture-pane -t {session} -p -S -100            # 获取更多内容用于�
 | PermissionRequest（白名单） | ❌ | 自动批准 |
 | PermissionRequest（非白名单） | ✅ | 除非勿扰模式 |
 | 权限审批失败 | ✅ | 通知用户 |
-| Stop（任务完成） | ✅ | 除非勿扰模式 |
