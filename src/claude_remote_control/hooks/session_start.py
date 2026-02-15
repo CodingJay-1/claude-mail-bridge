@@ -12,6 +12,8 @@ from claude_remote_control.config import load_config, get_config_path
 from claude_remote_control.state import Session, StateManager
 from claude_remote_control.email_service import EmailSender
 from claude_remote_control.tmux_controller import TmuxController
+from claude_remote_control.presence import PresenceManager
+from claude_remote_control.templates import render_behavior_guidelines
 
 
 def main():
@@ -106,6 +108,15 @@ tmux session: {session.tmux_session}
 
     except Exception as e:
         print(f"Warning: Failed to send session notification: {e}", file=sys.stderr)
+
+    # V2: Output behavior guidelines based on presence
+    try:
+        presence_manager = PresenceManager()
+        presence_mode = presence_manager.get_mode()
+        guidelines = render_behavior_guidelines(presence_mode)
+        print(guidelines)  # Output to stdout for Claude to receive
+    except Exception as e:
+        print(f"Warning: Failed to load behavior guidelines: {e}", file=sys.stderr)
 
     # Always exit 0 to not block Claude
     sys.exit(0)
