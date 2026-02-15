@@ -252,3 +252,55 @@ class EmailReceiver:
             if payload:
                 return payload.decode('utf-8', errors='ignore')
         return ''
+
+    def mark_as_seen(self, message_nums) -> bool:
+        """Mark specific messages as SEEN.
+
+        Args:
+            message_nums: Single message number (bytes) or list of message numbers
+
+        Returns:
+            True if successful, False otherwise
+        """
+        if isinstance(message_nums, (bytes, str)):
+            message_nums = [message_nums]
+
+        if not message_nums:
+            return True
+
+        context = ssl.create_default_context()
+
+        import sys
+        if sys.version_info >= (3, 12):
+            imap = imaplib.IMAP4_SSL(
+                self.config.imap_host,
+                self.config.imap_port,
+                ssl_context=context
+            )
+        else:
+            imap = imaplib.IMAP4_SSL(
+                self.config.imap_host,
+                self.config.imap_port
+            )
+
+        try:
+            imap.login(self.config.user, self.config.password)
+            imap.select('INBOX')
+
+            for num in message_nums:
+                imap.store(num, '+FLAGS', '\\Seen')
+
+            return True
+
+        except Exception as e:
+            return False
+
+        finally:
+            try:
+                imap.close()
+            except:
+                pass
+            try:
+                imap.logout()
+            except:
+                pass

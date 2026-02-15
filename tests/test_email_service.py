@@ -361,3 +361,61 @@ class TestEmailReceiverPeekMode:
         receiver.fetch_unread_replies()
 
         mock_imap_instance.store.assert_not_called()
+
+
+class TestEmailReceiverMarkAsSeen:
+    """Tests for mark_as_seen method."""
+
+    def test_mark_as_seen_calls_store(self, mock_imap):
+        """Test that mark_as_seen calls IMAP store with correct flags."""
+        from claude_remote_control.email_service import EmailReceiver, EmailConfig
+
+        config = EmailConfig(
+            smtp_host="smtp.example.com",
+            smtp_port=465,
+            imap_host="imap.example.com",
+            imap_port=993,
+            user="test@example.com",
+            password="password"
+        )
+
+        receiver = EmailReceiver(config)
+
+        mock_imap_instance = MagicMock()
+        mock_imap_instance.select.return_value = ('OK', [])
+        mock_imap_instance.store.return_value = ('OK', [])
+        mock_imap_instance.close.return_value = None
+        mock_imap_instance.logout.return_value = None
+
+        mock_imap.return_value = mock_imap_instance
+
+        receiver.mark_as_seen(b'123')
+
+        mock_imap_instance.store.assert_called_once_with(b'123', '+FLAGS', '\\Seen')
+
+    def test_mark_as_seen_handles_multiple_messages(self, mock_imap):
+        """Test marking multiple messages as seen."""
+        from claude_remote_control.email_service import EmailReceiver, EmailConfig
+
+        config = EmailConfig(
+            smtp_host="smtp.example.com",
+            smtp_port=465,
+            imap_host="imap.example.com",
+            imap_port=993,
+            user="test@example.com",
+            password="password"
+        )
+
+        receiver = EmailReceiver(config)
+
+        mock_imap_instance = MagicMock()
+        mock_imap_instance.select.return_value = ('OK', [])
+        mock_imap_instance.store.return_value = ('OK', [])
+        mock_imap_instance.close.return_value = None
+        mock_imap_instance.logout.return_value = None
+
+        mock_imap.return_value = mock_imap_instance
+
+        receiver.mark_as_seen([b'1', b'2', b'3'])
+
+        assert mock_imap_instance.store.call_count == 3
