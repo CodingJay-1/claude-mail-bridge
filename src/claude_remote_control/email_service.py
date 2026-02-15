@@ -149,11 +149,14 @@ class EmailReceiver:
         self.config = config
 
     def fetch_unread_replies(self, since_uid: Optional[str] = None) -> list[dict]:
-        """Fetch unread email replies."""
+        """Fetch unread email replies using PEEK mode.
+
+        Uses BODY.PEEK[] to read content without marking as SEEN.
+        Returns message_num in each reply for caller to mark as read later.
+        """
         replies = []
         context = ssl.create_default_context()
 
-        # Python 3.12+ uses ssl_context parameter, older versions use context
         import sys
         if sys.version_info >= (3, 12):
             imap = imaplib.IMAP4_SSL(
@@ -178,7 +181,8 @@ class EmailReceiver:
                 return replies
 
             for num in messages[0].split():
-                status, data = imap.fetch(num, '(RFC822)')
+                # Use BODY.PEEK[] to read without marking as SEEN
+                status, data = imap.fetch(num, '(BODY.PEEK[])')
                 if status != 'OK':
                     continue
 
@@ -188,9 +192,10 @@ class EmailReceiver:
                 # Extract relevant info
                 reply = self._parse_email(msg)
                 if reply:
+                    # Add message number for later marking
+                    reply['message_num'] = num
                     replies.append(reply)
-                    # Mark as SEEN after successful parse
-                    imap.store(num, '+FLAGS', '\\Seen')
+                    # NOTE: Do NOT mark as SEEN here - let caller decide
 
         finally:
             try:

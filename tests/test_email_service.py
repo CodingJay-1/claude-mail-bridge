@@ -204,10 +204,10 @@ def mock_imap():
 
 
 class TestEmailReceiverSeenFlag:
-    """Tests for SEEN flag marking."""
+    """Tests for SEEN flag behavior (PEEK mode - no auto-marking)."""
 
-    def test_mark_email_as_seen_after_parse(self, mock_imap):
-        """Test that successfully parsed emails are marked as SEEN."""
+    def test_no_auto_mark_as_seen_after_parse(self, mock_imap):
+        """Test that emails are NOT auto-marked as SEEN (PEEK mode)."""
         from claude_remote_control.email_service import EmailReceiver, EmailConfig
 
         config = EmailConfig(
@@ -231,10 +231,13 @@ class TestEmailReceiverSeenFlag:
 
         mock_imap.return_value = mock_imap_instance
 
-        receiver.fetch_unread_replies()
+        replies = receiver.fetch_unread_replies()
 
-        # Verify store was called to mark as SEEN
-        mock_imap_instance.store.assert_called_once_with(b'1', '+FLAGS', '\\Seen')
+        # Verify store was NOT called (PEEK mode - no auto-marking)
+        mock_imap_instance.store.assert_not_called()
+        # Verify message_num is returned for manual marking
+        assert len(replies) == 1
+        assert 'message_num' in replies[0]
 
     def test_no_seen_flag_on_parse_failure(self, mock_imap):
         """Test that SEEN flag is not set when email parsing fails."""
@@ -264,4 +267,97 @@ class TestEmailReceiverSeenFlag:
         receiver.fetch_unread_replies()
 
         # Verify store was NOT called
+        mock_imap_instance.store.assert_not_called()
+
+
+class TestEmailReceiverPeekMode:
+    """Tests for PEEK mode in email fetching."""
+
+    def test_uses_peek_mode_not_regular_fetch(self, mock_imap):
+        """Test that fetch uses BODY.PEEK[] instead of RFC822."""
+        from claude_remote_control.email_service import EmailReceiver, EmailConfig
+
+        config = EmailConfig(
+            smtp_host="smtp.example.com",
+            smtp_port=465,
+            imap_host="imap.example.com",
+            imap_port=993,
+            user="test@example.com",
+            password="password"
+        )
+
+        receiver = EmailReceiver(config)
+
+        mock_imap_instance = MagicMock()
+        mock_imap_instance.search.return_value = ('OK', [b'1'])
+        mock_imap_instance.fetch.return_value = ('OK', [(b'1 (BODY[] {100}', b'From: sender@example.com\nSubject: Test\nMessage-ID: <msg123@test.com>\n\nyes')])
+        mock_imap_instance.select.return_value = ('OK', [])
+        mock_imap_instance.close.return_value = None
+        mock_imap_instance.logout.return_value = None
+
+        mock_imap.return_value = mock_imap_instance
+
+        receiver.fetch_unread_replies()
+
+        fetch_call = mock_imap_instance.fetch.call_args
+        assert fetch_call is not None
+        assert 'PEEK' in str(fetch_call[0][1]).upper()
+
+    def test_returns_message_number_for_manual_marking(self, mock_imap):
+        """Test that replies include message_num for caller to mark as read."""
+        from claude_remote_control.email_service import EmailReceiver, EmailConfig
+
+        config = EmailConfig(
+            smtp_host="smtp.example.com",
+            smtp_port=465,
+            imap_host="imap.example.com",
+            imap_port=993,
+            user="test@example.com",
+            password="password"
+        )
+
+        receiver = EmailReceiver(config)
+
+        mock_imap_instance = MagicMock()
+        mock_imap_instance.search.return_value = ('OK', [b'1 2'])
+        mock_imap_instance.fetch.return_value = ('OK', [(b'1 (BODY[] {50}', b'From: test@example.com\nSubject: Test\n\nbody'), b')'])
+        mock_imap_instance.select.return_value = ('OK', [])
+        mock_imap_instance.close.return_value = None
+        mock_imap_instance.logout.return_value = None
+
+        mock_imap.return_value = mock_imap_instance
+
+        replies = receiver.fetch_unread_replies()
+
+        assert len(replies) >= 1
+        for reply in replies:
+            assert 'message_num' in reply
+            assert reply['message_num'] is not None
+
+    def test_does_not_auto_mark_as_seen(self, mock_imap):
+        """Test that fetch_unread_replies does NOT automatically mark emails as SEEN."""
+        from claude_remote_control.email_service import EmailReceiver, EmailConfig
+
+        config = EmailConfig(
+            smtp_host="smtp.example.com",
+            smtp_port=465,
+            imap_host="imap.example.com",
+            imap_port=993,
+            user="test@example.com",
+            password="password"
+        )
+
+        receiver = EmailReceiver(config)
+
+        mock_imap_instance = MagicMock()
+        mock_imap_instance.search.return_value = ('OK', [b'1'])
+        mock_imap_instance.fetch.return_value = ('OK', [(b'1 (BODY[] {50}', b'From: test@example.com\nSubject: Test\n\nyes'), b')'])
+        mock_imap_instance.select.return_value = ('OK', [])
+        mock_imap_instance.close.return_value = None
+        mock_imap_instance.logout.return_value = None
+
+        mock_imap.return_value = mock_imap_instance
+
+        receiver.fetch_unread_replies()
+
         mock_imap_instance.store.assert_not_called()
