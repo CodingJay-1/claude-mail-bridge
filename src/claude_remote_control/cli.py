@@ -184,88 +184,79 @@ def _install_mcp_server():
 
 
 @main.command()
-@click.option('--foreground', '-f', is_flag=True, help='Run in foreground (for debugging)', default=False)
-def start(foreground: bool):
-    """Start the daemon (runs in background by default)."""
+def start():
+    """Start the daemon."""
     config_path = get_config_path()
     if not config_path.exists():
         click.echo("Error: Not configured. Run 'claude-remote-control setup' first.")
         sys.exit(1)
 
-    # Check if daemon is already running
+    # Kill any existing daemon processes first (one user = one daemon)
     result = subprocess.run(
-        ['pgrep', '-f', 'claude-remote-control start'],
+        ['pgrep', '-f', 'claude_remote_control.cli.*_run_daemon'],
         capture_output=True, text=True
     )
     if result.returncode == 0 and result.stdout.strip():
-        pids = result.stdout.strip().split('\n')
-        click.echo(f"Daemon already running (PID: {', '.join(pids)})")
-        click.echo("Use 'claude-remote-control stop' to stop it first.")
-        return
+        old_pids = result.stdout.strip().split('\n')
+        click.echo(f"Stopping existing daemon(s): {', '.join(old_pids)}")
 
-    if foreground:
-        # Foreground mode for debugging
-        _run_daemon_foreground(config_path)
-    else:
-        # Background mode (default)
-        _run_daemon_background(config_path)
+        # Try SIGTERM first
+        subprocess.run(['pkill', '-f', 'claude_remote_control.cli.*_run_daemon'], capture_output=True)
+        time.sleep(1)
 
+        # Check if still running, force kill if needed
+        result = subprocess.run(
+            ['pgrep', '-f', 'claude_remote_control.cli.*_run_daemon'],
+            capture_output=True, text=True
+        )
+        if result.returncode == 0 and result.stdout.strip():
+            subprocess.run(['pkill', '-9', '-f', 'claude_remote_control.cli.*_run_daemon'], capture_output=True)
+            time.sleep(0.5)
 
-def _run_daemon_background(config_path: Path):
-    """Start daemon in background using nohup."""
+        click.echo("✓ Old daemon(s) stopped")
+
     config = load_config(config_path)
-    log_file = config.log_file
 
-    # Ensure log directory exists
-    log_dir = Path(log_file).parent
-    log_dir.mkdir(parents=True, exist_ok=True)
-
-    # Start daemon in background using nohup
-    # Redirect stdout/stderr to log file
-    subprocess.Popen(
-        ['nohup', sys.executable, '-m', 'claude_remote_control', 'start', '--foreground'],
-        stdout=open(log_file, 'a'),
-        stderr=subprocess.STDOUT,
-        start_new_session=True,  # Detach from terminal
+    # Start daemon in background
+    proc = subprocess.Popen(
+        [sys.executable, '-m', 'claude_remote_control.cli', '_run_daemon'],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        start_new_session=True,
     )
 
-    # Wait a moment and verify daemon started
     time.sleep(0.5)
+
+    # Verify daemon started
     result = subprocess.run(
-        ['pgrep', '-f', 'claude-remote-control start'],
+        ['pgrep', '-f', 'claude_remote_control.cli.*_run_daemon'],
         capture_output=True, text=True
     )
     if result.returncode == 0 and result.stdout.strip():
-        pid = result.stdout.strip().split('\n')[-1]
-        click.echo(f"✓ Daemon started in background (PID: {pid})")
-        click.echo(f"  Log file: {log_file}")
+        click.echo(f"✓ Daemon started (PID: {proc.pid})")
+        click.echo(f"  Log file: {config.log_file}")
     else:
         click.echo("✗ Failed to start daemon. Check log file for details.")
 
 
-def _run_daemon_foreground(config_path: Path):
-    """Run daemon in foreground (for debugging)."""
+@main.command(name='_run_daemon', hidden=True)
+def _run_daemon():
+    """Internal command to run the daemon."""
+    config_path = get_config_path()
+    config = load_config(config_path)
+    state_path = Path.home() / ".claude-remote-control"
+
+    # Setup root logger - logs only to file
+    logger = setup_root_logger(config.log_file)
+    logger.info("Daemon starting...")
+
+    daemon = Daemon(config, state_path)
+
     try:
-        config = load_config(config_path)
-        state_path = Path.home() / ".claude-remote-control"
-
-        # Setup root logger so daemon.py's logger also works
-        logger = setup_root_logger(config.log_file)
-        logger.info("Daemon starting in foreground mode...")
-
-        daemon = Daemon(config, state_path)
-
-        click.echo("Starting daemon in foreground (debug mode)...")
-        click.echo(f"Daemon PID: {daemon.pid}")
-        click.echo("Press Ctrl+C to stop")
-        click.echo("=" * 50)
-
         daemon.start()
-
     except KeyboardInterrupt:
-        click.echo("\nDaemon stopped by user")
+        logger.info("Daemon stopped by user")
     except Exception as e:
-        click.echo(f"Error starting daemon: {e}", err=True)
         logger.error(f"Failed to start daemon: {e}", exc_info=True)
         sys.exit(1)
 
@@ -275,9 +266,9 @@ def stop():
     """Stop the daemon."""
     click.echo("Stopping daemon...")
 
-    # Check if daemon is running
+    # Check if daemon is running (match only actual daemon process)
     result = subprocess.run(
-        ['pgrep', '-f', 'claude-remote-control start'],
+        ['pgrep', '-f', 'claude_remote_control.cli.*_run_daemon'],
         capture_output=True, text=True
     )
 
@@ -290,24 +281,24 @@ def stop():
 
     # Try SIGTERM first
     try:
-        subprocess.run(['pkill', '-f', 'claude-remote-control start'], capture_output=True)
+        subprocess.run(['pkill', '-f', 'claude_remote_control.cli.*_run_daemon'], capture_output=True)
         time.sleep(1)
 
         # Check if still running
         result = subprocess.run(
-            ['pgrep', '-f', 'claude-remote-control start'],
+            ['pgrep', '-f', 'claude_remote_control.cli.*_run_daemon'],
             capture_output=True, text=True
         )
 
         if result.returncode == 0 and result.stdout.strip():
             # Force kill with SIGKILL
             click.echo("Process not responding, force killing...")
-            subprocess.run(['pkill', '-9', '-f', 'claude-remote-control start'], capture_output=True)
+            subprocess.run(['pkill', '-9', '-f', 'claude_remote_control.cli.*_run_daemon'], capture_output=True)
             time.sleep(1)
 
             # Final check
             result = subprocess.run(
-                ['pgrep', '-f', 'claude-remote-control start'],
+                ['pgrep', '-f', 'claude_remote_control.cli.*_run_daemon'],
                 capture_output=True, text=True
             )
 

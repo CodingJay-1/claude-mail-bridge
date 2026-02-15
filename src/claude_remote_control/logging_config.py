@@ -5,10 +5,11 @@ from pathlib import Path
 
 
 def setup_root_logger(log_file: Path, level: int = logging.INFO, max_bytes: int = 10 * 1024 * 1024) -> logging.Logger:
-    """Setup the root logger with file and console handlers.
+    """Setup the root logger with file handler only.
 
     This configures the root logger so all child loggers (like daemon.py's
     logging.getLogger(__name__)) will inherit the configuration.
+    Logs are written to file only, not to console.
     """
     log_file = Path(log_file).expanduser()
     log_file.parent.mkdir(parents=True, exist_ok=True)
@@ -35,12 +36,6 @@ def setup_root_logger(log_file: Path, level: int = logging.INFO, max_bytes: int 
     )
     file_handler.setFormatter(formatter)
     root_logger.addHandler(file_handler)
-
-    # Console handler for important messages
-    console_handler = logging.StreamHandler(sys.stderr)
-    console_handler.setLevel(logging.WARNING)  # Only warnings and errors to console
-    console_handler.setFormatter(formatter)
-    root_logger.addHandler(console_handler)
 
     return root_logger
 
