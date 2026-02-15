@@ -25,6 +25,12 @@ def main():
     # Debug: 记录收到的输入数据
     print(f"[DEBUG] SessionStart hook input: {json.dumps(input_data, indent=2)}", file=sys.stderr)
 
+    # Use Claude's session_id (important for stop hook to find the session)
+    session_id = input_data.get('session_id', '')
+    if not session_id:
+        import uuid
+        session_id = f"session_{uuid.uuid4().hex[:8]}"
+
     # Get environment info
     tmux_session = os.environ.get('TMUX', '')
     working_dir = os.getcwd()
@@ -41,10 +47,6 @@ def main():
         ).stdout.strip()
     except:
         branch = 'unknown'
-
-    # Generate session ID
-    import uuid
-    session_id = f"session_{uuid.uuid4().hex[:8]}"
 
     # Check if daemon is configured
     config_path = get_config_path()
