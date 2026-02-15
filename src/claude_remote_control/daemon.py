@@ -196,9 +196,11 @@ class Daemon:
                 self._handle_custom_command(arg, tmux_session_id)
             else:
                 logger.warning(f"No tmux session found for custom command")
+        elif cmd_type == 'mail_me':
+            self._handle_mail_me(matched_request_id)
 
         # After successful command handling, mark email as seen
-        if message_num and cmd_type in ('yes', 'no', 'always', 'custom', 'status'):
+        if message_num and cmd_type in ('yes', 'no', 'always', 'custom', 'status', 'mail_me'):
             self.email_receiver.mark_as_seen(message_num)
             logger.info(f"Marked email {message_num} as seen after processing {cmd_type}")
 
@@ -458,6 +460,64 @@ class Daemon:
 
         logger.info(f"Executing custom command in session {tmux_session}: {command[:50]}...")
         self.tmux.send_keys(tmux_session, command)
+
+    def _handle_mail_me(self, request_id: Optional[str] = None):
+        """Handle 'mail me' command - trigger email dialogue channel.
+
+        This implements the mail me handshake protocol:
+        1. Inject 'No' to dismiss the permission prompt
+        2. Wait for REPL to recover
+        3. Inject wake-up message for Claude to call MCP ask_user_and_wait
+        """
+        logger.info(f"=== _handle_mail_me called with request_id: {request_id} ===")
+
+        # Get the specific request
+        if request_id:
+            request = self.state_manager.load_request(request_id)
+        else:
+            pending = self.state_manager.list_pending_requests()
+            request = pending[0] if pending else None
+
+        if not request or not request.is_pending():
+            logger.warning("No valid pending request for mail me command")
+            return
+
+        logger.info(f"Processing mail me for request: {request.id}")
+
+        # Get tmux session
+        tmux_session_id = request.tmux_session_id or request.tmux_session
+        if not tmux_session_id:
+            logger.warning("No tmux session found for mail me command")
+            return
+
+        try:
+            # Step 1: Find and inject 'No' option
+            screen_content = self.tmux.capture_pane(tmux_session_id, lines=50)
+            option_num = self._find_option_number(screen_content, "No")
+
+            if option_num:
+                logger.info(f"Found 'No' at option {option_num}, sending to {tmux_session_id}")
+                self.tmux.send_keys(tmux_session_id, option_num, enter=False)
+            else:
+                logger.warning("Cannot find 'No' option, proceeding anyway")
+
+            # Step 2: Wait for REPL to recover
+            time.sleep(1.5)
+
+            # Step 3: Inject wake-up message
+            wakeup_message = """[Remote System] User requested email communication via "mail me".
+Please summarize current context and use ask_user_and_wait to contact user."""
+
+            logger.info(f"Injecting wake-up message to {tmux_session_id}")
+            self.tmux.send_keys(tmux_session_id, wakeup_message, enter=True)
+
+            # Mark request as denied (since we sent No)
+            request.status = 'denied'
+            self.state_manager.save_request(request)
+            logger.info(f"Mail me handshake completed for request {request.id}")
+
+        except Exception as e:
+            logger.error(f"Error handling mail me command: {e}")
 
     def _get_tmux_session_for_request(self, request_id: Optional[str]) -> Optional[str]:
         """Get tmux session ID for a request or session.

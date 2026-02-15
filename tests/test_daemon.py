@@ -271,3 +271,96 @@ class TestDaemonPeekMode:
 
         # After processing, email should be marked as seen
         mock_imap_instance.store.assert_called()
+
+
+class TestDaemonMailMe:
+    """Tests for mail me handshake protocol."""
+
+    def test_handle_mail_me_injects_no_and_wakeup(self, tmp_path, mock_imap):
+        """Test that mail me injects No option and wake-up message."""
+        from claude_remote_control.daemon import Daemon
+        from claude_remote_control.config import Config, EmailConfig
+        from claude_remote_control.state import StateManager, PermissionRequest
+
+        config = Config(
+            email=EmailConfig(
+                smtp_host="smtp.test.com",
+                smtp_port=465,
+                imap_host="imap.test.com",
+                imap_port=993,
+                user="test@test.com",
+                password="password"
+            ),
+            receiver_email="user@test.com"
+        )
+
+        state_manager = StateManager(tmp_path)
+        request = PermissionRequest(
+            id="perm_abc123",
+            type="permission",
+            status="pending",
+            session_id="test-session",
+            created_at=datetime.now(timezone.utc),
+            expires_at=datetime.now(timezone.utc) + timedelta(hours=2),
+            screen_hash="hash",
+            request={"tool": "Bash", "command": "ls"},
+            tmux_session="test-session"
+        )
+        state_manager.save_request(request)
+
+        daemon = Daemon(config, tmp_path)
+
+        # Mock tmux
+        with patch.object(daemon.tmux, 'capture_pane', return_value='1. Yes\n2. No\n3. Always'):
+            with patch.object(daemon.tmux, 'send_keys') as mock_send:
+                daemon._handle_mail_me("perm_abc123")
+
+                # Should send '2' (No option)
+                assert any('2' in str(call) for call in mock_send.call_args_list)
+
+    def test_handle_mail_me_injects_wakeup_message(self, tmp_path, mock_imap):
+        """Test that mail me injects wake-up message after No."""
+        from claude_remote_control.daemon import Daemon
+        from claude_remote_control.config import Config, EmailConfig
+        from claude_remote_control.state import StateManager, PermissionRequest
+
+        config = Config(
+            email=EmailConfig(
+                smtp_host="smtp.test.com",
+                smtp_port=465,
+                imap_host="imap.test.com",
+                imap_port=993,
+                user="test@test.com",
+                password="password"
+            ),
+            receiver_email="user@test.com"
+        )
+
+        daemon = Daemon(config, tmp_path)
+
+        # Create request with tmux session
+        state_manager = StateManager(tmp_path)
+        request = PermissionRequest(
+            id="perm_test",
+            type="permission",
+            status="pending",
+            session_id="test-session",
+            created_at=datetime.now(timezone.utc),
+            expires_at=datetime.now(timezone.utc) + timedelta(hours=2),
+            screen_hash="hash",
+            request={"tool": "Bash"},
+            tmux_session="test-session"
+        )
+        state_manager.save_request(request)
+
+        with patch.object(daemon.tmux, 'capture_pane', return_value='1. Yes\n2. No'):
+            with patch.object(daemon.tmux, 'send_keys') as mock_send:
+                daemon._handle_mail_me("perm_test")
+
+                # Check that wake-up message was sent
+                wakeup_sent = False
+                for call in mock_send.call_args_list:
+                    if call[0] and 'Remote System' in str(call[0]):
+                        wakeup_sent = True
+                        break
+                assert wakeup_sent, "Wake-up message should be sent"
