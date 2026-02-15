@@ -104,3 +104,24 @@ def test_parse_removes_gt_lines():
 > quoted line 2"""
     cleaned = parse_reply_content(raw_body)
     assert cleaned == "my command"
+
+
+def test_extract_command_mail_me():
+    """Test that 'mail me' is extracted correctly."""
+    content = "mail me"
+    cmd = extract_command(content)
+    assert cmd == ("mail_me", None)
+
+
+def test_extract_command_mail_me_with_context():
+    """Test that 'mail me' is extracted from a sentence."""
+    content = "please mail me about this"
+    cmd = extract_command(content)
+    assert cmd == ("mail_me", None)
+
+
+def test_extract_command_priority_no_over_mail_me():
+    """Test that 'no' has higher priority than 'mail me'."""
+    content = "no mail me"
+    cmd = extract_command(content)
+    assert cmd == ("no", None)
