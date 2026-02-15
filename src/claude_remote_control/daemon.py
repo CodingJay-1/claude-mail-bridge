@@ -475,62 +475,60 @@ class Daemon:
         logger.info(f"Executing custom command in session {tmux_session}: {command[:50]}...")
         self.tmux.send_keys(tmux_session, command)
 
-    def _handle_mail_me(self, request_id: Optional[str] = None):
+    def _handle_mail_me(self, entity_id: Optional[str] = None):
         """Handle 'mail me' command - trigger email dialogue channel.
 
-        This implements the mail me handshake protocol:
-        1. Inject 'No' to dismiss the permission prompt
-        2. Wait for REPL to recover
-        3. Inject wake-up message for Claude to call MCP ask_user_and_wait
+        This implements the mail me mechanism:
+        - Works from both session emails and permission emails
+        - Detects if currently on permission prompt
+        - If on prompt: press No first, then inject wake-up message
+        - If not on prompt: directly inject wake-up message
+
+        Args:
+            entity_id: The session ID (session_xxx) or request ID (perm_xxx)
         """
-        logger.info(f"=== _handle_mail_me called with request_id: {request_id} ===")
+        logger.info(f"=== _handle_mail_me called with entity_id: {entity_id} ===")
 
-        # Get the specific request
-        if request_id:
-            request = self.state_manager.load_request(request_id)
-        else:
-            pending = self.state_manager.list_pending_requests()
-            request = pending[0] if pending else None
-
-        if not request or not request.is_pending():
-            logger.warning("No valid pending request for mail me command")
+        if not entity_id:
+            logger.warning("No entity_id provided for mail me command")
             return
 
-        logger.info(f"Processing mail me for request: {request.id}")
-
-        # Get tmux session
-        tmux_session_id = request.tmux_session_id or request.tmux_session
+        # Get tmux session - works for both session_xxx and perm_xxx
+        tmux_session_id = self._get_tmux_session_for_request(entity_id)
         if not tmux_session_id:
-            logger.warning("No tmux session found for mail me command")
+            logger.warning(f"No tmux session found for entity: {entity_id}")
             return
+
+        logger.info(f"Found tmux session: {tmux_session_id} for entity: {entity_id}")
 
         try:
-            # Step 1: Find and inject 'No' option
-            # Capture more lines to ensure we get the permission dialog
-            # which might have scrolled up due to Claude's output
+            # Capture screen content
             screen_content = self.tmux.capture_pane(tmux_session_id, lines=200)
-            option_num = self._find_option_number(screen_content, "No")
+            logger.info(f"Captured {len(screen_content)} characters of screen content")
 
-            if option_num:
-                logger.info(f"Found 'No' at option {option_num}, sending to {tmux_session_id}")
-                self.tmux.send_keys(tmux_session_id, option_num, enter=False)
+            # Check if currently on permission prompt
+            if self._is_permission_prompt(screen_content):
+                logger.info("Permission prompt detected, pressing No first")
+
+                # Find and inject 'No' option
+                option_num = self._find_option_number(screen_content, "No")
+                if option_num:
+                    logger.info(f"Found 'No' at option {option_num}, sending to {tmux_session_id}")
+                    self.tmux.send_keys(tmux_session_id, option_num, enter=False)
+
+                    # Wait for REPL to recover
+                    time.sleep(1.5)
+                else:
+                    logger.warning("Cannot find 'No' option, proceeding to wake-up message")
             else:
-                logger.warning("Cannot find 'No' option, proceeding anyway")
+                logger.info("No permission prompt detected, proceeding directly to wake-up message")
 
-            # Step 2: Wait for REPL to recover
-            time.sleep(1.5)
-
-            # Step 3: Inject wake-up message
-            wakeup_message = """[Remote System] User requested email communication via "mail me".
-Please summarize current context and use ask_user_and_wait to contact user."""
-
+            # Inject wake-up message
+            wakeup_message = "[Remote System] User requested mail communication. Please use ask_user_and_wait."
             logger.info(f"Injecting wake-up message to {tmux_session_id}")
             self.tmux.send_keys(tmux_session_id, wakeup_message, enter=True)
 
-            # Mark request as denied (since we sent No)
-            request.status = 'denied'
-            self.state_manager.save_request(request)
-            logger.info(f"Mail me handshake completed for request {request.id}")
+            logger.info(f"Mail me completed for entity {entity_id}")
 
         except Exception as e:
             logger.error(f"Error handling mail me command: {e}")
