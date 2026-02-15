@@ -70,14 +70,10 @@
 
 - `docs/bugs/002-email-parser-qq-mail-quote.md` - QQ 邮件引用分隔符
 - `docs/bugs/003-custom-command-injection.md` - 严重：无限注入循环
-- `docs/bugs/2026-02-15-mail-me-not-working.md` - mail me 功能异常
-- **待确认** 权限请求邮件回复中的 "always" 关键词被忽略
-  - 场景：用户回复权限请求邮件时写 "always" 表示永久授权
-  - 邮件内容示例：
-    ```
-    回复：[Claude Remote Control] [jay@141] [tmux: skills]权限请求#perm_da3a4fd3
-    Jay🐒<719248060@qq.com>
-    retrospect<1542293894@qq.com>
-    always
-    ```
-  - 问题：系统未识别 "always" 指令，可能是解析逻辑问题
+- `docs/bugs/2026-02-15-mail-me-not-working.md` - mail me 功能异常（已修复）
+- **"always" 命令未实现** - `whitelist.py` 缺少 `add_to_whitelist` 函数
+  - 根因：`daemon.py:405` 调用 `from .whitelist import add_to_whitelist`，但该函数不存在
+  - 错误日志：`ImportError: cannot import name 'add_to_whitelist' from 'claude_remote_control.whitelist'`
+  - 影响：用户回复 "always" 会导致 daemon crash
+  - 修复方案：实现 `add_to_whitelist` 函数，将命令/工具添加到白名单
+  - 相关：`_handle_always` 需要在 approve 后调用此函数
