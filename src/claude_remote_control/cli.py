@@ -444,15 +444,13 @@ def test_mcp(timeout: int):
         click.echo("Error: Not configured. Run 'claude-remote-control setup' first.")
         sys.exit(1)
 
-    from .mcp_server import AskUserAndWaitTool
+    from .mcps.remote_control import _send_email_and_wait
 
     click.echo("Testing MCP ask_user_and_wait tool...")
     click.echo("=" * 50)
 
-    tool = AskUserAndWaitTool()
-
     # Check environment
-    if not tool.validate_environment():
+    if not os.environ.get("TMUX"):
         click.echo("Warning: Not running in tmux session.")
         click.echo("The tool will work but is designed for tmux environments.")
 
@@ -462,7 +460,7 @@ def test_mcp(timeout: int):
 
     try:
         # Use a short timeout for testing
-        result = tool.execute(
+        result = _send_email_and_wait(
             question="这是一封 MCP 测试邮件。请回复任意内容完成测试。",
             context="测试 ask_user_and_wait 工具的邮件收发功能。",
             timeout_minutes=max(1, timeout // 60),
