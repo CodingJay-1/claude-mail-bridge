@@ -196,13 +196,6 @@ import pytest
 import imaplib
 
 
-@pytest.fixture
-def mock_imap():
-    """Fixture for mocking IMAP connection."""
-    with patch('claude_remote_control.email_service.imaplib.IMAP4_SSL') as mock:
-        yield mock
-
-
 class TestEmailReceiverSeenFlag:
     """Tests for SEEN flag behavior (PEEK mode - no auto-marking)."""
 

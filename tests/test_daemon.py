@@ -1,4 +1,5 @@
 import tempfile
+from datetime import datetime, timezone, timedelta
 from pathlib import Path
 from unittest.mock import patch, MagicMock
 from claude_remote_control.daemon import Daemon
@@ -214,3 +215,59 @@ class TestCustomCommandHandling:
                 daemon._handle_custom_command("sudo rm -rf /", "session_123")
 
         assert "Blocked dangerous command" in caplog.text
+
+
+class TestDaemonPeekMode:
+    """Tests for Daemon using PEEK mode correctly."""
+
+    def test_daemon_marks_processed_email_as_seen(self, tmp_path, mock_imap):
+        """Test that Daemon marks emails as seen only after processing."""
+        from claude_remote_control.config import Config, EmailConfig
+        from claude_remote_control.state import StateManager, PermissionRequest
+
+        config = Config(
+            email=EmailConfig(
+                smtp_host="smtp.test.com",
+                smtp_port=465,
+                imap_host="imap.test.com",
+                imap_port=993,
+                user="test@test.com",
+                password="password"
+            ),
+            receiver_email="user@test.com"
+        )
+
+        # Create a pending request
+        state_manager = StateManager(tmp_path)
+        request = PermissionRequest(
+            id="perm_abc123",
+            type="permission",
+            status="pending",
+            session_id="test-session",
+            created_at=datetime.now(timezone.utc),
+            expires_at=datetime.now(timezone.utc) + timedelta(hours=2),
+            screen_hash="hash",
+            request={"tool": "Bash", "command": "ls"},
+            tmux_session="test-session"
+        )
+        state_manager.save_request(request)
+
+        daemon = Daemon(config, tmp_path)
+
+        # Mock email reply with perm_abc123
+        mock_imap_instance = MagicMock()
+        mock_imap_instance.search.return_value = ('OK', [b'1'])
+        mock_imap_instance.fetch.return_value = ('OK', [(b'1 (BODY[] {100}', b'From: user@test.com\nSubject: Re: #perm_abc123\n\nyes'), b')'])
+        mock_imap_instance.select.return_value = ('OK', [])
+        mock_imap_instance.store.return_value = ('OK', [])
+        mock_imap_instance.close.return_value = None
+        mock_imap_instance.logout.return_value = None
+        mock_imap.return_value = mock_imap_instance
+
+        # Mock tmux
+        with patch.object(daemon.tmux, 'capture_pane', return_value='1. Yes\n2. No'):
+            with patch.object(daemon.tmux, 'send_keys'):
+                daemon._poll_and_process()
+
+        # After processing, email should be marked as seen
+        mock_imap_instance.store.assert_called()

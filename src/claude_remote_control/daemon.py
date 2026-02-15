@@ -110,6 +110,7 @@ class Daemon:
     def _process_reply(self, reply: dict):
         """Process a single email reply."""
         message_id = reply.get('message_id', '')
+        message_num = reply.get('message_num')  # Get PEEK message number
         from_addr = reply.get('from', '')
         in_reply_to = reply.get('in_reply_to', '')
         subject = reply.get('subject', '')
@@ -195,6 +196,11 @@ class Daemon:
                 self._handle_custom_command(arg, tmux_session_id)
             else:
                 logger.warning(f"No tmux session found for custom command")
+
+        # After successful command handling, mark email as seen
+        if message_num and cmd_type in ('yes', 'no', 'always', 'custom', 'status'):
+            self.email_receiver.mark_as_seen(message_num)
+            logger.info(f"Marked email {message_num} as seen after processing {cmd_type}")
 
     def _is_our_email_by_id(self, message_id: str) -> Optional[str]:
         """Check if a message ID belongs to one of our sent emails.
