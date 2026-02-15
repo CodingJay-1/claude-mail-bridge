@@ -123,10 +123,17 @@ def _send_email_and_wait(
         for reply in replies:
             # Check if this is a reply to our ticket
             reply_subject = reply.get("subject", "")
+            message_num = reply.get("message_num")
             if f"#{ticket_id}" in reply_subject or ticket_id in reply_subject:
                 # Use email_parser to clean the reply content
                 raw_body = reply.get("body", "")
-                return parse_reply_content(raw_body)
+                result = parse_reply_content(raw_body)
+
+                # Mark as seen after successful processing
+                if message_num:
+                    receiver.mark_as_seen(message_num)
+
+                return result
 
         # Adaptive polling interval
         poll_count += 1
