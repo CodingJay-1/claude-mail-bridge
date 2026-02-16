@@ -48,10 +48,15 @@ def parse_reply_content(raw_body: str) -> str:
 def extract_command(content: str) -> Tuple[str, Optional[str]]:
     """Extract command type and argument from cleaned content.
 
-    Priority: no > yes > always > mail_me > status > custom
+    Priority: no > yes > always > mail_me
 
     Returns:
         Tuple of (command_type, argument)
+        - 'no', None
+        - 'yes', None
+        - 'always', None
+        - 'mail_me', None
+        - 'unknown', original_content (for unrecognized input)
     """
     content_lower = content.lower().strip()
 
@@ -68,8 +73,5 @@ def extract_command(content: str) -> Tuple[str, Optional[str]]:
     if 'mail me' in content_lower:
         return 'mail_me', None
 
-    if content_lower == 'status':
-        return 'status', None
-
-    # Everything else is treated as a custom command
-    return 'custom', content
+    # Unrecognized content
+    return 'unknown', content
