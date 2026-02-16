@@ -1,4 +1,4 @@
-from claude_remote_control.email_parser import parse_reply_content, extract_command
+from claude_remote_control.email_parser import parse_reply_content, extract_command, extract_batch_commands
 
 
 def test_parse_reply_content_strips_quote():
@@ -134,3 +134,60 @@ def test_extract_command_priority_no_over_mail_me():
     content = "no mail me"
     cmd = extract_command(content)
     assert cmd == ("no", None)
+
+
+# === Batch Command Tests ===
+
+def test_extract_batch_commands_single():
+    """Test single command extraction."""
+    assert extract_batch_commands("yes") == ["yes"]
+    assert extract_batch_commands("no") == ["no"]
+    assert extract_batch_commands("always") == ["always"]
+
+
+def test_extract_batch_commands_space_delimited():
+    """Test space-delimited batch commands."""
+    assert extract_batch_commands("yes yes no") == ["yes", "yes", "no"]
+    assert extract_batch_commands("yes no always yes") == ["yes", "no", "always", "yes"]
+
+
+def test_extract_batch_commands_comma_delimited():
+    """Test comma-delimited batch commands (English comma)."""
+    assert extract_batch_commands("yes,no,yes") == ["yes", "no", "yes"]
+    assert extract_batch_commands("yes, no, yes") == ["yes", "no", "yes"]
+
+
+def test_extract_batch_commands_chinese_comma():
+    """Test Chinese comma delimited batch commands."""
+    assert extract_batch_commands("yes，no") == ["yes", "no"]
+    assert extract_batch_commands("yes，no，always") == ["yes", "no", "always"]
+
+
+def test_extract_batch_commands_mixed_delimiters():
+    """Test mixed delimiters (space + comma)."""
+    assert extract_batch_commands("yes, no yes") == ["yes", "no", "yes"]
+    assert extract_batch_commands("yes，no always") == ["yes", "no", "always"]
+
+
+def test_extract_batch_commands_empty():
+    """Test empty input."""
+    assert extract_batch_commands("") == []
+    assert extract_batch_commands("   ") == []
+
+
+def test_extract_batch_commands_no_valid_commands():
+    """Test input with no valid commands."""
+    assert extract_batch_commands("hello world") == []
+    assert extract_batch_commands("okay sure") == []
+
+
+def test_extract_batch_commands_case_insensitive():
+    """Test case insensitivity."""
+    assert extract_batch_commands("YES NO Yes") == ["yes", "no", "yes"]
+    assert extract_batch_commands("Yes, No, Always") == ["yes", "no", "always"]
+
+
+def test_extract_batch_commands_normalizes_mail():
+    """Test that 'mail' is normalized to 'mail_me'."""
+    assert extract_batch_commands("mail") == ["mail_me"]
+    assert extract_batch_commands("yes mail no") == ["yes", "mail_me", "no"]

@@ -75,3 +75,59 @@ def extract_command(content: str) -> Tuple[str, Optional[str]]:
 
     # Unrecognized content
     return 'unknown', content
+
+
+def extract_batch_commands(content: str) -> list[str]:
+    """Extract multiple commands from batch reply content.
+
+    Supports space, comma (English/Chinese) as delimiters.
+
+    Examples:
+        "yes yes no" → ['yes', 'yes', 'no']
+        "yes,no,yes" → ['yes', 'no', 'yes']
+        "yes，no"    → ['yes', 'no']  (Chinese comma)
+        "yes"        → ['yes']
+        "no always"  → ['no', 'always']
+
+    Returns:
+        List of commands. Empty list if no valid commands found.
+    """
+    import re
+
+    content_lower = content.lower().strip()
+
+    # Split by space, English comma, Chinese comma
+    # First normalize: replace Chinese comma with space+comma+space
+    normalized = re.sub(r'[，,]', ' ', content_lower)
+    # Split by whitespace
+    tokens = normalized.split()
+
+    valid_commands = []
+    for token in tokens:
+        token = token.strip()
+        if token in ('yes', 'no', 'always', 'mail_me', 'mail'):
+            # Normalize 'mail' to 'mail_me'
+            if token == 'mail':
+                token = 'mail_me'
+            valid_commands.append(token)
+
+    return valid_commands
+
+
+def classify_reply(content: str) -> tuple[str, list[str]]:
+    """Classify reply content and extract commands.
+
+    Returns:
+        Tuple of (reply_type, commands)
+        - reply_type: 'single' or 'batch'
+        - commands: list of extracted commands
+    """
+    commands = extract_batch_commands(content)
+
+    if not commands:
+        return 'unknown', []
+
+    if len(commands) == 1:
+        return 'single', commands
+
+    return 'batch', commands

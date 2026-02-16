@@ -1,8 +1,23 @@
 #!/usr/bin/env python3
-"""Claude Code PermissionRequest hook."""
+"""Claude Code PermissionRequest hook.
+
+This hook handles permission requests from Claude Code. When multiple
+requests are triggered simultaneously, they are batched together and
+sent as a single email to avoid user confusion.
+
+Batch mechanism:
+1. Write request to pending/{session_id}/{request_id}.json
+2. Sleep 1 second to wait for other hooks
+3. Check if there are multiple pending requests:
+   - Only 1: Send email directly
+   - Multiple + no .sending flag: Create flag, spawn batch_sender.py
+   - Multiple + .sending flag exists: Exit (let batch_sender handle it)
+"""
 import os
 import sys
 import json
+import time
+import subprocess
 import logging
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
@@ -173,32 +188,118 @@ def main():
         else:
             logger.info("DND mode not active")
 
-        # Send approval email
-        logger.info("Sending approval email...")
-        sender = EmailSender(config.email)
-        logger.info("EmailSender initialized")
+        # === Batch mechanism ===
+        # Save request to pending directory first
+        pending_dir = Path.home() / ".claude-remote-control" / "pending" / session_id
+        pending_dir.mkdir(parents=True, exist_ok=True)
+        pending_file = pending_dir / f"{request_id}.json"
 
-        # Build tool-specific details
-        tool_details = ""
-        if tool == "Bash":
-            command = args.get('command', '')
-            description = args.get('description', '')
-            if command:
-                tool_details += f"命令: {command}\n"
-            if description:
-                tool_details += f"说明: {description}"
-        elif tool in ("Write", "Edit"):
-            file_path = args.get('file_path', '')
-            if file_path:
-                tool_details = f"文件: {file_path}"
-        elif tool == "Read":
-            file_path = args.get('file_path', '')
-            if file_path:
-                tool_details = f"文件: {file_path}"
+        with open(pending_file, 'w') as f:
+            json.dump({
+                **request.to_dict(),
+                "tmux_session": tmux_session,
+                "tmux_session_id": tmux_session_id
+            }, f, indent=2)
+        logger.info(f"Request saved to pending: {pending_file}")
 
-        tool_details = tool_details.strip() if tool_details else ""
+        # Wait for other hooks
+        logger.info("Waiting 0.5 seconds for other hooks...")
+        time.sleep(0.5)
 
-        body = f"""[CRC] 权限请求 #{request_id}
+        # Check if there are multiple pending requests
+        pending_requests = list(pending_dir.glob("*.json"))
+        pending_count = len(pending_requests)
+        logger.info(f"Found {pending_count} pending requests")
+
+        sending_flag = pending_dir / ".sending"
+
+        # Check for stale .sending flag (older than 30 seconds)
+        if sending_flag.exists():
+            try:
+                flag_age = time.time() - sending_flag.stat().st_mtime
+                if flag_age > 30:
+                    logger.warning(f"Removing stale .sending flag (age: {flag_age:.1f}s)")
+                    sending_flag.unlink()
+            except Exception as e:
+                logger.warning(f"Failed to check/clean stale flag: {e}")
+
+        if pending_count == 1:
+            # Only this request, send email directly
+            logger.info("Single request, sending email directly")
+            _send_single_email(request, config, tmux_session, screen_content, tool, args, state_manager)
+
+        elif not sending_flag.exists():
+            # Multiple requests, try to become the batch sender
+            # Use atomic file creation to prevent race condition
+            try:
+                fd = os.open(str(sending_flag), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+                os.close(fd)
+                logger.info(f"Created .sending flag atomically: {sending_flag}")
+
+                # Get batch_sender.py path
+                batch_sender_path = Path(__file__).parent.parent / "batch_sender.py"
+
+                # Spawn batch sender in background
+                try:
+                    subprocess.Popen(
+                        [sys.executable, str(batch_sender_path), session_id],
+                        stdout=subprocess.DEVNULL,
+                        stderr=subprocess.DEVNULL,
+                        start_new_session=True
+                    )
+                    logger.info(f"Batch sender spawned for session {session_id}")
+                except Exception as e:
+                    logger.error(f"Failed to spawn batch sender: {e}")
+                    # Clean up flag and fallback to single email
+                    sending_flag.unlink(missing_ok=True)
+                    _send_single_email(request, config, tmux_session, screen_content, tool, args, state_manager)
+            except FileExistsError:
+                # Another process created it first
+                logger.info(".sending flag already created by another process")
+
+        else:
+            # .sending flag exists, batch sender is already handling it
+            logger.info(".sending flag exists, batch sender will handle this")
+
+        print(f"Permission request {request_id} queued for approval", file=sys.stderr)
+        logger.info(f"Permission request {request_id} completed successfully")
+
+    except Exception as e:
+        logger.error(f"Failed to process permission request: {e}", exc_info=True)
+        print(f"Warning: Failed to process permission request: {e}", file=sys.stderr)
+
+    # Exit 0 to show terminal prompt (don't auto-approve/deny)
+    logger.info("Exiting hook (exit code 0)")
+    sys.exit(0)
+
+
+def _send_single_email(request, config, tmux_session, screen_content, tool, args, state_manager):
+    """Send a single permission request email."""
+    logger.info("Sending single approval email...")
+    sender = EmailSender(config.email)
+    logger.info("EmailSender initialized")
+
+    # Build tool-specific details
+    tool_details = ""
+    if tool == "Bash":
+        command = args.get('command', '')
+        description = args.get('description', '')
+        if command:
+            tool_details += f"命令: {command}\n"
+        if description:
+            tool_details += f"说明: {description}"
+    elif tool in ("Write", "Edit"):
+        file_path = args.get('file_path', '')
+        if file_path:
+            tool_details = f"文件: {file_path}"
+    elif tool == "Read":
+        file_path = args.get('file_path', '')
+        if file_path:
+            tool_details = f"文件: {file_path}"
+
+    tool_details = tool_details.strip() if tool_details else ""
+
+    body = f"""[CRC] 权限请求 #{request.id}
 
 时间: {request.created_at.strftime('%Y-%m-%d %H:%M:%S')}
 工具: {tool}{chr(10) + tool_details if tool_details else ''}
@@ -215,35 +316,24 @@ def main():
 回复 mail me 拒绝并通过邮件与 Claude 沟通
 """
 
-        logger.info(f"Email body length: {len(body)} characters")
-        logger.info(f"Sending email to: {config.email.user}")
+    logger.info(f"Email body length: {len(body)} characters")
+    logger.info(f"Sending email to: {config.receiver_email}")
 
-        machine_name = config.machine_name or "unknown"
-        subject = f"🔒 [CRC] [{machine_name}] [tmux: {tmux_session}]权限请求#{request_id}"
-        logger.info(f"Email subject: {subject}")
+    machine_name = config.machine_name or "unknown"
+    subject = f"🔒 [CRC] [{machine_name}] [tmux: {tmux_session}]权限请求#{request.id}"
+    logger.info(f"Email subject: {subject}")
 
-        msg_id = sender.send_email(
-            to=config.receiver_email,
-            subject=subject,
-            body=body
-        )
+    msg_id = sender.send_email(
+        to=config.receiver_email,
+        subject=subject,
+        body=body
+    )
 
-        logger.info(f"Email sent successfully! Message ID: {msg_id}")
+    logger.info(f"Email sent successfully! Message ID: {msg_id}")
 
-        request.email_thread_id = msg_id
-        state_manager.save_request(request)
-        logger.info(f"Request saved with ID: {request_id}")
-
-        print(f"Permission request {request_id} sent for approval", file=sys.stderr)
-        logger.info(f"Permission request {request_id} completed successfully")
-
-    except Exception as e:
-        logger.error(f"Failed to send permission request: {e}", exc_info=True)
-        print(f"Warning: Failed to send permission request: {e}", file=sys.stderr)
-
-    # Exit 0 to show terminal prompt (don't auto-approve/deny)
-    logger.info("Exiting hook (exit code 0)")
-    sys.exit(0)
+    request.email_thread_id = msg_id
+    state_manager.save_request(request)
+    logger.info(f"Request saved with ID: {request.id}")
 
 
 if __name__ == "__main__":

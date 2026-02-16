@@ -10,7 +10,7 @@ from typing import Optional, Set
 from .config import Config
 from .state import StateManager, Session, PermissionRequest
 from .email_service import EmailSender, EmailReceiver
-from .email_parser import parse_reply_content, extract_command
+from .email_parser import parse_reply_content, extract_command, extract_batch_commands, classify_reply
 from .tmux_controller import TmuxController
 from .security import is_command_safe
 
@@ -176,26 +176,185 @@ class Daemon:
         if not cleaned:
             return
 
-        # Extract command
-        cmd_type, arg = extract_command(cleaned)
-        logger.info(f"  Command: {cmd_type}, arg: {arg}")
+        # Extract commands (supports batch format like "yes yes no")
+        commands = extract_batch_commands(cleaned)
+        logger.info(f"  Extracted commands: {commands}")
 
-        # Handle command - pass the matched request_id
-        if cmd_type == 'yes':
-            self._handle_yes(matched_request_id)
-        elif cmd_type == 'no':
-            self._handle_no(matched_request_id)
-        elif cmd_type == 'always':
-            self._handle_always(matched_request_id)
-        elif cmd_type == 'mail_me':
-            self._handle_mail_me(matched_request_id)
-        elif cmd_type == 'unknown':
+        if not commands:
             self._handle_unknown_command(reply, matched_request_id)
+            return
+
+        # Check if this is a batch request
+        is_batch, request_ids = self._get_batch_info(matched_request_id)
+        logger.info(f"  is_batch: {is_batch}, request_ids: {request_ids}")
+
+        # Handle mail_me specially (only applies to first command)
+        if commands[0] == 'mail_me':
+            self._handle_mail_me(matched_request_id)
+            return
+
+        if is_batch and len(request_ids) > 1:
+            # Batch processing with individual actions
+            logger.info(f"Processing batch with commands: {commands}")
+            self._process_batch_with_actions(request_ids, commands)
+        else:
+            # Single request - use first command
+            action = commands[0]
+            request = self.state_manager.load_request(request_ids[0])
+            if request:
+                self._execute_single_action(request, action)
 
         # After successful command handling, mark email as seen
-        if message_num and cmd_type in ('yes', 'no', 'always', 'mail_me', 'unknown'):
+        if message_num and commands:
             self.email_receiver.mark_as_seen(message_num)
-            logger.info(f"Marked email {message_num} as seen after processing {cmd_type}")
+            logger.info(f"Marked email {message_num} as seen after processing commands: {commands}")
+
+    def _get_batch_requests(self, email_thread_id: str) -> list:
+        """Get all requests that share the same email_thread_id (batch).
+
+        Returns a list of request IDs in the batch, sorted by created_at.
+        """
+        batch_requests = []
+        for path in (self.state_path / "requests").glob("*.json"):
+            try:
+                with open(path) as f:
+                    data = json.load(f)
+                if data.get("email_thread_id") == email_thread_id:
+                    batch_requests.append({
+                        "id": path.stem,
+                        "created_at": data.get("created_at", "")
+                    })
+            except Exception as e:
+                logger.warning(f"Error reading {path}: {e}")
+                continue
+
+        # Sort by created_at
+        batch_requests.sort(key=lambda x: x.get("created_at", ""))
+        return [r["id"] for r in batch_requests]
+
+    def _get_batch_info(self, request_id: str) -> tuple[bool, list[str]]:
+        """Check if request is part of a batch and get all batch request IDs.
+
+        Returns:
+            Tuple of (is_batch, request_ids)
+            - is_batch: True if request has batch_id
+            - request_ids: List of all request IDs in the batch (sorted by created_at)
+        """
+        request_path = self.state_path / "requests" / f"{request_id}.json"
+        if not request_path.exists():
+            return False, [request_id]
+
+        try:
+            with open(request_path) as f:
+                data = json.load(f)
+
+            if "batch_id" not in data:
+                return False, [request_id]
+
+            email_thread_id = data.get("email_thread_id")
+            if not email_thread_id:
+                return False, [request_id]
+
+            batch_ids = self._get_batch_requests(email_thread_id)
+            return True, batch_ids
+
+        except Exception as e:
+            logger.warning(f"Error reading request {request_id}: {e}")
+            return False, [request_id]
+
+    def _execute_single_action(self, request: PermissionRequest, action: str) -> bool:
+        """Execute a single action on a single request.
+
+        Unified handler for yes/no/always actions.
+
+        Args:
+            request: The permission request to act on
+            action: One of 'yes', 'no', 'always'
+
+        Returns:
+            True if action was executed successfully, False otherwise
+        """
+        if not request.is_pending():
+            logger.warning(f"Request {request.id} is not pending (status: {request.status})")
+            return False
+
+        # Get tmux session
+        tmux_session_id = request.tmux_session_id or request.tmux_session
+        if not tmux_session_id:
+            logger.error(f"No tmux session for request {request.id}")
+            return False
+
+        # Determine keyword to search
+        keyword_map = {
+            'yes': 'Yes',
+            'no': 'No',
+            'always': 'Always'
+        }
+        keyword = keyword_map.get(action, 'Yes')
+
+        try:
+            # Capture screen
+            screen_content = self.tmux.capture_pane(tmux_session_id, lines=200)
+
+            # Find option number
+            option_num = self._find_option_number(screen_content, keyword)
+            if not option_num:
+                logger.warning(f"Cannot find '{keyword}' option for request {request.id}")
+                return False
+
+            # Send keystroke
+            logger.info(f"Sending option {option_num} ({keyword}) for request {request.id}")
+            self.tmux.send_keys(tmux_session_id, option_num, enter=False)
+
+            # Update request status
+            if action in ('yes', 'always'):
+                request.status = 'approved'
+            else:
+                request.status = 'denied'
+            self.state_manager.save_request(request)
+
+            # Handle whitelist for 'always'
+            if action == 'always':
+                try:
+                    from .whitelist import add_to_whitelist
+                    tool = request.request.get("tool", "")
+                    args = request.request
+                    add_to_whitelist(tool, args)
+                    logger.info(f"Added {tool} to whitelist")
+                except ImportError:
+                    logger.warning("add_to_whitelist not available")
+
+            logger.info(f"Executed {action} for request {request.id}")
+            return True
+
+        except Exception as e:
+            logger.error(f"Error executing {action} for request {request.id}: {e}")
+            return False
+
+    def _process_batch_with_actions(self, request_ids: list[str], actions: list[str]) -> None:
+        """Process batch requests with individual actions.
+
+        Args:
+            request_ids: List of request IDs in the batch
+            actions: List of actions ('yes', 'no', 'always') for each request
+        """
+        logger.info(f"Processing batch: {len(request_ids)} requests, {len(actions)} actions")
+
+        # Pair requests with actions (zip truncates to shorter list)
+        for i, (request_id, action) in enumerate(zip(request_ids, actions)):
+            logger.info(f"Batch item {i+1}: request={request_id}, action={action}")
+
+            request = self.state_manager.load_request(request_id)
+            if not request:
+                logger.warning(f"Request {request_id} not found, skipping")
+                continue
+
+            success = self._execute_single_action(request, action)
+            if success:
+                # Wait for terminal to process before next request
+                time.sleep(0.5)
+
+        logger.info(f"Batch processing complete: {min(len(request_ids), len(actions))} items processed")
 
     def _is_our_email_by_id(self, message_id: str) -> Optional[str]:
         """Check if a message ID belongs to one of our sent emails.
@@ -232,21 +391,37 @@ class Daemon:
         return None
 
     def _is_our_email_by_subject(self, subject: str) -> Optional[str]:
-        """Check if subject contains one of our request/session IDs.
+        """Check if subject contains one of our request/session/batch IDs.
 
-        Returns the matched request/session ID if found, None otherwise.
+        Returns the matched request/session/batch ID if found, None otherwise.
         """
         import re
         logger.info(f"    _is_our_email_by_subject checking: {subject}")
 
-        # Match #perm_xxx or #session_xxx in subject
-        match = re.search(r'#(perm_[a-z0-9]+|session_[a-z0-9]+)', subject, re.IGNORECASE)
+        # Match #perm_xxx, #session_xxx, or #batch_xxx in subject
+        match = re.search(r'#(perm_[a-z0-9]+|session_[a-z0-9]+|batch_[a-z0-9_]+)', subject, re.IGNORECASE)
         if not match:
             logger.info(f"    No ID pattern found in subject")
             return None
 
         entity_id = match.group(1)
         logger.info(f"    Found ID in subject: {entity_id}")
+
+        # Handle batch_id - find the first request in the batch
+        if entity_id.startswith("batch_"):
+            logger.info(f"    Detected batch_id, searching for requests with this batch_id")
+            for path in (self.state_path / "requests").glob("*.json"):
+                try:
+                    with open(path) as f:
+                        data = json.load(f)
+                    if data.get("batch_id") == entity_id:
+                        logger.info(f"    ✓ MATCH: Found batch request: {path.stem}")
+                        return path.stem  # Return first matching request ID
+                except Exception as e:
+                    logger.warning(f"    Error reading {path}: {e}")
+                    continue
+            logger.info(f"    ✗ No requests found for batch_id: {entity_id}")
+            return None
 
         # Check if this ID exists in our requests or sessions
         request_path = self.state_path / "requests" / f"{entity_id}.json"
@@ -265,188 +440,6 @@ class Daemon:
 
         logger.info(f"    ✗ No match: ID {entity_id} not found")
         return None
-
-    def _handle_yes(self, request_id: Optional[str] = None):
-        """Handle yes command with smart mapping.
-
-        Args:
-            request_id: The specific request ID from the email reply.
-                       If None, falls back to the latest pending request.
-        """
-        logger.info(f"=== _handle_yes called with request_id: {request_id} ===")
-
-        # Get the specific request or fall back to latest pending
-        if request_id:
-            request = self.state_manager.load_request(request_id)
-            if not request:
-                logger.error(f"Request {request_id} not found")
-                return
-        else:
-            pending = self.state_manager.list_pending_requests()
-            request = pending[0] if pending else None
-
-        if not request:
-            logger.warning("No pending request found for yes command")
-            return
-
-        logger.info(f"Processing request: {request.id}, status: {request.status}")
-
-        # Validate request
-        if not request.is_pending():
-            logger.warning(f"Request {request.id} is not pending (status: {request.status})")
-            return
-
-        # Get tmux session id directly from request (no need to look up session)
-        tmux_session_id = request.tmux_session_id
-        if not tmux_session_id:
-            logger.info(f"No tmux_session_id in request, using tmux_session name: {request.tmux_session}")
-            tmux_session_id = request.tmux_session
-
-        logger.info(f"Using tmux_session_id: {tmux_session_id} (from request)")
-
-        # Capture screen and find option number
-        try:
-            logger.info(f"Capturing screen from tmux session: {tmux_session_id}")
-            # Capture more lines to ensure we get the permission dialog
-            # which might have scrolled up due to Claude's output
-            screen_content = self.tmux.capture_pane(tmux_session_id, lines=200)
-            logger.info(f"Captured {len(screen_content)} characters of screen content")
-
-            option_num = self._find_option_number(screen_content, "Yes")
-            logger.info(f"Found 'Yes' option number: {option_num}")
-
-            if not option_num:
-                logger.warning(f"Cannot find 'Yes' option in screen")
-                # Save screen content for debugging
-                debug_file = Path.home() / ".claude-remote-control" / "debug_screen.txt"
-                with open(debug_file, 'w') as f:
-                    f.write(f"=== Screen content when 'Yes' not found ===\n")
-                    f.write(f"Request ID: {request.id}\n")
-                    f.write(f"Length: {len(screen_content)} chars\n")
-                    f.write("=" * 50 + "\n")
-                    f.write(screen_content)
-                logger.info(f"Screen content saved to {debug_file}")
-                return
-
-            logger.info(f"Sending option {option_num} to tmux session {tmux_session_id}")
-
-            # Send the number (without Enter)
-            self.tmux.send_keys(tmux_session_id, option_num, enter=False)
-
-            request.status = 'approved'
-            self.state_manager.save_request(request)
-            logger.info(f"Approved request {request.id}")
-
-        except Exception as e:
-            logger.error(f"Error handling yes command: {e}")
-
-    def _handle_no(self, request_id: Optional[str] = None):
-        """Handle no command with smart mapping."""
-        logger.info(f"=== _handle_no called with request_id: {request_id} ===")
-
-        # Get the specific request or fall back to latest pending
-        if request_id:
-            request = self.state_manager.load_request(request_id)
-        else:
-            pending = self.state_manager.list_pending_requests()
-            request = pending[0] if pending else None
-
-        if not request or not request.is_pending():
-            logger.warning(f"No valid pending request for no command")
-            return
-
-        logger.info(f"Processing request: {request.id}")
-
-        # Get tmux session id directly from request (no need to look up session)
-        tmux_session_id = request.tmux_session_id
-        if not tmux_session_id:
-            logger.info(f"No tmux_session_id in request, using tmux_session name: {request.tmux_session}")
-            tmux_session_id = request.tmux_session
-
-        logger.info(f"Using tmux_session_id: {tmux_session_id} (from request)")
-
-        # Capture screen and find option number
-        try:
-            # Capture more lines to ensure we get the permission dialog
-            # which might have scrolled up due to Claude's output
-            screen_content = self.tmux.capture_pane(tmux_session_id, lines=200)
-            option_num = self._find_option_number(screen_content, "No")
-            logger.info(f"Found 'No' option number: {option_num}")
-
-            if not option_num:
-                logger.warning(f"Cannot find 'No' option in screen")
-                return
-
-            logger.info(f"Sending option {option_num} to tmux session {tmux_session_id}")
-
-            self.tmux.send_keys(tmux_session_id, option_num, enter=False)
-
-            request.status = 'denied'
-            self.state_manager.save_request(request)
-            logger.info(f"Denied request {request.id}")
-
-        except Exception as e:
-            logger.error(f"Error handling no command: {e}")
-
-    def _handle_always(self, request_id: Optional[str] = None):
-        """Handle always command - approve and add to whitelist.
-
-        Args:
-            request_id: The specific request ID from the email reply.
-                       If None, falls back to the latest pending request.
-        """
-        from .whitelist import add_to_whitelist
-
-        logger.info(f"=== _handle_always called with request_id: {request_id} ===")
-
-        # Get the specific request or fall back to latest pending
-        if request_id:
-            request = self.state_manager.load_request(request_id)
-        else:
-            pending = self.state_manager.list_pending_requests()
-            request = pending[0] if pending else None
-
-        if not request or not request.is_pending():
-            logger.warning(f"No valid pending request for always command")
-            return
-
-        logger.info(f"Processing request: {request.id}")
-
-        # Get tmux session id directly from request (no need to look up session)
-        tmux_session_id = request.tmux_session_id
-        if not tmux_session_id:
-            logger.info(f"No tmux_session_id in request, using tmux_session name: {request.tmux_session}")
-            tmux_session_id = request.tmux_session
-
-        logger.info(f"Using tmux_session_id: {tmux_session_id} (from request)")
-
-        # Capture screen and find "Always" option
-        try:
-            # Capture more lines to ensure we get the permission dialog
-            # which might have scrolled up due to Claude's output
-            screen_content = self.tmux.capture_pane(tmux_session_id, lines=200)
-            option_num = self._find_option_number(screen_content, "Always")
-
-            if not option_num:
-                logger.warning(f"Cannot find 'Always' option in screen")
-                return
-
-            logger.info(f"Found 'Always' at option {option_num}, sending to {tmux_session_id}")
-
-            # Send the number (without Enter)
-            self.tmux.send_keys(tmux_session_id, option_num, enter=False)
-
-            # Add to whitelist
-            tool = request.request.get("tool", "")
-            args = request.request
-            add_to_whitelist(tool, args)
-
-            request.status = 'approved'
-            self.state_manager.save_request(request)
-            logger.info(f"Approved request {request.id} and added to whitelist")
-
-        except Exception as e:
-            logger.error(f"Error handling always command: {e}")
 
     def _handle_mail_me(self, entity_id: Optional[str] = None):
         """Handle 'mail me' command - trigger email dialogue channel.

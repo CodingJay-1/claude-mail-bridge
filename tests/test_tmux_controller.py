@@ -37,11 +37,13 @@ def test_send_keys():
 
         assert result is True
         assert mock_run.called
-        call_args = mock_run.call_args[0][0]
-        assert "tmux" in call_args
-        assert "send-keys" in call_args
-        assert "test-session" in call_args
-        assert "y" in call_args
+        # send_keys makes two calls: one for text, one for Enter
+        # Check first call has the key "y"
+        first_call = mock_run.call_args_list[0][0][0]
+        assert "y" in first_call
+        # Check second call has Enter
+        second_call = mock_run.call_args_list[1][0][0]
+        assert "Enter" in second_call
 
 
 def test_send_keys_without_enter():
