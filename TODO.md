@@ -33,6 +33,15 @@
 - [x] 钩子格式修复 - 更新 `hooks/install.py` 使用新的 matchers 格式
 - [x] Daemon 信号处理 - 改进 SIGTERM/SIGINT 处理和 KeyboardInterrupt 捕获
 
+### custom/status 机制下线 (2026-02-16)
+
+- [x] **custom 机制下线** - 移除 daemon 对 custom 命令的解析和处理
+  - 用户主动沟通统一使用 `mail me` 命令
+  - 未知回复会触发指导邮件，列出可用命令
+- [x] **status 机制下线** - 本来就是空实现 (TODO)
+- [x] 设计文档: `docs/plans/2026-02-16-deprecate-custom-status-design.md`
+- [x] 涉及文件: `email_parser.py`, `daemon.py`, `session_start.py`, `test_email_parser.py`
+
 ---
 
 ## 待完成（高优先级）
@@ -42,13 +51,6 @@
   - 覆盖：QQ 邮箱（手机 App、网页版）、Gmail（网页版、手机 App）、Outlook、iCloud、163/126 等
   - 编写批量测试脚本 `test_all_samples.py`
   - 基于数据驱动开发，而非假设驱动开发（详见 `docs/lessons-learned.md`）
-
-- [ ] ** custom 机制下线**
-  - 项目不再提供custom注入，转向让claude主动发邮件与用户沟通，评估下线影响，然后开始下线
-  - 如果用户想主动沟通，可以发一条mail me给邮件，然后邮件告诉claude code，然后claude code主动调用mcp产生对话
-
-- [ ] ** status 机制下线**
-  - 也不需要了，被mail me兼容了
 
 - [ ] ** 消息统一加前缀，方便模型理解**
   - 确认所有发给claude code的消息，尽量在消息前面告诉ai这个消息的注入来自本插件，方便ai知道现在的情况
@@ -65,7 +67,7 @@
 
 - [ ] 实现处理非 yes/no 的多选项邮件命令
   - 需求文档：`docs/requirements/multi-option-email-commands.md`
-  - 当前系统仅支持简单二元命令（yes/no/always/status/custom）
+  - 当前系统支持的命令：yes/no/always/mail_me/unknown
   - 需要支持通过数字（如 "1"、"2"）选择多个选项的场景
 
 ---
