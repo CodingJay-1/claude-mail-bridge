@@ -29,7 +29,7 @@ class _EmailFormatter:
 
     def format_subject(self, ticket_id: str, title: str = "Question") -> str:
         """Format email subject with machine name, tmux session, and ticket ID."""
-        return f"🎫 [Claude Remote Control] [{self.machine_name}] [tmux: {self.tmux_session}] {title} #{ticket_id}"
+        return f"🎫 [CRC] [{self.machine_name}] [tmux: {self.tmux_session}] {title} #{ticket_id}"
 
     def format_body(self, question: str, context: Optional[str] = None) -> str:
         """Format email body with context and question."""

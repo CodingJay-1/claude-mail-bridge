@@ -198,7 +198,7 @@ def main():
 
         tool_details = tool_details.strip() if tool_details else ""
 
-        body = f"""[Claude Remote Control] 权限请求 #{request_id}
+        body = f"""[CRC] 权限请求 #{request_id}
 
 时间: {request.created_at.strftime('%Y-%m-%d %H:%M:%S')}
 工具: {tool}{chr(10) + tool_details if tool_details else ''}
@@ -219,7 +219,7 @@ def main():
         logger.info(f"Sending email to: {config.email.user}")
 
         machine_name = config.machine_name or "unknown"
-        subject = f"🔒 [Claude Remote Control] [{machine_name}] [tmux: {tmux_session}]权限请求#{request_id}"
+        subject = f"🔒 [CRC] [{machine_name}] [tmux: {tmux_session}]权限请求#{request_id}"
         logger.info(f"Email subject: {subject}")
 
         msg_id = sender.send_email(
