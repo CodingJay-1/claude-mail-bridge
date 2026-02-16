@@ -56,15 +56,19 @@ def main():
         logger.error(f"Failed to parse input JSON: {e}")
         sys.exit(0)
 
-    # Debug: 记录收到的输入数据到文件
-    debug_file = Path.home() / ".claude-remote-control" / "debug_hook_input.json"
-    with open(debug_file, 'w') as f:
-        json.dump({
-            "hook_type": "PermissionRequest",
-            "input_data": input_data,
-            "timestamp": datetime.now(timezone.utc).isoformat()
-        }, f, indent=2)
-    logger.info(f"Debug data saved to {debug_file}")
+    # Debug: 记录收到的输入数据到文件 (non-critical, don't crash on failure)
+    try:
+        debug_file = Path.home() / ".claude-remote-control" / "debug_hook_input.json"
+        with open(debug_file, 'w') as f:
+            json.dump({
+                "hook_type": "PermissionRequest",
+                "input_data": input_data,
+                "timestamp": datetime.now(timezone.utc).isoformat()
+            }, f, indent=2)
+        logger.info(f"Debug data saved to {debug_file}")
+    except Exception as e:
+        logger.warning(f"Failed to write debug file: {e}")
+        # Continue - debug file is not critical
 
     tool = input_data.get('tool', '')
     args = input_data.get('args', {})

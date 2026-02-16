@@ -202,7 +202,9 @@ class Daemon:
             action = commands[0]
             request = self.state_manager.load_request(request_ids[0])
             if request:
-                self._execute_single_action(request, action)
+                success = self._execute_single_action(request, action)
+                if not success:
+                    logger.warning(f"Failed to execute action '{action}' for request {request_ids[0]}")
 
         # After successful command handling, mark email as seen
         if message_num and commands:

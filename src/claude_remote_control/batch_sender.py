@@ -264,8 +264,19 @@ def main():
                 screen_content = "(无法捕获屏幕内容)"
 
         # Send batch email
-        msg_id, batch_id = send_batch_email(requests, config, tmux_session, screen_content)
-        logger.info(f"Batch email sent! Message ID: {msg_id}, Batch ID: {batch_id}")
+        try:
+            msg_id, batch_id = send_batch_email(requests, config, tmux_session, screen_content)
+            if not msg_id:
+                raise RuntimeError("Email send returned no message ID")
+            logger.info(f"Batch email sent! Message ID: {msg_id}, Batch ID: {batch_id}")
+        except Exception as e:
+            logger.error(f"Failed to send batch email: {e}")
+            # Clean up .sending flag but leave pending requests for retry
+            sending_flag = pending_dir / session_id / ".sending"
+            if sending_flag.exists():
+                sending_flag.unlink()
+                logger.info("Cleaned up .sending flag after email failure")
+            sys.exit(1)
 
         # Move to requests queue
         move_to_requests_queue(pending_dir, requests_dir, session_id, batch_id, msg_id)
