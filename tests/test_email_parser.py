@@ -69,22 +69,31 @@ def test_extract_command_priority_yes_over_always():
     assert cmd == ("yes", None)
 
 
-def test_extract_command_status():
-    content = "status"
-    cmd = extract_command(content)
-    assert cmd == ("status", None)
-
-
 def test_extract_command_always():
     content = "always approve this"
     cmd = extract_command(content)
     assert cmd == ("always", None)
 
 
-def test_extract_command_custom():
+def test_extract_command_unknown():
+    """Test that unrecognized content returns 'unknown'"""
     content = "continue with the login feature"
     cmd = extract_command(content)
-    assert cmd == ("custom", "continue with the login feature")
+    assert cmd == ("unknown", "continue with the login feature")
+
+
+def test_extract_command_unknown_chinese():
+    """Test that Chinese unrecognized content returns 'unknown'"""
+    content = "好的，继续"
+    cmd = extract_command(content)
+    assert cmd == ("unknown", "好的，继续")
+
+
+def test_extract_command_unknown_english():
+    """Test that English unrecognized content returns 'unknown'"""
+    content = "looks good"
+    cmd = extract_command(content)
+    assert cmd == ("unknown", "looks good")
 
 
 def test_parse_removes_signature():
