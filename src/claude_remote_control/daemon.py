@@ -16,6 +16,10 @@ from .security import is_command_safe
 
 logger = logging.getLogger(__name__)
 
+# Constants for timing
+BATCH_ACTION_DELAY_SECONDS = 0.5  # Wait between batch actions for terminal to process
+MAIL_ME_RECOVERY_SECONDS = 1.5    # Wait for REPL to recover after pressing No
+
 
 class Daemon:
     def __init__(self, config: Config, state_path: Path):
@@ -354,7 +358,7 @@ class Daemon:
             success = self._execute_single_action(request, action)
             if success:
                 # Wait for terminal to process before next request
-                time.sleep(0.5)
+                time.sleep(BATCH_ACTION_DELAY_SECONDS)
 
         logger.info(f"Batch processing complete: {min(len(request_ids), len(actions))} items processed")
 
@@ -485,7 +489,7 @@ class Daemon:
                     self.tmux.send_keys(tmux_session_id, option_num, enter=False)
 
                     # Wait for REPL to recover
-                    time.sleep(1.5)
+                    time.sleep(MAIL_ME_RECOVERY_SECONDS)
                 else:
                     logger.warning("Cannot find 'No' option, proceeding to wake-up message")
             else:

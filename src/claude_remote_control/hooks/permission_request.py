@@ -42,6 +42,10 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
+# Constants for batch mechanism
+DEBOUNCE_WAIT_SECONDS = 0.5      # Wait for other hooks before checking batch
+STALE_FLAG_TIMEOUT_SECONDS = 30  # Remove .sending flag older than this
+
 
 def main():
     logger.info("=" * 60)
@@ -207,8 +211,8 @@ def main():
         logger.info(f"Request saved to pending: {pending_file}")
 
         # Wait for other hooks
-        logger.info("Waiting 0.5 seconds for other hooks...")
-        time.sleep(0.5)
+        logger.info(f"Waiting {DEBOUNCE_WAIT_SECONDS} seconds for other hooks...")
+        time.sleep(DEBOUNCE_WAIT_SECONDS)
 
         # Check if there are multiple pending requests
         pending_requests = list(pending_dir.glob("*.json"))
@@ -221,7 +225,7 @@ def main():
         if sending_flag.exists():
             try:
                 flag_age = time.time() - sending_flag.stat().st_mtime
-                if flag_age > 30:
+                if flag_age > STALE_FLAG_TIMEOUT_SECONDS:
                     logger.warning(f"Removing stale .sending flag (age: {flag_age:.1f}s)")
                     sending_flag.unlink()
             except Exception as e:
