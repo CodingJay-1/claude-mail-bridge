@@ -96,7 +96,7 @@ tmux session: {session.tmux_session}
 """
 
         machine_name = config.machine_name or "unknown"
-        subject = f"[Claude Remote Control] [{machine_name}] [tmux: {session.tmux_session}]会话启动#{session_id}"
+        subject = f"🚀 [Claude Remote Control] [{machine_name}] [tmux: {session.tmux_session}]会话启动#{session_id}"
 
         msg_id = sender.send_email(
             to=config.receiver_email,

@@ -29,7 +29,7 @@ class _EmailFormatter:
 
     def format_subject(self, ticket_id: str, title: str = "Question") -> str:
         """Format email subject with machine name, tmux session, and ticket ID."""
-        return f"[Claude Remote Control] [{self.machine_name}] [tmux: {self.tmux_session}] {title} #{ticket_id}"
+        return f"🎫 [Claude Remote Control] [{self.machine_name}] [tmux: {self.tmux_session}] {title} #{ticket_id}"
 
     def format_body(self, question: str, context: Optional[str] = None) -> str:
         """Format email body with context and question."""
@@ -183,6 +183,22 @@ def get_presence() -> str:
     from ..presence import PresenceManager
 
     return PresenceManager().get_mode()
+
+
+@mcp.tool
+def set_presence(mode: str) -> str:
+    """设置用户的在线状态。仅当明确知道用户是否在线时使用。
+
+    Args:
+        mode: "online" 或 "away"
+
+    Returns:
+        确认信息
+    """
+    from ..presence import PresenceManager
+
+    PresenceManager().set_mode(mode)
+    return f"presence set to {mode}"
 
 
 if __name__ == "__main__":

@@ -219,7 +219,7 @@ def main():
         logger.info(f"Sending email to: {config.email.user}")
 
         machine_name = config.machine_name or "unknown"
-        subject = f"[Claude Remote Control] [{machine_name}] [tmux: {tmux_session}]权限请求#{request_id}"
+        subject = f"🔒 [Claude Remote Control] [{machine_name}] [tmux: {tmux_session}]权限请求#{request_id}"
         logger.info(f"Email subject: {subject}")
 
         msg_id = sender.send_email(
