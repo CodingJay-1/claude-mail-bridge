@@ -496,7 +496,7 @@ class Daemon:
                 logger.info("No permission prompt detected, proceeding directly to wake-up message")
 
             # Inject wake-up message
-            wakeup_message = "[Remote System] User requested mail communication. Please use ask_user_and_wait."
+            wakeup_message = "[Remote System] IMPORTANT: The user is NOT at the terminal. User requested mail communication. Please set user presence to 'away' and USE ask_user_and_wait for further movement."
             logger.info(f"Injecting wake-up message to {tmux_session_id}")
             self.tmux.send_keys(tmux_session_id, wakeup_message, enter=True)
 
