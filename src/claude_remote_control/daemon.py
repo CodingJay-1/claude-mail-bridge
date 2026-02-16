@@ -187,20 +187,13 @@ class Daemon:
             self._handle_no(matched_request_id)
         elif cmd_type == 'always':
             self._handle_always(matched_request_id)
-        elif cmd_type == 'status':
-            self._handle_status(reply)
-        elif cmd_type == 'custom':
-            # Get tmux session from the matched request
-            tmux_session_id = self._get_tmux_session_for_request(matched_request_id)
-            if tmux_session_id:
-                self._handle_custom_command(arg, tmux_session_id)
-            else:
-                logger.warning(f"No tmux session found for custom command")
         elif cmd_type == 'mail_me':
             self._handle_mail_me(matched_request_id)
+        elif cmd_type == 'unknown':
+            self._handle_unknown_command(reply, matched_request_id)
 
         # After successful command handling, mark email as seen
-        if message_num and cmd_type in ('yes', 'no', 'always', 'custom', 'status', 'mail_me'):
+        if message_num and cmd_type in ('yes', 'no', 'always', 'mail_me', 'unknown'):
             self.email_receiver.mark_as_seen(message_num)
             logger.info(f"Marked email {message_num} as seen after processing {cmd_type}")
 
@@ -455,26 +448,6 @@ class Daemon:
         except Exception as e:
             logger.error(f"Error handling always command: {e}")
 
-    def _handle_status(self, reply: dict):
-        """Handle status query."""
-        # Find active session
-        # TODO: Implement session listing
-        pass
-
-    def _handle_custom_command(self, command: str, tmux_session: str):
-        """Handle custom command with security checks.
-
-        Args:
-            command: The command to execute.
-            tmux_session: The tmux session ID to send the command to.
-        """
-        if not is_command_safe(command):
-            logger.warning(f"Blocked dangerous command: {command[:50]}...")
-            return
-
-        logger.info(f"Executing custom command in session {tmux_session}: {command[:50]}...")
-        self.tmux.send_keys(tmux_session, command)
-
     def _handle_mail_me(self, entity_id: Optional[str] = None):
         """Handle 'mail me' command - trigger email dialogue channel.
 
@@ -532,6 +505,57 @@ class Daemon:
 
         except Exception as e:
             logger.error(f"Error handling mail me command: {e}")
+
+    def _handle_unknown_command(self, reply: dict, request_id: str):
+        """Handle unrecognized command by sending guidance email.
+
+        发送指导邮件，告知用户可用的命令列表。
+
+        Args:
+            reply: The email reply dict containing 'from', 'subject' etc.
+            request_id: The session ID or request ID.
+        """
+        logger.info(f"=== _handle_unknown_command called for request_id: {request_id} ===")
+
+        # Get tmux session info for context
+        tmux_session_id = self._get_tmux_session_for_request(request_id)
+
+        # Get the original user message from the reply
+        raw_body = reply.get('body', '')
+        cleaned = parse_reply_content(raw_body)
+
+        # Send guidance email
+        try:
+            machine_name = self.config.machine_name or "unknown"
+
+            body = f"""[CRC] 无法识别的命令
+
+您回复的内容: {cleaned[:100]}
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+可用的命令:
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+回复 yes - 批准当前请求
+回复 no - 拒绝当前请求
+回复 always - 总是批准（添加到白名单）
+回复 mail me - 拒绝并通过邮件与 Claude 沟通
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+"""
+
+            subject = f"❓ [CRC] [{machine_name}] 命令指导"
+
+            self.email_sender.send_email(
+                to=self.config.receiver_email,
+                subject=subject,
+                body=body
+            )
+
+            logger.info(f"Guidance email sent for unrecognized command")
+
+        except Exception as e:
+            logger.error(f"Failed to send guidance email: {e}")
 
     def _get_tmux_session_for_request(self, request_id: Optional[str]) -> Optional[str]:
         """Get tmux session ID for a request or session.
