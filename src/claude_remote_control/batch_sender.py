@@ -12,7 +12,7 @@ import sys
 import time
 import json
 import logging
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
@@ -34,12 +34,21 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
+# Only include requests created within this time window (seconds)
+BATCH_TIME_WINDOW_SECONDS = 2.0
+
 
 def get_pending_requests(pending_dir: Path, session_id: str) -> list[dict]:
-    """Collect all pending requests for a session."""
+    """Collect pending requests for a session that are within the time window.
+
+    Also cleans up old requests that are outside the time window.
+    """
     session_pending_dir = pending_dir / session_id
     if not session_pending_dir.exists():
         return []
+
+    current_time = datetime.now(timezone.utc)
+    cutoff_time = current_time - timedelta(seconds=BATCH_TIME_WINDOW_SECONDS)
 
     requests = []
     for path in session_pending_dir.glob("*.json"):
@@ -47,7 +56,27 @@ def get_pending_requests(pending_dir: Path, session_id: str) -> list[dict]:
             continue
         try:
             with open(path) as f:
-                requests.append(json.load(f))
+                data = json.load(f)
+
+            # Parse created_at and check if within time window
+            created_at_str = data.get("created_at", "")
+            if created_at_str:
+                try:
+                    # Handle both with and without timezone
+                    if created_at_str.endswith('Z'):
+                        created_at_str = created_at_str[:-1] + '+00:00'
+                    created_at = datetime.fromisoformat(created_at_str.replace('Z', '+00:00'))
+
+                    # Clean up old requests
+                    if created_at < cutoff_time:
+                        logger.warning(f"Removing old pending request: {path.name} (created: {created_at})")
+                        path.unlink()
+                        continue
+
+                except ValueError as e:
+                    logger.warning(f"Failed to parse created_at for {path}: {e}")
+
+            requests.append(data)
         except Exception as e:
             logger.error(f"Failed to read {path}: {e}")
 
