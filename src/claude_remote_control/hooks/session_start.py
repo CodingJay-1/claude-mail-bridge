@@ -22,7 +22,16 @@ def main():
         print("Warning: Invalid JSON input", file=sys.stderr)
         sys.exit(0)
 
-    # Debug: 记录收到的输入数据
+    # Debug: 记录收到的输入数据到 stderr 和专门的文件
+    debug_log = Path.home() / ".claude-remote-control" / "session_start_debug.log"
+    debug_entry = {
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "input": input_data,
+        "env_cwd": os.getcwd(),  # 记录 os.getcwd() 的值用于对比
+        "env_keys": list(os.environ.keys())
+    }
+    with open(debug_log, "a") as f:
+        f.write(json.dumps(debug_entry, indent=2) + "\n---\n")
     print(f"[DEBUG] SessionStart hook input: {json.dumps(input_data, indent=2)}", file=sys.stderr)
 
     # Get Claude's original session_id (UUID) for reference
@@ -33,8 +42,10 @@ def main():
     session_id = f"session_{uuid.uuid4().hex[:8]}"
 
     # Get environment info
+    # 优先使用 stdin 中的 cwd 字段，因为它更准确地反映用户启动 claude 的目录
+    # 参见: docs/bugs/2026-02-16-session-start-cwd-and-cursor-agent.md
     tmux_session = os.environ.get('TMUX', '')
-    working_dir = os.getcwd()
+    working_dir = input_data.get('cwd') or os.getcwd()
     project_name = Path(working_dir).name
 
     # Get git branch if available
@@ -88,7 +99,7 @@ def main():
 分支: {branch}
 工作目录: {working_dir}
 tmux session: {session.tmux_session}
-启动时间: {session.started_at.strftime('%Y-%m-%d %H:%M:%S')}
+启动时间: {session.started_at.astimezone().strftime('%Y-%m-%d %H:%M:%S')}
 
 回复 "status" 查询当前状态
 回复任意内容发送命令给 Claude

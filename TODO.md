@@ -43,11 +43,6 @@
   - 编写批量测试脚本 `test_all_samples.py`
   - 基于数据驱动开发，而非假设驱动开发（详见 `docs/lessons-learned.md`）
 
-- [ ] **Status 命令实现** - 补全 `_handle_status()` 空实现
-  - 当前位置：`daemon.py:436-440`
-  - 功能：查询活动会话状态、待处理权限请求
-  - 发送状态报告邮件
-
 - [ ] ** custom 机制下线**
   - 项目不再提供custom注入，转向让claude主动发邮件与用户沟通，评估下线影响，然后开始下线
   - 如果用户想主动沟通，可以发一条mail me给邮件，然后邮件告诉claude code，然后claude code主动调用mcp产生对话
@@ -62,6 +57,8 @@
 
 - [ ] **缓存管理机制调查** - 深入调查当前的缓存管理机制，评估是否存在问题或改进空间
 
+- [ ] **Agents Team 行为调研** - Cursor Agents Team 模式的行为方式未知，需要调研其对本插件的影响和兼容性
+
 ---
 
 ## 待完成（中优先级）
@@ -75,9 +72,7 @@
 
 ## Bug 记录
 
-- `docs/bugs/002-email-parser-qq-mail-quote.md` - QQ 邮件引用分隔符
-- `docs/bugs/003-custom-command-injection.md` - 严重：无限注入循环
-- `docs/bugs/2026-02-15-mail-me-not-working.md` - mail me 功能异常（已修复）
+- `docs/bugs/2026-02-16-session-start-cwd-and-cursor-agent.md` - **待调查**：SessionStart cwd 错误 + Cursor Agent 意外邮件
 - **"always" 命令未实现** - `whitelist.py` 缺少 `add_to_whitelist` 函数
   - 根因：`daemon.py:405` 调用 `from .whitelist import add_to_whitelist`，但该函数不存在
   - 错误日志：`ImportError: cannot import name 'add_to_whitelist' from 'claude_remote_control.whitelist'`
