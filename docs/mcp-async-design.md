@@ -1,5 +1,27 @@
 # MCP 异步设计原理
 
+## 为什么转向异步？
+
+在同步实现中，我们发现了以下问题：
+
+1. **无法正常 Ctrl+C 取消**：当 `ask_user_and_wait` 在 `time.sleep()` 中等待时，用户按 Ctrl+C 无法中断等待
+2. **阻塞整个 MCP Server**：同步函数占用线程，导致其他工具调用（如 `set_presence`）无法响应
+3. **取消请求被忽略**：MCP 发送 `notifications/cancelled`，但同步函数无法响应
+
+**问题复现场景**：
+```
+1. 调用 ask_user_and_wait 发送邮件
+2. 函数进入 time.sleep() 等待
+3. 用户 Ctrl+C 取消
+4. MCP 发送取消通知，但函数在 sleep 中无法响应
+5. 函数继续运行，MCP Server 被阻塞
+6. 其他工具调用（set_presence）无响应
+```
+
+**解决方案**：将同步函数改为异步实现，使用 `asyncio.sleep()` 代替 `time.sleep()`，这样可以在 await 点响应取消请求。
+
+---
+
 ## 核心概念：阻塞 vs 让出控制权
 
 ```
