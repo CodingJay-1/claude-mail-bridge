@@ -1,5 +1,6 @@
 # src/claude_remote_control/mcps/remote_control.py
 """FastMCP server for Claude Remote Control."""
+import asyncio
 import os
 import uuid
 import time
@@ -49,7 +50,7 @@ class _EmailFormatter:
         return "\n".join(parts)
 
 
-def _send_email_and_wait(
+async def _send_email_and_wait(
     question: str,
     context: Optional[str] = None,
     timeout_minutes: int = 60
@@ -118,7 +119,7 @@ def _send_email_and_wait(
     SLOW_POLL_INTERVAL = 60  # seconds
 
     while time.time() - start_time < timeout_seconds:
-        replies = receiver.fetch_unread_replies()
+        replies = await asyncio.to_thread(receiver.fetch_unread_replies)
 
         for reply in replies:
             # Check if this is a reply to our ticket
@@ -131,16 +132,16 @@ def _send_email_and_wait(
 
                 # Mark as seen after successful processing
                 if message_num:
-                    receiver.mark_as_seen(message_num)
+                    await asyncio.to_thread(receiver.mark_as_seen, message_num)
 
                 return result
 
         # Adaptive polling interval
         poll_count += 1
         if poll_count <= FAST_POLL_COUNT:
-            time.sleep(FAST_POLL_INTERVAL)
+            await asyncio.sleep(FAST_POLL_INTERVAL)
         else:
-            time.sleep(SLOW_POLL_INTERVAL)
+            await asyncio.sleep(SLOW_POLL_INTERVAL)
 
     raise TimeoutError(
         f"用户在 {timeout_minutes} 分钟内未回复 (ticket: {ticket_id})"
@@ -148,7 +149,7 @@ def _send_email_and_wait(
 
 
 @mcp.tool
-def ask_user_and_wait(
+async def ask_user_and_wait(
     question: str,
     context: Optional[str] = None,
     timeout_minutes: int = 60
@@ -170,7 +171,7 @@ def ask_user_and_wait(
         RuntimeError: 不在 tmux 环境中或未配置
         TimeoutError: 超时未收到回复
     """
-    return _send_email_and_wait(question, context, timeout_minutes)
+    return await _send_email_and_wait(question, context, timeout_minutes)
 
 
 @mcp.tool
@@ -201,5 +202,6 @@ def set_presence(mode: str) -> str:
     return f"presence set to {mode}"
 
 
+# TODO： 自动查看邮箱，最好能推送给claude code说邮件来了
 if __name__ == "__main__":
     mcp.run()
