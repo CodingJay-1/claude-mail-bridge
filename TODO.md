@@ -43,6 +43,14 @@
 - [x] 涉及文件: `email_parser.py`, `daemon.py`, `session_start.py`, `test_email_parser.py`
 - [x] **连续多请求无法正常运作** - 存在连续触发 3 个请求的情况，当前机制无法正确处理并发/连续的权限请求队列，需要改进
 
+### v0.3.1 Batch Permission 优化 (2026-02-17)
+
+- [x] **cursor 行为忽略** - session_start.py 检测 cursor_version 字段，跳过邮件通知
+- [x] **单请求用单邮件格式** - batch_sender.py 判断请求数量，1个用单格式
+- [x] **清理旧pending目录** - daemon.py 实现清理逻辑（过期请求、空目录、stale .sending flag）
+- [x] **batch_id 重命名** - `batch_xxx` 改为 `batch_perm_xxx`
+- [x] **统一时间常量** - 创建 constants.py，统一所有时间相关常量
+
 ---
 
 ## 待完成（高优先级）
@@ -55,14 +63,6 @@
 
 - [ ] ** 消息统一加前缀，方便模型理解**
   - 确认所有发给claude code的消息，尽量在消息前面告诉ai这个消息的注入来自本插件，方便ai知道现在的情况
-
-- [ ] **批量请求的测试** (2026-02-16 更新)
-  - 问题：同时触发 3 个请求时，分成了 3 封邮件发送，没有进入 batch permission 状态
-  - 预期：应该合并成一封批量审批邮件
-  - 待调查：`batch_sender.py` 的批量逻辑是否正确触发
-  - 测试方法：需要在离线模式下同时触发多个需要权限的命令
-  - 另外，出现了批量权限请求#batch_20260216141901 (1项)，只有1项却是batch的行为
-  - 更名batch为 batch_perm
 
 - [ ] **always 反馈机制** (2026-02-16 更新)
   - 当前状态：`whitelist.py` 缺少 `add_to_whitelist` 函数
@@ -84,8 +84,7 @@
 
 - [ ] **Agents Team 行为调研** - Cursor Agents Team 模式的行为方式未知，需要调研其对本插件的影响和兼容性
 
-- [ ] ** cursor行为忽略** -
-  - 发现cursor 开一个new chat的时候会触发session start
+- [ ] ** 更完善的邮件沟通方式 **
 ---
 
 ## 待完成（中优先级）
@@ -99,7 +98,6 @@
 
 ## Bug 记录
 
-- `docs/bugs/2026-02-16-session-start-cwd-and-cursor-agent.md` - **待调查**：SessionStart cwd 错误 + Cursor Agent 意外邮件
 - **"always" 命令未实现** - `whitelist.py` 缺少 `add_to_whitelist` 函数
   - 根因：`daemon.py:405` 调用 `from .whitelist import add_to_whitelist`，但该函数不存在
   - 错误日志：`ImportError: cannot import name 'add_to_whitelist' from 'claude_remote_control.whitelist'`

@@ -29,6 +29,11 @@ from claude_remote_control.state import PermissionRequest, StateManager
 from claude_remote_control.whitelist import is_whitelisted
 from claude_remote_control.email_service import EmailSender
 from claude_remote_control.tmux_controller import TmuxController
+from claude_remote_control.constants import (
+    DEBOUNCE_WAIT_SECONDS,
+    STALE_FLAG_TIMEOUT_SECONDS,
+    BATCH_TIME_WINDOW_SECONDS
+)
 
 # 设置详细日志
 log_file = Path.home() / ".claude-remote-control" / "hook.log"
@@ -42,9 +47,48 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
-# Constants for batch mechanism
-DEBOUNCE_WAIT_SECONDS = 1.0      # Wait for other hooks before checking batch
-STALE_FLAG_TIMEOUT_SECONDS = 30  # Remove .sending flag older than this
+
+def cleanup_stale_pending_requests(pending_dir: Path) -> int:
+    """Clean up pending requests that are older than the time window.
+
+    Returns:
+        Number of valid pending requests after cleanup.
+    """
+    from datetime import timedelta
+
+    current_time = datetime.now(timezone.utc)
+    cutoff_time = current_time - timedelta(seconds=BATCH_TIME_WINDOW_SECONDS)
+
+    valid_count = 0
+    for path in pending_dir.glob("*.json"):
+        if path.name == ".sending":
+            continue
+        try:
+            with open(path) as f:
+                data = json.load(f)
+
+            # Parse created_at and check if within time window
+            created_at_str = data.get("created_at", "")
+            if created_at_str:
+                try:
+                    # Handle both with and without timezone
+                    if created_at_str.endswith('Z'):
+                        created_at_str = created_at_str[:-1] + '+00:00'
+                    created_at = datetime.fromisoformat(created_at_str)
+
+                    # Clean up old requests
+                    if created_at < cutoff_time:
+                        logger.warning(f"Cleaning up stale pending request: {path.name} (created: {created_at})")
+                        path.unlink()
+                        continue
+                except ValueError as e:
+                    logger.warning(f"Failed to parse created_at for {path}: {e}")
+
+            valid_count += 1
+        except Exception as e:
+            logger.error(f"Failed to process {path}: {e}")
+
+    return valid_count
 
 
 def main():
@@ -214,10 +258,9 @@ def main():
         logger.info(f"Waiting {DEBOUNCE_WAIT_SECONDS} seconds for other hooks...")
         time.sleep(DEBOUNCE_WAIT_SECONDS)
 
-        # Check if there are multiple pending requests
-        pending_requests = list(pending_dir.glob("*.json"))
-        pending_count = len(pending_requests)
-        logger.info(f"Found {pending_count} pending requests")
+        # Clean up stale pending requests first
+        valid_count = cleanup_stale_pending_requests(pending_dir)
+        logger.info(f"Found {valid_count} valid pending requests after cleanup")
 
         sending_flag = pending_dir / ".sending"
 
@@ -231,7 +274,7 @@ def main():
             except Exception as e:
                 logger.warning(f"Failed to check/clean stale flag: {e}")
 
-        if pending_count == 1:
+        if valid_count == 1:
             # Only this request, send email directly
             logger.info("Single request, sending email directly")
             _send_single_email(request, config, tmux_session, screen_content, tool, args, state_manager)

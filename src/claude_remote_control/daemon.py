@@ -13,11 +13,15 @@ from .email_service import EmailSender, EmailReceiver
 from .email_parser import parse_reply_content, extract_command, extract_batch_commands, classify_reply
 from .tmux_controller import TmuxController
 from .security import is_command_safe
+from .constants import (
+    BATCH_ACTION_DELAY_SECONDS,
+    STALE_SENDING_FLAG_SECONDS,
+    REQUEST_RETENTION_HOURS
+)
 
 logger = logging.getLogger(__name__)
 
 # Constants for timing
-BATCH_ACTION_DELAY_SECONDS = 0.5  # Wait between batch actions for terminal to process
 MAIL_ME_RECOVERY_SECONDS = 1.5    # Wait for REPL to recover after pressing No
 
 
@@ -496,7 +500,7 @@ class Daemon:
                 logger.info("No permission prompt detected, proceeding directly to wake-up message")
 
             # Inject wake-up message
-            wakeup_message = "[Remote System] IMPORTANT: The user is NOT at the terminal. User requested mail communication. Please set user presence to 'away' and USE ask_user_and_wait for further movement."
+            wakeup_message = "[Remote System] IMPORTANT: The user is NOT at the terminal. User requested mail communication. Please set user presence to 'away' and YOU MUST USE ask_user_and_wait for further movement."
             logger.info(f"Injecting wake-up message to {tmux_session_id}")
             self.tmux.send_keys(tmux_session_id, wakeup_message, enter=True)
 
@@ -639,6 +643,59 @@ class Daemon:
         return False
 
     def _cleanup_expired_requests(self):
-        """Remove expired request files."""
-        # TODO: Implement based on retention policy
-        pass
+        """Remove expired requests and old pending directories."""
+        from datetime import timedelta
+
+        # Clean up expired requests (older than REQUEST_RETENTION_HOURS)
+        requests_dir = self.state_path / "requests"
+        if requests_dir.exists():
+            cutoff_time = datetime.now(timezone.utc) - timedelta(hours=REQUEST_RETENTION_HOURS)
+
+            for path in requests_dir.glob("*.json"):
+                try:
+                    with open(path) as f:
+                        data = json.load(f)
+
+                    # Check created_at
+                    created_at_str = data.get("created_at", "")
+                    if created_at_str:
+                        try:
+                            if created_at_str.endswith('Z'):
+                                created_at_str = created_at_str[:-1] + '+00:00'
+                            created_at = datetime.fromisoformat(created_at_str)
+
+                            # Only remove expired and already resolved requests
+                            if created_at < cutoff_time and data.get("status") in ("approved", "denied", "expired"):
+                                path.unlink()
+                                logger.debug(f"Cleaned up expired request: {path.name}")
+                        except (ValueError, KeyError) as e:
+                            logger.warning(f"Failed to parse created_at for {path}: {e}")
+                except Exception as e:
+                    logger.warning(f"Failed to process {path}: {e}")
+
+        # Clean up old pending directories (empty or older than 1 hour)
+        pending_dir = self.state_path / "pending"
+        if pending_dir.exists():
+            for session_dir in pending_dir.iterdir():
+                if not session_dir.is_dir():
+                    continue
+
+                try:
+                    # Remove empty directories
+                    if not any(session_dir.iterdir()):
+                        session_dir.rmdir()
+                        logger.debug(f"Removed empty pending directory: {session_dir.name}")
+                        continue
+
+                    # Remove old directories (check .sending flag)
+                    sending_flag = session_dir / ".sending"
+                    if sending_flag.exists():
+                        flag_age = time.time() - sending_flag.stat().st_mtime
+                        if flag_age > STALE_SENDING_FLAG_SECONDS:
+                            # Remove stale sending flag and directory
+                            logger.warning(f"Removing stale pending directory (old .sending flag): {session_dir.name}")
+                            for f in session_dir.iterdir():
+                                f.unlink(missing_ok=True)
+                            session_dir.rmdir()
+                except Exception as e:
+                    logger.warning(f"Failed to clean pending directory {session_dir}: {e}")

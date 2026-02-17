@@ -21,6 +21,7 @@ from claude_remote_control.config import load_config, get_config_path
 from claude_remote_control.state import PermissionRequest, StateManager
 from claude_remote_control.email_service import EmailSender
 from claude_remote_control.tmux_controller import TmuxController
+from claude_remote_control.constants import BATCH_TIME_WINDOW_SECONDS, BATCH_SENDER_WAIT_SECONDS
 
 # 设置日志
 log_file = Path.home() / ".claude-remote-control" / "batch_sender.log"
@@ -33,9 +34,6 @@ logging.basicConfig(
     ]
 )
 logger = logging.getLogger(__name__)
-
-# Only include requests created within this time window (seconds)
-BATCH_TIME_WINDOW_SECONDS = 2.0
 
 
 def get_pending_requests(pending_dir: Path, session_id: str) -> list[dict]:
@@ -102,6 +100,69 @@ def build_request_details(req: dict) -> str:
         return ""
 
 
+def send_single_email(
+    request: dict,
+    config,
+    tmux_session: str,
+    screen_content: str
+) -> tuple[str, str]:
+    """Send a single permission request email."""
+    sender = EmailSender(config.email)
+
+    request_data = request.get("request", {})
+    tool = request_data.get("tool", "Unknown")
+    command = request_data.get("command", "")
+    description = request_data.get("description", "")
+    request_id = request.get("id", "unknown")
+
+    # Build tool-specific details
+    tool_details = ""
+    if tool == "Bash":
+        if command:
+            tool_details += f"命令: {command}\n"
+        if description:
+            tool_details += f"说明: {description}"
+    elif tool in ("Write", "Edit"):
+        file_path = request_data.get("file_path", "")
+        if file_path:
+            tool_details = f"文件: {file_path}"
+    elif tool == "Read":
+        file_path = request_data.get("file_path", "")
+        if file_path:
+            tool_details = f"文件: {file_path}"
+
+    tool_details = tool_details.strip() if tool_details else ""
+
+    body = f"""[CRC] 权限请求 #{request_id}
+
+时间: {request.get("created_at", "")}
+工具: {tool}{chr(10) + tool_details if tool_details else ''}
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+当前终端内容（最后 100 行）
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+{screen_content}
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+回复 yes 批准
+回复 no 拒绝
+回复 always 总是批准（添加到白名单）
+回复 mail me 拒绝并通过邮件与 Claude 沟通
+"""
+
+    machine_name = config.machine_name or "unknown"
+    subject = f"🔒 [CRC] [{machine_name}] [tmux: {tmux_session}]权限请求#{request_id}"
+
+    logger.info(f"Sending single email with subject: {subject}")
+    msg_id = sender.send_email(
+        to=config.receiver_email,
+        subject=subject,
+        body=body
+    )
+
+    return msg_id, ""  # No batch_id for single request
+
+
 def send_batch_email(
     requests: list[dict],
     config,
@@ -127,7 +188,7 @@ def send_batch_email(
     request_list = "\n\n".join(request_lines)
     count = len(requests)
     request_ids = [r.get("id", "") for r in requests]
-    batch_id = f"batch_{datetime.now(timezone.utc).strftime('%Y%m%d%H%M%S')}"
+    batch_id = f"batch_perm_{datetime.now(timezone.utc).strftime('%Y%m%d%H%M%S')}"
 
     body = f"""[CRC] 批量权限请求 ({count} 项)
 
@@ -228,8 +289,8 @@ def main():
 
     try:
         # Wait for all requests to be written
-        logger.info("Waiting 0.5 seconds for all requests to be written...")
-        time.sleep(0.5)
+        logger.info(f"Waiting {BATCH_SENDER_WAIT_SECONDS} seconds for all requests to be written...")
+        time.sleep(BATCH_SENDER_WAIT_SECONDS)
 
         # Collect pending requests
         requests = get_pending_requests(pending_dir, session_id)
@@ -263,14 +324,21 @@ def main():
                 logger.error(f"Failed to capture screen: {e}")
                 screen_content = "(无法捕获屏幕内容)"
 
-        # Send batch email
+        # Send email - use single format for 1 request, batch for multiple
         try:
-            msg_id, batch_id = send_batch_email(requests, config, tmux_session, screen_content)
+            if len(requests) == 1:
+                # Single request - use single email format
+                msg_id, batch_id = send_single_email(requests[0], config, tmux_session, screen_content)
+                logger.info(f"Single email sent! Message ID: {msg_id}")
+            else:
+                # Multiple requests - use batch email format
+                msg_id, batch_id = send_batch_email(requests, config, tmux_session, screen_content)
+                logger.info(f"Batch email sent! Message ID: {msg_id}, Batch ID: {batch_id}")
+
             if not msg_id:
                 raise RuntimeError("Email send returned no message ID")
-            logger.info(f"Batch email sent! Message ID: {msg_id}, Batch ID: {batch_id}")
         except Exception as e:
-            logger.error(f"Failed to send batch email: {e}")
+            logger.error(f"Failed to send email: {e}")
             # Clean up .sending flag but leave pending requests for retry
             sending_flag = pending_dir / session_id / ".sending"
             if sending_flag.exists():

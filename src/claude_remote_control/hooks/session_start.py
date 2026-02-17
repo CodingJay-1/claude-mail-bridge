@@ -60,6 +60,35 @@ def main():
     except:
         branch = 'unknown'
 
+    # Ignore Cursor IDE new chat events - skip email notification
+    # Cursor IDE sets `cursor_version` field in input_data
+    if input_data.get('cursor_version'):
+        print("Cursor IDE detected, skipping session notification", file=sys.stderr)
+        # Still print behavior guidelines for Cursor
+        guidelines = """# Claude Remote Control 行为准则
+
+## 如何判断用户状态
+读取状态文件: ~/.claude-remote-control/presence.json
+- mode = "online" → 用户在终端前
+- mode = "away"   → 用户不在
+
+## 在线模式 (online)
+- 可以直接在终端对话
+- 用户能实时看到你的输出
+
+## 离线模式 (away)
+- 使用 MCP 工具 ask_user_and_wait 发邮件与用户沟通
+- 遇到歧义、需要用户决策时，发邮件询问
+- 完成关键节点时，发邮件汇报进度
+- 短暂等待（命令执行等）没问题，但不要无限等待用户输入
+
+## 通用准则
+- 禁止在未收到权限或用户回复前猜测输入
+- 禁止绕过安全机制
+"""
+        print(guidelines)
+        sys.exit(0)
+
     # Check if daemon is configured
     config_path = get_config_path()
     if not config_path.exists():
