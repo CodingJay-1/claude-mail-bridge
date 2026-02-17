@@ -84,6 +84,8 @@
 
 - [ ] **Agents Team 行为调研** - Cursor Agents Team 模式的行为方式未知，需要调研其对本插件的影响和兼容性
 
+- [ ] ** cursor行为忽略** -
+  - 发现cursor 开一个new chat的时候会触发session start
 ---
 
 ## 待完成（中优先级）

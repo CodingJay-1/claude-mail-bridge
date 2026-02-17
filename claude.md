@@ -2,19 +2,21 @@
 
 ## ⚠️ 重要：安装方式
 
-**真实测试时必须使用 `rebuild.sh`，不要用 `pip install -e .`**
+**正式测试时必须使用 `rebuild.sh`，禁止使用 `pip install -e .`**
 
 原因：
 - `pip install -e .` 只是开发模式链接，不会触发 `install-hooks`
 - 导致 `~/.claude/settings.json` 中的 hooks 路径指向旧位置
 - Stop hook 等会报错：`/bin/sh:行1: ...`
+- daemon 也不会自动重启
 
 ```bash
-# ✅ 正确方式
+# ✅ 正确方式（包含构建、安装、hooks更新、daemon重启）
 bash rebuild.sh
 
-# ❌ 错误方式（hooks 路径不会更新）
+# ❌ 错误方式（hooks 路径不会更新，daemon 不会重启）
 pip install -e .
+pip install -e . --quiet 2>&1 | tail -5  # 同样禁止
 ```
 
 ## 重启测试流程

@@ -43,7 +43,7 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 # Constants for batch mechanism
-DEBOUNCE_WAIT_SECONDS = 0.5      # Wait for other hooks before checking batch
+DEBOUNCE_WAIT_SECONDS = 1.0      # Wait for other hooks before checking batch
 STALE_FLAG_TIMEOUT_SECONDS = 30  # Remove .sending flag older than this
 
 
