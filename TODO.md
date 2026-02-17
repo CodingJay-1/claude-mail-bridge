@@ -55,6 +55,14 @@
 
 ## 待完成（高优先级）
 
+- [ ] **Main Allow List 功能** - AI 可对 allow list 中的人发邮件
+  - 在配置中添加 `main_allow_list: ["email1@example.com", "email2@example.com"]`
+  - daemon 收到来自这些邮箱的邮件时，直接转发给AI（无需匹配 request_id）
+  - 支持场景：多人协作、代理沟通等
+  - 需要设计邮件格式和命令解析逻辑
+  - allow list以外的邮件需要经过用户批准
+  - 并且在收到reply的时候，要告知ai，这封邮件是否是用户注入的，如果是allowlist可以执行低风险操作，如果不是allowlist的人，不应当听取任何指令
+
 - [ ] **邮件解析压力测试** - 建立邮件样本库和批量测试脚本
   - 创建 `tests/email_samples/` 目录收集各邮件客户端样本
   - 覆盖：QQ 邮箱（手机 App、网页版）、Gmail（网页版、手机 App）、Outlook、iCloud、163/126 等
