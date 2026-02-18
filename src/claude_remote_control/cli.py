@@ -209,7 +209,7 @@ def _install_mcps():
         config_path = dst_dir / "mcp.config.json"
         mcp_config = {
             "command": f"npx -y {mcp_dir.name}",
-            "args": []
+            "env": {}
         }
 
         try:
@@ -219,7 +219,7 @@ def _install_mcps():
 
             # Register with Claude Code
             result = subprocess.run(
-                ["claude", "mcp", "add", str(dst_dir)],
+                ["claude", "mcp", "add", str(dst_dir), "-e", "npx", "-y", mcp_dir.name],
                 capture_output=True,
                 text=True,
                 timeout=30
