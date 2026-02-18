@@ -6,10 +6,10 @@ import time
 from dataclasses import dataclass
 from typing import Optional
 from fastmcp import FastMCP
-from claude_remote_control.config import load_config, get_config_path
-from claude_remote_control.email_service import EmailSender, EmailReceiver
-from claude_remote_control.email_parser import parse_reply_content
-from claude_remote_control.tmux_controller import TmuxController
+from ....config import load_config, get_config_path
+from ....email_service import EmailSender, EmailReceiver
+from ....email_parser import parse_reply_content
+from ....tmux_controller import TmuxController
 
 mcp = FastMCP("Email System")
 
