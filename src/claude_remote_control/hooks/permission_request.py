@@ -362,6 +362,7 @@ def _send_single_email(request, config, tmux_session, screen_content, tool, args
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 回复 yes 批准
+回复 always 批准并记住选择
 回复 no 拒绝
 回复 mail me 拒绝并通过邮件与 Claude 沟通
 """

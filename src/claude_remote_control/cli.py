@@ -182,7 +182,6 @@ def _install_mcps():
     import shutil
     import subprocess
     import json
-    import tempfile
     from pathlib import Path
 
     mcps_dir = Path.home() / ".claude" / "mcps"
@@ -204,27 +203,20 @@ def _install_mcps():
         shutil.copytree(mcp_dir, dst_dir, ignore=shutil.ignore_patterns('__pycache__'))
         click.echo(f"  ✓ {mcp_dir.name} (copied)")
 
-        # Register MCP server with Claude Code using npx
-        # Create JSON config for stdio MCP
-        config_path = dst_dir / "mcp.config.json"
-        mcp_config = {
-            "command": "npx",
-            "env": {
-                "npx": "-y",
-                f"npx_{mcp_dir.name}": "-y {mcp_dir.name}"
-            }
-        }
+        # Find the mcp.py file
+        mcp_file = dst_dir / "mcp.py"
+        if not mcp_file.exists():
+            click.echo(f"  ⚠ {mcp_dir.name} (no mcp.py found, skipping registration)")
+            continue
 
         try:
-            # Save MCP config
-            with open(config_path, 'w') as f:
-                json.dump(mcp_config, f, indent=2)
-
             click.echo(f"  → Registering {mcp_dir.name}...")
 
-            # Register with Claude Code
+            # Register with Claude Code using module syntax to handle relative imports:
+            # claude mcp add <name> -- python -m claude_remote_control.assets.mcps.<name>.mcp
+            module_name = f"claude_remote_control.assets.mcps.{mcp_dir.name}.mcp"
             result = subprocess.run(
-                ["claude", "mcp", "add", str(dst_dir), "-e", "npx", "-y", mcp_dir.name],
+                ["claude", "mcp", "add", mcp_dir.name, "--", "python", "-m", module_name],
                 capture_output=True,
                 text=True,
                 timeout=60
@@ -232,19 +224,6 @@ def _install_mcps():
 
             if result.returncode == 0:
                 click.echo(f"  ✓ {mcp_dir.name} (registered)")
-                # Verify registration
-                check_result = subprocess.run(
-                    ["claude", "mcp", "list"],
-                    capture_output=True,
-                    text=True,
-                    timeout=10
-                )
-                if mcp_dir.name in check_result.stdout:
-                    click.echo(f"    Verified: {mcp_dir.name} appears in Claude Code")
-                else:
-                    click.echo(f"    ⚠ {mcp_dir.name} not found in list (may need manual check)")
-                    if check_result.stderr:
-                        click.echo(f"    Warning: {check_result.stderr.strip()}")
             else:
                 click.echo(f"  ⚠ {mcp_dir.name} (registration failed)")
                 if result.stdout:
@@ -254,9 +233,9 @@ def _install_mcps():
         except subprocess.TimeoutExpired:
             click.echo(f"  ⚠ {mcp_dir.name} (registration timeout)")
         except Exception as e:
-            click.echo(f"  ⚠ {mcp_dir.name} (registration error: {e}")
+            click.echo(f"  ⚠ {mcp_dir.name} (registration error: {e})")
 
-    click.echo("✓ MCP servers installed and registered to ~/.claude/mcps/")
+    click.echo("✓ MCP servers installed to ~/.claude/mcps/")
 
 
 def _uninstall_skills():

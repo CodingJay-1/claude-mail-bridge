@@ -64,15 +64,21 @@ and YOU MUST USE ask_user_and_wait for further movement.
 ```bash
 mcp__email-system__ask_user_and_wait(
   question="问题内容",
-  context="背景信息（可选）",
-  timeout_minutes=60
+  context="背景信息（必填）",
+  timeout_minutes=120
 )
 ```
 
 **参数说明：**
 - `question`：要问用户的问题
-- `context`：背景信息，解释为什么问这个问题
-- `timeout_minutes`：最长等待时间（默认 60 分钟）
+- `context`：**必填**。背景信息，解释为什么问这个问题、当前任务状态、已做了什么。没有背景的邮件会让用户困惑。
+- `timeout_minutes`：最长等待时间（默认 120 分钟）
+
+**⚠️ 邮件沟通最佳实践：**
+- **背景是必须的**：每次邮件都必须包含足够的背景信息，让用户无需回忆上下文
+- 背景应包括：当前任务、已完成的步骤、遇到的问题、为什么需要用户决策
+- 示例错误：只问"选择哪个方案？"，不说明有什么方案、各自优缺点
+- 示例正确："我正在实现 XXX 功能，已完成了 A 和 B。现在需要在方案1（优点...）和方案2（优点...）之间选择。你倾向于哪个？"
 
 ### 处理用户回复
 

@@ -50,7 +50,7 @@ class _EmailFormatter:
 async def _send_email_and_wait(
     question: str,
     context: Optional[str] = None,
-    timeout_minutes: int = 60
+    timeout_minutes: int = 120
 ) -> str:
     """Send email and wait for reply.
 
@@ -143,7 +143,7 @@ async def _send_email_and_wait(
 async def ask_user_and_wait(
     question: str,
     context: Optional[str] = None,
-    timeout_minutes: int = 60
+    timeout_minutes: int = 120
 ) -> str:
     """发送邮件询问用户并等待回复。
 

@@ -52,6 +52,32 @@ mcp__presence-system__set_presence(mode="online")  # 设置为在线
 
 ## MCP 工具使用时机
 
+### 邮件沟通规范
+
+**⚠️ 重要：邮件必须包含背景信息（context）**
+
+使用 `mcp__email-system__ask_user_and_wait` 时，`context` 参数是**必填的**，不是可选的。
+
+```bash
+# ❌ 错误：只有问题，没有背景
+mcp__email-system__ask_user_and_wait(
+  question="选择哪个方案？"
+)
+
+# ✅ 正确：包含完整背景
+mcp__email-system__ask_user_and_wait(
+  question="你倾向于哪个方案？",
+  context="我正在实现 XXX 功能，已完成了 A 和 B 步骤。现在有两个方案：方案1（优点...缺点...），方案2（优点...缺点...）。需要你决策。"
+)
+```
+
+**背景信息应包含：**
+1. 当前正在做什么任务
+2. 已完成了哪些步骤
+3. 遇到了什么问题或选择点
+4. 各选项的优缺点（如适用）
+5. 为什么需要用户决策
+
 ### 使用 mcp__email-system__ask_user_and_wait 的场景
 
 **需要发邮件询问的情况：**

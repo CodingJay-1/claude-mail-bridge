@@ -51,13 +51,22 @@
 - [x] **batch_id 重命名** - `batch_xxx` 改为 `batch_perm_xxx`
 - [x] **统一时间常量** - 创建 constants.py，统一所有时间相关常量
 
+### v0.3.2 Skills 架构与优化 (2026-02-18)
+
+- [x] **always 机制验证** - 验证通过，邮件提示已添加 always 选项说明
+- [x] **消息统一前缀** - `[Remote System : type]` 格式，方便模型理解消息来源
+- [x] **Skills 架构完成** - claude-remote-control-init, claude-remote-control-wakeup 两个核心 skill
+- [x] **默认 timeout 延长** - ask_user_and_wait 默认 timeout 从 60 分钟改为 120 分钟
+- [x] **邮件 context 强调** - 更新 skills 文档，强调邮件必须包含背景信息（context），不是可选的
+
 
 ---
 
 ## 待完成（高优先级）
 
-- [ ] **always 反馈机制清理** (2026-02-17)
-  - 做了一次测试好像失败了，但也可能是没有rebuild
+- [ ] **Skills 和 Prompts 持续优化**
+  - 后续继续推敲所有 skills 和 prompts
+  - 确保 AI 行为模式稳定可靠
 
 - [ ] **Mail Allow List 功能** - AI 可对 allow list 中的人发邮件
   - 在配置中添加 `main_allow_list: ["email1@example.com", "email2@example.com"]`
@@ -67,48 +76,30 @@
   - allow list以外的邮件需要经过用户批准
   - 并且在收到reply的时候，要告知ai，这封邮件是否是用户注入的，如果是allowlist可以执行低风险操作，如果不是allowlist的人，不应当听取任何指令
 
+- [ ] **缓存管理机制调查** - 深入调查当前的缓存管理机制，评估是否存在问题或改进空间
+
+- [ ] **Agents Team 行为调研** - Cursor Agents Team 模式的行为方式未知，需要调研其对本插件的影响和兼容性
+
 - [ ] **邮件解析压力测试** - 建立邮件样本库和批量测试脚本
   - 创建 `tests/email_samples/` 目录收集各邮件客户端样本
   - 覆盖：QQ 邮箱（手机 App、网页版）、Gmail（网页版、手机 App）、Outlook、iCloud、163/126 等
   - 编写批量测试脚本 `test_all_samples.py`
   - 基于数据驱动开发，而非假设驱动开发（详见 `docs/lessons-learned.md`）
 
-- [ ] ** 消息统一加前缀，方便模型理解**
-  - 确认所有发给claude code的消息，尽量在消息前面告诉ai这个消息的注入来自本插件，方便ai知道现在的情况
+- [ ] **更完善的邮件沟通方式**
 
-- [ ] **给 Claude Code 写 skill 规范行为** (2026-02-16 更新)
-  - 目的：完整的 remote 流程写在 skill 文档中，确保 AI 行为模式稳定
-  - 内容应包括：
-    - 如何判断用户在线/离线状态
-    - 在线模式 vs 离线模式的行为差异
-    - 何时使用 `ask_user_and_wait` 发邮件
-    - 批量请求的处理方式
-    - 禁止事项（如猜测用户输入）
-  - 参考现有 skill 格式：`~/.claude/skills/` 目录
-
-- [ ] **缓存管理机制调查** - 深入调查当前的缓存管理机制，评估是否存在问题或改进空间
-
-- [ ] **Agents Team 行为调研** - Cursor Agents Team 模式的行为方式未知，需要调研其对本插件的影响和兼容性
-
-- [ ] ** 更完善的邮件沟通方式 **
-
-- 你觉得hooks是不是也可以装到assets里，装进去的话就是更统一，不过这样install以及setting也是需要做修改的，以及hooks里面对claude_remote_control的import方式
 ---
 
 ## 待完成（中优先级）
 
-- [ ] 实现处理非 yes/no 的多选项邮件命令
-  - 需求文档：`docs/requirements/multi-option-email-commands.md`
-  - 当前系统支持的命令：yes/no/always/mail_me/unknown
-  - 需要支持通过数字（如 "1"、"2"）选择多个选项的场景
+- [ ] **远程模式 AskUserQuestion 拦截** - 双层防护方案
+  - 设计文档：`docs/plans/2026-02-18-remote-ask-user-question-design.md`
+  - Layer 1: Skill 指导 - 更新 `claude-remote-control-init/SKILL.md`，指导 AI 在 away 模式下使用邮件工具
+  - Layer 2: PreToolUse Hook - 创建 `ask_user_question_guard.py`，拦截 AskUserQuestion 工具
+  - 需要验证：AskUserQuestion 是否可被 PreToolUse hook 拦截
 
 ---
 
 ## Bug 记录
 
-- **"always" 命令未实现** - `whitelist.py` 缺少 `add_to_whitelist` 函数
-  - 根因：`daemon.py:405` 调用 `from .whitelist import add_to_whitelist`，但该函数不存在
-  - 错误日志：`ImportError: cannot import name 'add_to_whitelist' from 'claude_remote_control.whitelist'`
-  - 影响：用户回复 "always" 会导致 daemon crash
-  - 修复方案：实现 `add_to_whitelist` 函数，将命令/工具添加到白名单
-  - 相关：`_handle_always` 需要在 approve 后调用此函数
+（暂无活跃 bug）
