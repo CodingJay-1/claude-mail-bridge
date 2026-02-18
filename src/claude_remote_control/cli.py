@@ -128,6 +128,7 @@ def install_claude_plugin():
     click.echo("✓ Hooks installed")
 
     # 安装 MCP servers
+    click.echo("\nInstalling Claude Code MCP servers...")
     _install_mcps()
 
     # 安装 skills
@@ -135,6 +136,12 @@ def install_claude_plugin():
     _install_skills()
 
     click.echo("\n✓ Claude Code plugin installation complete!")
+
+
+@main.command(name='install-claude-plugin')
+def install_claude_plugin_command():
+    """Install Claude Code plugins (hooks, MCPs, skills) - non-interactive."""
+    install_claude_plugin()
 
 
 @main.command()
@@ -152,7 +159,7 @@ def _install_skills():
     skills_dir = Path.home() / ".claude" / "skills"
     skills_dir.mkdir(parents=True, exist_ok=True)
 
-    assets_dir = Path(__file__).parent.parent / "assets" / "skills"
+    assets_dir = Path(__file__).parent / "assets" / "skills"
     if not assets_dir.exists():
         click.echo("  (no skills to install)")
         return
@@ -178,7 +185,7 @@ def _install_mcps():
     mcps_dir = Path.home() / ".claude" / "mcps"
     mcps_dir.mkdir(parents=True, exist_ok=True)
 
-    assets_dir = Path(__file__).parent.parent / "assets" / "mcps"
+    assets_dir = Path(__file__).parent / "assets" / "mcps"
     if not assets_dir.exists():
         click.echo("  (no MCPs to install)")
         return
