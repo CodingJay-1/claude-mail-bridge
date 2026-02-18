@@ -9,7 +9,7 @@ from pathlib import Path
 from datetime import datetime
 
 from .config import Config, EmailConfig, load_config, get_config_path
-from .hooks.install import install_hooks
+from .hooks.install import install_hooks, uninstall_hooks
 from .daemon import Daemon
 from .logging_config import setup_root_logger
 from .email_service import EmailSender, EmailReceiver
@@ -121,48 +121,20 @@ def setup():
     click.echo("\nSetup complete! Run 'claude-remote-control start' to begin.")
 
 
-@main.command(name='install-claude-plugin')
 def install_claude_plugin():
-    """Install Claude Code plugin (hooks + MCP).
+    """Install all Claude Code plugins (hooks, MCPs, skills)."""
+    # 安装 hooks
+    install_hooks()
+    click.echo("✓ Hooks installed")
 
-    Run this after pip install to configure Claude Code integration.
-    """
-    click.echo("Installing Claude Code plugin...")
-    click.echo("")
+    # 安装 MCP servers
+    _install_mcps()
 
-    # Install hooks
-    click.echo("[1/3] Installing hooks...")
-    try:
-        install_hooks()
-        click.echo("      ✓ Hooks installed")
-    except Exception as e:
-        click.echo(f"      ✗ Failed to install hooks: {e}")
+    # 安装 skills
+    click.echo("\nInstalling Claude Code skills...")
+    _install_skills()
 
-    # Install MCP servers
-    click.echo("[2/3] Installing MCP servers...")
-    try:
-        _install_mcp_server()
-        click.echo("      ✓ Remote control MCP installed")
-    except Exception as e:
-        click.echo(f"      ✗ Failed to install MCP: {e}")
-
-    click.echo("")
-    click.echo("Installing Claude Code skills...")
-    try:
-        _install_skills()
-    except Exception as e:
-        click.echo(f"      ✗ Failed to install skills: {e}")
-
-    click.echo("")
-    click.echo("Installing Claude Code MCPs...")
-    try:
-        _install_mcps()
-    except Exception as e:
-        click.echo(f"      ✗ Failed to install MCPs: {e}")
-
-    click.echo("")
-    click.echo("✓ Installation complete!")
-    click.echo("  Note: Restart Claude Code session to apply changes.")
+    click.echo("\n✓ Claude Code plugin installation complete!")
 
 
 @main.command()
@@ -170,34 +142,6 @@ def uninstall():
     """Uninstall Claude Remote Control plugins."""
     if click.confirm("Uninstall all Claude Code plugins?", default=False):
         uninstall_claude_plugin()
-
-
-def _install_mcp_server():
-    """Install MCP server to Claude Code (internal)."""
-    import subprocess
-
-    result = subprocess.run(
-        [
-            "claude",
-            "mcp",
-            "add",
-            "--scope",
-            "user",
-            "claude-remote-control",
-            "--",
-            "python",
-            "-m",
-            "claude_remote_control.mcps.remote_control",
-        ],
-        capture_output=True,
-        text=True,
-    )
-
-    if result.returncode != 0:
-        click.echo(f"Warning: MCP installation failed: {result.stderr}")
-    else:
-        click.echo("MCP server installed (scope: user)")
-        click.echo("  Run 'claude mcp list' to verify")
 
 
 def _install_skills():
@@ -298,8 +242,6 @@ def _uninstall_mcps():
 
 def uninstall_claude_plugin():
     """Uninstall all Claude Code plugins."""
-    from .hooks.install import uninstall_hooks
-
     # Uninstall skills
     skills_removed = _uninstall_skills()
     click.echo(f"✓ {skills_removed} skill(s) uninstalled")
