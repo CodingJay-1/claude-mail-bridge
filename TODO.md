@@ -50,11 +50,14 @@
 - [x] **清理旧pending目录** - daemon.py 实现清理逻辑（过期请求、空目录、stale .sending flag）
 - [x] **batch_id 重命名** - `batch_xxx` 改为 `batch_perm_xxx`
 - [x] **统一时间常量** - 创建 constants.py，统一所有时间相关常量
-- [x] **always 反馈机制清理** (2026-02-17)
+
 
 ---
 
 ## 待完成（高优先级）
+
+- [ ] **always 反馈机制清理** (2026-02-17)
+  - 做了一次测试好像失败了，但也可能是没有rebuild
 
 - [ ] **Mail Allow List 功能** - AI 可对 allow list 中的人发邮件
   - 在配置中添加 `main_allow_list: ["email1@example.com", "email2@example.com"]`
@@ -72,8 +75,6 @@
 
 - [ ] ** 消息统一加前缀，方便模型理解**
   - 确认所有发给claude code的消息，尽量在消息前面告诉ai这个消息的注入来自本插件，方便ai知道现在的情况
-
-
 
 - [ ] **给 Claude Code 写 skill 规范行为** (2026-02-16 更新)
   - 目的：完整的 remote 流程写在 skill 文档中，确保 AI 行为模式稳定

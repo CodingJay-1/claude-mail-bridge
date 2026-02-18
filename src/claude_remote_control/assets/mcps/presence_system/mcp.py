@@ -1,7 +1,7 @@
 # src/claude_remote_control/assets/mcps/presence_system/mcp.py
 """MCP server for presence state management."""
 from fastmcp import FastMCP
-from claude_remote_control.presence import PresenceManager
+from ....presence import PresenceManager
 
 mcp = FastMCP("Presence System")
 
