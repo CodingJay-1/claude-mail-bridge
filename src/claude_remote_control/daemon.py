@@ -295,10 +295,11 @@ class Daemon:
             return False
 
         # Determine keyword to search
+        # Note: 'always' should match "Yes, and don't ask again" option
         keyword_map = {
             'yes': 'Yes',
             'no': 'No',
-            'always': 'Always'
+            'always': 'Yes, and don\'t ask again'
         }
         keyword = keyword_map.get(action, 'Yes')
 
@@ -580,7 +581,7 @@ class Daemon:
 
         Args:
             screen_content: The captured screen content
-            keyword: The keyword to search for (e.g., "Yes", "No", "Always")
+            keyword: The keyword to search for (e.g., "Yes", "No", "Yes, and don't ask again")
 
         Returns:
             The option number as a string (e.g., '1', '2'), or None if not found
