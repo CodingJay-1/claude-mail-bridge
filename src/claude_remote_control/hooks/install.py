@@ -66,5 +66,60 @@ def install_hooks():
     return settings_path
 
 
+def uninstall_hooks():
+    """Uninstall Claude Code hooks from settings."""
+    settings_path = Path.home() / ".claude" / "settings.json"
+    hooks_dir = Path(__file__).parent.resolve()
+
+    if not settings_path.exists():
+        return 0
+
+    # Load settings
+    with open(settings_path) as f:
+        settings = json.load(f)
+
+    # Remove our hooks
+    removed = 0
+    hook_names = ["SessionStart", "PermissionRequest", "Stop"]
+    for hook_name in hook_names:
+        if hook_name in settings.get("hooks", {}):
+            # Filter out our hooks
+            our_hooks = []
+            new_hooks = []
+            for hook_config in settings["hooks"][hook_name]:
+                command = hook_config.get("hooks", [{}])[0].get("command", "")
+                if str(hooks_dir) in command:
+                    our_hooks.append(command)
+                    removed += 1
+                else:
+                    new_hooks.append(hook_config)
+
+            if new_hooks:
+                settings["hooks"][hook_name] = new_hooks
+            else:
+                del settings["hooks"][hook_name]
+
+            for hook in our_hooks:
+                print(f"  - {hook_name}: {hook}")
+
+    # Save settings
+    if "hooks" in settings and not settings["hooks"]:
+        del settings["hooks"]
+
+    if settings:
+        with open(settings_path, 'w') as f:
+            json.dump(settings, f, indent=2)
+    else:
+        settings_path.unlink()
+
+    if removed > 0:
+        print(f"Hooks uninstalled from {settings_path}")
+    return removed
+
+
 if __name__ == "__main__":
-    install_hooks()
+    import sys
+    if len(sys.argv) > 1 and sys.argv[1] == "uninstall":
+        uninstall_hooks()
+    else:
+        install_hooks()

@@ -114,14 +114,9 @@ def setup():
     os.chmod(config_path, 0o600)
     click.echo(f"\nConfig saved to {config_path} (permissions: 600)")
 
-    # Install hooks
-    if click.confirm("\nInstall Claude Code hooks?", default=True):
-        install_hooks()
-        click.echo("Hooks installed")
-
-    # Install MCP server
-    if click.confirm("\nInstall MCP server for Claude Code?", default=True):
-        _install_mcp_server()
+    # Install Claude Code plugin
+    if click.confirm("\nInstall Claude Code plugin?", default=True):
+        install_claude_plugin()
 
     click.echo("\nSetup complete! Run 'claude-remote-control start' to begin.")
 
@@ -136,23 +131,45 @@ def install_claude_plugin():
     click.echo("")
 
     # Install hooks
-    click.echo("[1/2] Installing hooks...")
+    click.echo("[1/3] Installing hooks...")
     try:
         install_hooks()
         click.echo("      ✓ Hooks installed")
     except Exception as e:
         click.echo(f"      ✗ Failed to install hooks: {e}")
 
-    # Install MCP server
-    click.echo("[2/2] Installing MCP server...")
+    # Install MCP servers
+    click.echo("[2/3] Installing MCP servers...")
     try:
         _install_mcp_server()
+        click.echo("      ✓ Remote control MCP installed")
     except Exception as e:
         click.echo(f"      ✗ Failed to install MCP: {e}")
 
     click.echo("")
+    click.echo("Installing Claude Code skills...")
+    try:
+        _install_skills()
+    except Exception as e:
+        click.echo(f"      ✗ Failed to install skills: {e}")
+
+    click.echo("")
+    click.echo("Installing Claude Code MCPs...")
+    try:
+        _install_mcps()
+    except Exception as e:
+        click.echo(f"      ✗ Failed to install MCPs: {e}")
+
+    click.echo("")
     click.echo("✓ Installation complete!")
     click.echo("  Note: Restart Claude Code session to apply changes.")
+
+
+@main.command()
+def uninstall():
+    """Uninstall Claude Remote Control plugins."""
+    if click.confirm("Uninstall all Claude Code plugins?", default=False):
+        uninstall_claude_plugin()
 
 
 def _install_mcp_server():
@@ -181,6 +198,120 @@ def _install_mcp_server():
     else:
         click.echo("MCP server installed (scope: user)")
         click.echo("  Run 'claude mcp list' to verify")
+
+
+def _install_skills():
+    """Install skills to Claude Code (internal)."""
+    import shutil
+    from pathlib import Path
+
+    skills_dir = Path.home() / ".claude" / "skills"
+    skills_dir.mkdir(parents=True, exist_ok=True)
+
+    assets_dir = Path(__file__).parent.parent / "assets" / "skills"
+    if not assets_dir.exists():
+        click.echo("  (no skills to install)")
+        return
+
+    for skill_dir in assets_dir.iterdir():
+        if not skill_dir.is_dir():
+            continue
+
+        dst_dir = skills_dir / skill_dir.name
+        if dst_dir.exists():
+            shutil.rmtree(dst_dir)
+        shutil.copytree(skill_dir, dst_dir)
+        click.echo(f"  ✓ {skill_dir.name}")
+
+    click.echo("✓ Skills installed to ~/.claude/skills/")
+
+
+def _install_mcps():
+    """Install MCP servers to Claude Code (internal)."""
+    import shutil
+    from pathlib import Path
+
+    mcps_dir = Path.home() / ".claude" / "mcps"
+    mcps_dir.mkdir(parents=True, exist_ok=True)
+
+    assets_dir = Path(__file__).parent.parent / "assets" / "mcps"
+    if not assets_dir.exists():
+        click.echo("  (no MCPs to install)")
+        return
+
+    for mcp_dir in assets_dir.iterdir():
+        if not mcp_dir.is_dir():
+            continue
+
+        dst_dir = mcps_dir / mcp_dir.name
+        if dst_dir.exists():
+            shutil.rmtree(dst_dir)
+        shutil.copytree(mcp_dir, dst_dir)
+        click.echo(f"  ✓ {mcp_dir.name}")
+
+    click.echo("✓ MCP servers installed to ~/.claude/mcps/")
+
+
+def _uninstall_skills():
+    """Uninstall Claude Code skills (internal)."""
+    import shutil
+    from pathlib import Path
+
+    skills_dir = Path.home() / ".claude" / "skills"
+    if not skills_dir.exists():
+        return 0
+
+    removed = 0
+    for skill_dir in skills_dir.glob("claude-remote-control-*"):
+        if skill_dir.is_dir():
+            shutil.rmtree(skill_dir)
+            click.echo(f"  - {skill_dir.name}")
+            removed += 1
+
+    return removed
+
+
+def _uninstall_mcps():
+    """Uninstall MCP servers (internal)."""
+    import shutil
+    from pathlib import Path
+
+    mcps_dir = Path.home() / ".claude" / "mcps"
+    if not mcps_dir.exists():
+        return 0
+
+    removed = 0
+    for mcp_dir in mcps_dir.glob("presence_system"):
+        if mcp_dir.is_dir():
+            shutil.rmtree(mcp_dir)
+            click.echo(f"  - {mcp_dir.name}")
+            removed += 1
+
+    for mcp_dir in mcps_dir.glob("email_system"):
+        if mcp_dir.is_dir():
+            shutil.rmtree(mcp_dir)
+            click.echo(f"  - {mcp_dir.name}")
+            removed += 1
+
+    return removed
+
+
+def uninstall_claude_plugin():
+    """Uninstall all Claude Code plugins."""
+    from .hooks.install import uninstall_hooks
+
+    # Uninstall skills
+    skills_removed = _uninstall_skills()
+    click.echo(f"✓ {skills_removed} skill(s) uninstalled")
+
+    # Uninstall MCP servers
+    mcps_removed = _uninstall_mcps()
+    click.echo(f"✓ {mcps_removed} MCP(s) uninstalled")
+
+    # Uninstall hooks
+    uninstall_hooks()
+
+    click.echo("\n✓ Claude Code plugin uninstallation complete!")
 
 
 @main.command()
