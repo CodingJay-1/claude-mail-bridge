@@ -208,8 +208,11 @@ def _install_mcps():
         # Create JSON config for stdio MCP
         config_path = dst_dir / "mcp.config.json"
         mcp_config = {
-            "command": f"npx -y {mcp_dir.name}",
-            "env": {}
+            "command": "npx",
+            "env": {
+                "npx": "-y",
+                f"npx_{mcp_dir.name}": "-y {mcp_dir.name}"
+            }
         }
 
         try:
