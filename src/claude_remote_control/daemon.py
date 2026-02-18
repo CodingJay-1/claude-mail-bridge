@@ -323,17 +323,6 @@ class Daemon:
                 request.status = 'denied'
             self.state_manager.save_request(request)
 
-            # Handle whitelist for 'always'
-            if action == 'always':
-                try:
-                    from .whitelist import add_to_whitelist
-                    tool = request.request.get("tool", "")
-                    args = request.request
-                    add_to_whitelist(tool, args)
-                    logger.info(f"Added {tool} to whitelist")
-                except ImportError:
-                    logger.warning("add_to_whitelist not available")
-
             logger.info(f"Executed {action} for request {request.id}")
             return True
 
@@ -541,7 +530,6 @@ class Daemon:
 
 回复 yes - 批准当前请求
 回复 no - 拒绝当前请求
-回复 always - 总是批准（添加到白名单）
 回复 mail me - 拒绝并通过邮件与 Claude 沟通
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

@@ -146,7 +146,6 @@ def send_single_email(
 
 回复 yes 批准
 回复 no 拒绝
-回复 always 总是批准（添加到白名单）
 回复 mail me 拒绝并通过邮件与 Claude 沟通
 """
 
@@ -207,7 +206,6 @@ def send_batch_email(
 
 回复 yes → 批准所有
 回复 no → 拒绝所有
-回复 always → 批准所有并加入白名单
 """
 
     machine_name = config.machine_name or "unknown"
