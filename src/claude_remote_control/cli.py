@@ -555,50 +555,5 @@ def test_email(timeout: int):
     click.echo(f"\n✗ 超时! 在 {timeout} 秒内未收到回复。")
 
 
-@main.command()
-@click.option("--timeout", "-t", default=300, help="Timeout in seconds to wait for reply")
-def test_mcp(timeout: int):
-    """Test MCP ask_user_and_wait tool with real email."""
-    config_path = get_config_path()
-    if not config_path.exists():
-        click.echo("Error: Not configured. Run 'claude-remote-control setup' first.")
-        sys.exit(1)
-
-    from .mcps.remote_control import _send_email_and_wait
-
-    click.echo("Testing MCP ask_user_and_wait tool...")
-    click.echo("=" * 50)
-
-    # Check environment
-    if not os.environ.get("TMUX"):
-        click.echo("Warning: Not running in tmux session.")
-        click.echo("The tool will work but is designed for tmux environments.")
-
-    click.echo(f"\nSending test email with #ticket_xxx ID...")
-    click.echo(f"Timeout: {timeout} seconds")
-    click.echo("")
-
-    try:
-        # Use a short timeout for testing
-        result = _send_email_and_wait(
-            question="这是一封 MCP 测试邮件。请回复任意内容完成测试。",
-            context="测试 ask_user_and_wait 工具的邮件收发功能。",
-            timeout_minutes=max(1, timeout // 60),
-        )
-
-        click.echo("\n✓ 收到回复!")
-        click.echo("=" * 50)
-        click.echo(f"回复内容:\n{result[:500]}")
-        click.echo("=" * 50)
-        click.echo("\n✓ MCP test passed!")
-
-    except TimeoutError:
-        click.echo(f"\n✗ 超时! 在 {timeout} 秒内未收到回复。")
-        sys.exit(1)
-    except RuntimeError as e:
-        click.echo(f"\n✗ 错误: {e}")
-        sys.exit(1)
-
-
 if __name__ == '__main__':
     main()
