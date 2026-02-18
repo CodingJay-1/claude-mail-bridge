@@ -20,3 +20,6 @@ where = ["src"]
 
 [tool.setuptools.dynamic]
 version = {attr = "claude_remote_control.__version__"}
+
+[tool.setuptools.package-data]
+claude_remote_control = ["assets/**/*"]
