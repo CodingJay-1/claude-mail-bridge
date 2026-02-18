@@ -220,13 +220,16 @@ def _install_mcps():
             with open(config_path, 'w') as f:
                 json.dump(mcp_config, f, indent=2)
 
+            click.echo(f"  → Registering {mcp_dir.name}...")
+
             # Register with Claude Code
             result = subprocess.run(
                 ["claude", "mcp", "add", str(dst_dir), "-e", "npx", "-y", mcp_dir.name],
                 capture_output=True,
                 text=True,
-                timeout=30
+                timeout=60
             )
+
             if result.returncode == 0:
                 click.echo(f"  ✓ {mcp_dir.name} (registered)")
                 # Verify registration
@@ -238,14 +241,20 @@ def _install_mcps():
                 )
                 if mcp_dir.name in check_result.stdout:
                     click.echo(f"    Verified: {mcp_dir.name} appears in Claude Code")
+                else:
+                    click.echo(f"    ⚠ {mcp_dir.name} not found in list (may need manual check)")
+                    if check_result.stderr:
+                        click.echo(f"    Warning: {check_result.stderr.strip()}")
             else:
                 click.echo(f"  ⚠ {mcp_dir.name} (registration failed)")
+                if result.stdout:
+                    click.echo(f"    Output: {result.stdout.strip()}")
                 if result.stderr:
                     click.echo(f"    Error: {result.stderr.strip()}")
         except subprocess.TimeoutExpired:
             click.echo(f"  ⚠ {mcp_dir.name} (registration timeout)")
         except Exception as e:
-            click.echo(f"  ⚠ {mcp_dir.name} (registration error: {e})")
+            click.echo(f"  ⚠ {mcp_dir.name} (registration error: {e}")
 
     click.echo("✓ MCP servers installed and registered to ~/.claude/mcps/")
 
