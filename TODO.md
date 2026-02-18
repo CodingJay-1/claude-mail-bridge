@@ -55,7 +55,7 @@
 
 ## 待完成（高优先级）
 
-- [ ] **Main Allow List 功能** - AI 可对 allow list 中的人发邮件
+- [ ] **Mail Allow List 功能** - AI 可对 allow list 中的人发邮件
   - 在配置中添加 `main_allow_list: ["email1@example.com", "email2@example.com"]`
   - daemon 收到来自这些邮箱的邮件时，直接转发给AI（无需匹配 request_id）
   - 支持场景：多人协作、代理沟通等
