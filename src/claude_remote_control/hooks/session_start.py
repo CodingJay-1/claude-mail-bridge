@@ -65,26 +65,17 @@ def main():
     if input_data.get('cursor_version'):
         print("Cursor IDE detected, skipping session notification", file=sys.stderr)
         # Still print behavior guidelines for Cursor
-        guidelines = """# Claude Remote Control 行为准则
+        guidelines = """# Claude Remote Control 已安装
 
-## 如何判断用户状态
-读取状态文件: ~/.claude-remote-control/presence.json
-- mode = "online" → 用户在终端前
-- mode = "away"   → 用户不在
+## 可用的 Skills
+- claude-remote-control-init: 初始行为指导
+- claude-remote-control-wakeup: 唤醒响应处理
 
-## 在线模式 (online)
-- 可以直接在终端对话
-- 用户能实时看到你的输出
+## 快速开始
+1. 读取用户状态: mcp__presence-system__get_presence
+2. 发邮件沟通: mcp__email-system__ask_user_and_wait
 
-## 离线模式 (away)
-- 使用 MCP 工具 ask_user_and_wait 发邮件与用户沟通
-- 遇到歧义、需要用户决策时，发邮件询问
-- 完成关键节点时，发邮件汇报进度
-- 短暂等待（命令执行等）没问题，但不要无限等待用户输入
-
-## 通用准则
-- 禁止在未收到权限或用户回复前猜测输入
-- 禁止绕过安全机制
+更多详情请使用 /claude-remote-control-init 或 /claude-remote-control-wakeup 查看。
 """
         print(guidelines)
         sys.exit(0)
@@ -151,26 +142,17 @@ tmux session: {session.tmux_session}
         print(f"Warning: Failed to send session notification: {e}", file=sys.stderr)
 
     # V2: Output behavior guidelines
-    guidelines = """# Claude Remote Control 行为准则
+    guidelines = """# Claude Remote Control 已安装
 
-## 如何判断用户状态
-读取状态文件: ~/.claude-remote-control/presence.json
-- mode = "online" → 用户在终端前
-- mode = "away"   → 用户不在
+## 可用的 Skills
+- claude-remote-control-init: 初始行为指导
+- claude-remote-control-wakeup: 唤醒响应处理
 
-## 在线模式 (online)
-- 可以直接在终端对话
-- 用户能实时看到你的输出
+## 快速开始
+1. 读取用户状态: mcp__presence-system__get_presence
+2. 发邮件沟通: mcp__email-system__ask_user_and_wait
 
-## 离线模式 (away)
-- 使用 MCP 工具 ask_user_and_wait 发邮件与用户沟通
-- 遇到歧义、需要用户决策时，发邮件询问
-- 完成关键节点时，发邮件汇报进度
-- 短暂等待（命令执行等）没问题，但不要无限等待用户输入
-
-## 通用准则
-- 禁止在未收到权限或用户回复前猜测输入
-- 禁止绕过安全机制
+更多详情请使用 /claude-remote-control-init 或 /claude-remote-control-wakeup 查看。
 """
     print(guidelines)
 
