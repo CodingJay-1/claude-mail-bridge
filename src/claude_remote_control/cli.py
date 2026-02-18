@@ -181,6 +181,8 @@ def _install_mcps():
     """Install MCP servers to Claude Code (internal)."""
     import shutil
     import subprocess
+    import json
+    import tempfile
     from pathlib import Path
 
     mcps_dir = Path.home() / ".claude" / "mcps"
@@ -202,8 +204,20 @@ def _install_mcps():
         shutil.copytree(mcp_dir, dst_dir, ignore=shutil.ignore_patterns('__pycache__'))
         click.echo(f"  ✓ {mcp_dir.name} (copied)")
 
-        # Register MCP server with Claude Code
+        # Register MCP server with Claude Code using npx
+        # Create JSON config for stdio MCP
+        config_path = dst_dir / "mcp.config.json"
+        mcp_config = {
+            "command": f"npx -y {mcp_dir.name}",
+            "args": []
+        }
+
         try:
+            # Save MCP config
+            with open(config_path, 'w') as f:
+                json.dump(mcp_config, f, indent=2)
+
+            # Register with Claude Code
             result = subprocess.run(
                 ["claude", "mcp", "add", str(dst_dir)],
                 capture_output=True,
@@ -212,6 +226,15 @@ def _install_mcps():
             )
             if result.returncode == 0:
                 click.echo(f"  ✓ {mcp_dir.name} (registered)")
+                # Verify registration
+                check_result = subprocess.run(
+                    ["claude", "mcp", "list"],
+                    capture_output=True,
+                    text=True,
+                    timeout=10
+                )
+                if mcp_dir.name in check_result.stdout:
+                    click.echo(f"    Verified: {mcp_dir.name} appears in Claude Code")
             else:
                 click.echo(f"  ⚠ {mcp_dir.name} (registration failed)")
                 if result.stderr:
