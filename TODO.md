@@ -91,6 +91,8 @@
 - [ ] **Agents Team 行为调研** - Cursor Agents Team 模式的行为方式未知，需要调研其对本插件的影响和兼容性
 
 - [ ] ** 更完善的邮件沟通方式 **
+
+- 你觉得hooks是不是也可以装到assets里，装进去的话就是更统一，不过这样install以及setting也是需要做修改的，以及hooks里面对claude_remote_control的import方式
 ---
 
 ## 待完成（中优先级）
