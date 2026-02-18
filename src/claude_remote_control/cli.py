@@ -165,13 +165,13 @@ def _install_skills():
         return
 
     for skill_dir in assets_dir.iterdir():
-        if not skill_dir.is_dir():
+        if not skill_dir.is_dir() or skill_dir.name == "__pycache__":
             continue
 
         dst_dir = skills_dir / skill_dir.name
         if dst_dir.exists():
             shutil.rmtree(dst_dir)
-        shutil.copytree(skill_dir, dst_dir)
+        shutil.copytree(skill_dir, dst_dir, ignore=shutil.ignore_patterns('__pycache__'))
         click.echo(f"  ✓ {skill_dir.name}")
 
     click.echo("✓ Skills installed to ~/.claude/skills/")
@@ -191,13 +191,13 @@ def _install_mcps():
         return
 
     for mcp_dir in assets_dir.iterdir():
-        if not mcp_dir.is_dir():
+        if not mcp_dir.is_dir() or mcp_dir.name == "__pycache__":
             continue
 
         dst_dir = mcps_dir / mcp_dir.name
         if dst_dir.exists():
             shutil.rmtree(dst_dir)
-        shutil.copytree(mcp_dir, dst_dir)
+        shutil.copytree(mcp_dir, dst_dir, ignore=shutil.ignore_patterns('__pycache__'))
         click.echo(f"  ✓ {mcp_dir.name}")
 
     click.echo("✓ MCP servers installed to ~/.claude/mcps/")
