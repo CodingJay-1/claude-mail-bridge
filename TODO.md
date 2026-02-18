@@ -72,11 +72,10 @@
 - [ ] ** 消息统一加前缀，方便模型理解**
   - 确认所有发给claude code的消息，尽量在消息前面告诉ai这个消息的注入来自本插件，方便ai知道现在的情况
 
-- [ ] **always 反馈机制** (2026-02-16 更新)
-  - 当前状态：`whitelist.py` 缺少 `add_to_whitelist` 函数
-  - 错误：`ImportError: cannot import name 'add_to_whitelist'`
-  - 需要：实现 `add_to_whitelist` 函数，将命令/工具添加到白名单
-  - 流程：用户回复 "always" → approve 当前请求 → 添加到白名单 → 后续同类请求自动通过
+- [x] **always 反馈机制清理** (2026-02-17)
+  - 移除了邮件模板中的"always"选项说明
+  - 移除了daemon中对"always"命令的白名单处理逻辑
+  - 用户仍可使用 yes/no 命令来批准/拒绝权限请求
 
 - [ ] **给 Claude Code 写 skill 规范行为** (2026-02-16 更新)
   - 目的：完整的 remote 流程写在 skill 文档中，确保 AI 行为模式稳定
