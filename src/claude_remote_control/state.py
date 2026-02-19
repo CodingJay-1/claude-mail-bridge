@@ -156,3 +156,36 @@ class StateManager:
             if req and req.is_pending():
                 requests.append(req)
         return requests
+
+    def find_active_session_by_tmux(self, tmux_session_id: str) -> Optional[Session]:
+        """Find the most recent active session for a tmux session."""
+        for path in sorted(self.sessions_path.glob("*.json"), reverse=True):
+            try:
+                with open(path) as f:
+                    data = json.load(f)
+                if data.get("tmux_session_id") == tmux_session_id and data.get("status") == "active":
+                    return Session.from_dict(data)
+            except Exception:
+                continue
+        return None
+
+    def expire_sessions_for_tmux(self, tmux_session_id: str, except_session_id: str) -> int:
+        """Mark all active sessions for a tmux as expired except the specified one.
+
+        Returns count of expired sessions.
+        """
+        count = 0
+        for path in self.sessions_path.glob("*.json"):
+            try:
+                with open(path) as f:
+                    data = json.load(f)
+                if (data.get("tmux_session_id") == tmux_session_id and
+                    data.get("status") == "active" and
+                    data.get("id") != except_session_id):
+                    data["status"] = "expired"
+                    with open(path, 'w') as f:
+                        json.dump(data, f, indent=2)
+                    count += 1
+            except Exception:
+                continue
+        return count

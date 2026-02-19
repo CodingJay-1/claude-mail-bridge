@@ -12,9 +12,13 @@ from claude_remote_control.config import load_config, get_config_path
 from claude_remote_control.state import Session, StateManager
 from claude_remote_control.email_service import EmailSender
 from claude_remote_control.tmux_controller import TmuxController
+from claude_remote_control.paths import SESSION_START_LOG, ensure_dirs
 
 
 def main():
+    # Ensure directories exist
+    ensure_dirs()
+
     # Read hook input from stdin
     try:
         input_data = json.load(sys.stdin)
@@ -23,7 +27,7 @@ def main():
         sys.exit(0)
 
     # Debug: 记录收到的输入数据到 stderr 和专门的文件
-    debug_log = Path.home() / ".claude-remote-control" / "session_start_debug.log"
+    debug_log = SESSION_START_LOG
     debug_entry = {
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "input": input_data,
@@ -135,6 +139,14 @@ tmux session: {session.tmux_session}
 
         session.email_thread_id = msg_id
         state_manager.save_session(session)
+
+        # Expire any previous active sessions for this tmux
+        expired_count = state_manager.expire_sessions_for_tmux(
+            session.tmux_session_id,
+            session.id
+        )
+        if expired_count > 0:
+            print(f"Expired {expired_count} previous session(s)", file=sys.stderr)
 
         print(f"Session {session_id} started, notification sent", file=sys.stderr)
 
