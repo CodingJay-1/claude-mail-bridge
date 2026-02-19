@@ -11,7 +11,7 @@ from typing import Optional, Set
 from .config import Config
 from .state import StateManager, Session, PermissionRequest
 from .email_service import EmailSender, EmailReceiver
-from .email_parser import parse_reply_content, extract_command, extract_batch_commands, classify_reply
+from .email_parser import parse_reply_content, extract_command, extract_batch_commands, classify_reply, parse_teammates_subject
 from .tmux_controller import TmuxController
 from .security import is_command_safe
 from .constants import (
@@ -119,8 +119,17 @@ class Daemon:
         logger.debug("Polling for email replies...")
 
         replies = self.email_receiver.fetch_unread_replies()
+
         for reply in replies:
-            self._process_reply(reply)
+            from_addr = reply.get('from', '')
+            subject = reply.get('subject', '')
+
+            # Check if this is a teammates email (by subject format)
+            if "[External CRC]" in subject and "Question#" in subject:
+                self._process_teammates_reply(reply)
+            else:
+                # Process as normal reply
+                self._process_reply(reply)
 
         # Cleanup expired requests (always)
         self._cleanup_expired_requests()
@@ -293,6 +302,79 @@ class Daemon:
                     logger.warning(f"Failed to execute action '{action}' for request {request_ids[0]}: {reason}")
                     # Send notification to user about the failure
                     self._send_expiry_notification(reply, request_ids[0], "操作执行失败", reason)
+
+    def _process_teammates_reply(self, reply: dict):
+        """Process a teammates email reply.
+
+        Args:
+            reply: The email reply dict containing from, subject, body, etc.
+        """
+        message_id = reply.get('message_id', '')
+        message_num = reply.get('message_num')
+        from_addr = reply.get('from', '')
+        subject = reply.get('subject', '')
+
+        logger.info(f"=== PROCESSING TEAMMATES REPLY ===")
+        logger.info(f"  from: {from_addr}")
+        logger.info(f"  subject: {subject}")
+
+        # Parse subject to get ticket_id, machine_id, tmux_session
+        subject_info = parse_teammates_subject(subject)
+
+        if not subject_info:
+            logger.warning(f"  SKIP: Invalid subject format")
+            return
+
+        ticket_id = subject_info['ticket_id']
+        machine_id = subject_info['machine_id']
+        tmux_session = subject_info['tmux_session']
+
+        # Verify sender is in teammates_mail_list
+        if from_addr not in self.config.teammates_mail_list:
+            logger.warning(f"  SKIP: Sender not in teammates_mail_list")
+            return
+
+        # Load conversation
+        conv = self.state_manager.load_teammates_conversation(ticket_id)
+        if not conv:
+            logger.warning(f"  SKIP: Conversation {ticket_id} not found")
+            return
+
+        # Check if already replied (single reply limit)
+        if conv.is_replied():
+            logger.info(f"  SKIP: Already replied, sending notification to sender")
+            # Send notification email
+            body = f"""[CRC] 邮件已回复
+
+此邮件已回复过，如有问题请找 user 本人。
+
+邮件 ID: {ticket_id}
+"""
+            subject_notif = f"⚠️ [CRC] [{self.config.machine_name or 'unknown'}] 邮件已回复 #{ticket_id}"
+            try:
+                self.email_sender.send_email(to=from_addr, subject=subject_notif, body=body)
+            except Exception as e:
+                logger.error(f"Failed to send notification: {e}")
+            # Mark as seen
+            if message_num:
+                self.email_receiver.mark_as_seen(message_num)
+            return
+
+        # Check session match
+        if conv.session_id != tmux_session:
+            logger.warning(f"  SKIP: Session mismatch (expected: {conv.session_id}, got: {tmux_session})")
+            # Mark as seen
+            if message_num:
+                self.email_receiver.mark_as_seen(message_num)
+            return
+
+        # Update conversation with reply
+        from .teammates_conversation import TeammatesConversation
+        conv.replied_at = datetime.now(timezone.utc)
+        conv.status = "replied"
+        self.state_manager.save_teammates_conversation(conv)
+
+        logger.info(f"  ✓ Teammates reply processed, ticket: {ticket_id}")
 
     def _get_batch_requests(self, email_thread_id: str) -> list:
         """Get all requests that share the same email_thread_id (batch).

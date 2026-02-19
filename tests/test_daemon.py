@@ -477,6 +477,64 @@ What would you like to do next?"""
         assert daemon._is_permission_prompt("") is False
 
 
+def test_daemon_handle_teammates_reply():
+    """Test that Daemon processes teammates email replies correctly."""
+    from unittest.mock import Mock, patch, MagicMock
+    from claude_remote_control.daemon import Daemon
+    from claude_remote_control.teammates_conversation import TeammatesConversation
+    from claude_remote_control.config import Config, EmailConfig
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+        tmppath = Path(tmpdir)
+
+        config = Config(
+            email=EmailConfig(
+                smtp_host="smtp.test.com",
+                smtp_port=465,
+                imap_host="imap.test.com",
+                imap_port=993,
+                user="test@test.com",
+                password="test"
+            ),
+            receiver_email="user@example.com",
+            machine_name="test-machine",
+            teammates_mail_list=["test@example.com"]
+        )
+
+        # Mock daemon dependencies
+        with patch('claude_remote_control.daemon.EmailReceiver') as mock_receiver_class:
+            with patch('claude_remote_control.daemon.TmuxController'):
+                daemon = Daemon(config, tmppath)
+
+                # Create a teammates conversation
+                conv = TeammatesConversation(
+                    ticket_id="test_ticket_123",
+                    session_id="session_abc",
+                    email_thread_id="<test@example.com>",
+                    sender="test@example.com",
+                    created_at=datetime.now(timezone.utc)
+                )
+                daemon.state_manager.save_teammates_conversation(conv)
+
+                # Mock a reply email
+                reply = {
+                    'from': 'test@example.com',
+                    'subject': 'Re: 🙏 [External CRC] [test-machine] [tmux: session_abc] Question#test_ticket_123',
+                    'body': 'Test reply',
+                    'in_reply_to': '<test@example.com>',
+                    'message_id': b'123',
+                    'message_num': 1
+                }
+
+                # Process reply
+                daemon._process_teammates_reply(reply)
+
+                # Verify reply was processed
+                loaded_conv = daemon.state_manager.load_teammates_conversation("test_ticket_123")
+                assert loaded_conv is not None
+                assert loaded_conv.replied_at is not None
+
+
 def test_daemon_cleanup_expired_teammates_conversations():
     """Test that Daemon cleans up old teammates conversations."""
     from claude_remote_control.daemon import Daemon
