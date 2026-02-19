@@ -67,6 +67,49 @@ class EmailSender:
 
         return msg_id
 
+    def send_teammates_email(
+        self,
+        to: str,
+        question: str,
+        context: Optional[str] = None,
+        machine_id: str = "",
+        tmux_session: str = "",
+        ticket_id: str = ""
+    ) -> str:
+        """Send email to teammate.
+
+        Args:
+            to: Recipient email
+            question: The question/content to send
+            context: Background context (optional)
+            machine_id: Machine name for subject
+            tmux_session: Tmux session name for subject
+            ticket_id: Unique ticket ID for tracking
+
+        Returns:
+            Message-ID of sent email
+        """
+        # Format subject: 🙏 [External CRC] [machine_id] [tmux: session] Question#ticket_id
+        subject = f"🙏 [External CRC] [{machine_id}] [tmux: {tmux_session}] Question#{ticket_id}"
+
+        # Format body
+        parts = []
+        if context:
+            parts.append("## 背景")
+            parts.append(context)
+            parts.append("")
+
+        parts.append("## 问题")
+        parts.append(question)
+        parts.append("")
+        parts.append("---")
+        parts.append("请直接回复此邮件。")
+
+        body = "\n".join(parts)
+
+        # Send email
+        return self.send_email(to=to, subject=subject, body=body)
+
     def _get_sent_message_id(self, subject: str, retries: int = 5, delay: float = 2.0) -> str:
         """Get Message-ID of recently sent email from IMAP Sent folder."""
         context = ssl.create_default_context()
