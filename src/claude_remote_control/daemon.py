@@ -532,6 +532,8 @@ class Daemon:
                 logger.info("Permission prompt detected")
 
                 # Check if the associated permission request is expired or already processed
+                # Note: We always press No for mail me regardless of expiry status,
+                # because the user wants to communicate with AI, not approve/deny the permission.
                 if entity_id:
                     request = self.state_manager.load_request(entity_id)
                     if request:
@@ -539,7 +541,7 @@ class Daemon:
                             reason = "已过期" if request.is_expired() else f"已{request.status}"
                             logger.info(f"Permission {entity_id} is {reason}, will auto-dismiss")
 
-                # Find and inject 'No' option
+                # Always press No to dismiss the prompt and proceed to wake-up
                 option_num = self._find_option_number(screen_content, "No")
                 if option_num:
                     logger.info(f"Found 'No' at option {option_num}, sending to {tmux_session_id}")
