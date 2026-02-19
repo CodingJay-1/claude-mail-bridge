@@ -32,11 +32,16 @@ from claude_remote_control.tmux_controller import TmuxController
 from claude_remote_control.constants import (
     DEBOUNCE_WAIT_SECONDS,
     STALE_FLAG_TIMEOUT_SECONDS,
-    BATCH_TIME_WINDOW_SECONDS
+    BATCH_TIME_WINDOW_SECONDS,
+    PERMISSION_EXPIRY_HOURS
 )
+from claude_remote_control.paths import HOOK_LOG, DEBUG_HOOK_INPUT, ensure_dirs
+
+# Ensure directories exist
+ensure_dirs()
 
 # 设置详细日志
-log_file = Path.home() / ".claude-remote-control" / "hook.log"
+log_file = HOOK_LOG
 logging.basicConfig(
     level=logging.DEBUG,
     format='%(asctime)s - %(levelname)s - %(message)s',
@@ -106,7 +111,7 @@ def main():
 
     # Debug: 记录收到的输入数据到文件 (non-critical, don't crash on failure)
     try:
-        debug_file = Path.home() / ".claude-remote-control" / "debug_hook_input.json"
+        debug_file = DEBUG_HOOK_INPUT
         with open(debug_file, 'w') as f:
             json.dump({
                 "hook_type": "PermissionRequest",
@@ -216,7 +221,7 @@ def main():
             status="pending",
             session_id=session_id,
             created_at=datetime.now(timezone.utc),
-            expires_at=datetime.now(timezone.utc) + timedelta(hours=2),
+            expires_at=datetime.now(timezone.utc) + timedelta(hours=PERMISSION_EXPIRY_HOURS),
             screen_hash=screen_hash,
             request={
                 "tool": tool,
