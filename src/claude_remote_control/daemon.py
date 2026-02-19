@@ -142,11 +142,6 @@ class Daemon:
         logger.info(f"  subject: {subject}")
         logger.info(f"  message_id: {message_id}")
 
-        # Skip if already processed
-        if message_id and message_id in self._processed_message_ids:
-            logger.info(f"  SKIP: Already processed")
-            return
-
         # Verify sender - must be from receiver_email
         if from_addr != self.config.receiver_email:
             logger.warning(f"  SKIP: Wrong sender")
@@ -183,6 +178,8 @@ class Daemon:
         logger.info(f"  ✓ Reply matched by {match_method}, request_id: {matched_request_id}")
 
         # Check if this is a session or request and if it's expired/processed
+        # This check happens BEFORE message_id deduplication so we can notify users
+        # about already-processed requests even if they reply to the same email
         if matched_request_id:
             # Try as request first
             request = self.state_manager.load_request(matched_request_id)
@@ -225,6 +222,12 @@ class Daemon:
                             self._processed_message_ids.add(message_id)
                             self._save_processed_ids()
                         return
+
+        # Skip if this email was already processed (after expiry check)
+        # This prevents re-processing the same email for pending requests
+        if message_id and message_id in self._processed_message_ids:
+            logger.info(f"  SKIP: Email already processed")
+            return
 
         # Mark as processed BEFORE handling to prevent re-processing on error
         if message_id:
@@ -559,7 +562,7 @@ class Daemon:
 
             # Inject wake-up message with user's email content
             user_content = f"\n\n--- User's Email ---\n{user_message}" if user_message else ""
-            wakeup_message = f"[Remote System : Wakeup] User requested mail communication.{user_content}\n\nIMPORTANT: The user is NOT at the terminal. Please set user presence to 'away' and YOU MUST USE ask_user_and_wait for further movement."
+            wakeup_message = f"[Remote System : Wakeup] User requested mail communication.{user_content}\n\nIMPORTANT: The user is NOT at the terminal. YOU MUST USE ask_user_and_wait for further movement."
             logger.info(f"Injecting wake-up message to {tmux_session_id}")
             self.tmux.send_keys(tmux_session_id, wakeup_message, enter=True)
 
