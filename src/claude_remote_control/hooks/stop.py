@@ -68,27 +68,7 @@ def main():
     # This will make Claude continue responding and decide whether to send email
     logger.info("User is away, sending prompt to Claude via stderr + exit code 0 (testing)")
 
-    prompt = f"""# 会话结束提示
-
-会话 ID: {session_id}
-当前用户状态: {presence_mode}
-
-## 判断是否需要发邮件汇报
-
-根据任务完成情况，判断是否需要使用 MCP 工具 ask_user_and_wait 发邮件汇报：
-
-- 如果是用户已在线参与 → 无需发邮件
-- 如果是复杂任务、有重要决策、用户离线且需要知道结果 → 发邮件汇报
-- 如果用户跟你说了“回来了”、“back”、“online” -> 设置presence_mode为online
-- 如果用户跟你说了“我走了”、“下线了”、“away”、“offline” -> 设置presence_mode为away
-
-## MCP 工具调用
-ask_user_and_wait 是 MCP tool（mcp__claude-remote-control__ask_user_and_wait），直接通过工具调用：
-- question: 汇报内容或问题
-- context: 任务背景（可选）
-- timeout_minutes: 等待时间（可选，默认120分钟）
-
-"""
+    prompt = "会话结束，参考 init skill 指导判断是否需发邮件汇报。"
 
     # Use stderr + exit code 2 to send message to Claude
     print(prompt, file=sys.stderr)

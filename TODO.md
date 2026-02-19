@@ -78,6 +78,14 @@
   - 新增常量：`PROCESSED_EMAILS_RETENTION_DAYS`, `SESSION_RETENTION_DAYS`, `CLEANUP_INTERVAL_HOURS`
 - [x] **遗留文件识别** - 文档中列出可删除的旧版本文件
   - `daemon_stdout.log`, `debug_screen.txt`, `daemon`, `session_start_debug.log`, `processed_emails.json.bak`
+- [x] **mail me 支持备注** - 用户回复 "mail me [备注]" 时传递备注给 Claude
+  - 节省一次通信效率
+  - 格式：`mail me 请继续处理XXX任务`
+  - daemon 解析备注并注入到 wake-up 消息中
+- [x] **stop prompt 简化** - 从 20+ 行简化为 22 字
+  - 去除冗余提示，改为"参考 init skill 指导判断是否需发邮件汇报"
+  - 减少 token 占用，依赖 init skill 提供完整指导
+
 
 ---
 
@@ -89,14 +97,15 @@
   - daemon 轮询到新邮件后需要通知 Claude 处理
   - 参考：`docs/plans/2026-02-17-async-ask-user-wait-design.md`
 
-- [ ] **mail me 支持备注** - 用户回复 "mail me [备注]" 时传递备注给 Claude
-  - 节省一次通信效率
-  - 格式：`mail me 请继续处理XXX任务`
-  - daemon 解析备注并注入到 wake-up 消息中
-
 - [ ] **Skills 和 Prompts 持续优化**
   - 后续继续推敲所有 skills 和 prompts
   - 确保 AI 行为模式稳定可靠
+
+- [ ] **远程模式 AskUserQuestion 拦截** - 双层防护方案
+  - 设计文档：`docs/plans/2026-02-18-remote-ask-user-question-design.md`
+  - Layer 1: Skill 指导 - 更新 `claude-remote-control-init/SKILL.md`，指导 AI 在 away 模式下使用邮件工具
+  - Layer 2: PreToolUse Hook - 创建 `ask_user_question_guard.py`，拦截 AskUserQuestion 工具
+  - 需要验证：AskUserQuestion 是否可被 PreToolUse hook 拦截
 
 - [ ] **Mail Allow List 功能** - AI 可对 allow list 中的人发邮件
   - 在配置中添加 `main_allow_list: ["email1@example.com", "email2@example.com"]`
@@ -118,11 +127,6 @@
 
 ## 待完成（中优先级）
 
-- [ ] **远程模式 AskUserQuestion 拦截** - 双层防护方案
-  - 设计文档：`docs/plans/2026-02-18-remote-ask-user-question-design.md`
-  - Layer 1: Skill 指导 - 更新 `claude-remote-control-init/SKILL.md`，指导 AI 在 away 模式下使用邮件工具
-  - Layer 2: PreToolUse Hook - 创建 `ask_user_question_guard.py`，拦截 AskUserQuestion 工具
-  - 需要验证：AskUserQuestion 是否可被 PreToolUse hook 拦截
 
 ---
 
