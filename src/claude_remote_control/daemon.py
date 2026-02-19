@@ -529,7 +529,15 @@ class Daemon:
 
             # Check if currently on permission prompt
             if self._is_permission_prompt(screen_content):
-                logger.info("Permission prompt detected, pressing No first")
+                logger.info("Permission prompt detected")
+
+                # Check if the associated permission request is expired or already processed
+                if entity_id:
+                    request = self.state_manager.load_request(entity_id)
+                    if request:
+                        if request.status != "pending" or request.is_expired():
+                            reason = "已过期" if request.is_expired() else f"已{request.status}"
+                            logger.info(f"Permission {entity_id} is {reason}, will auto-dismiss")
 
                 # Find and inject 'No' option
                 option_num = self._find_option_number(screen_content, "No")
