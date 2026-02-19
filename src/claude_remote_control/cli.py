@@ -13,6 +13,7 @@ from .hooks.install import install_hooks, uninstall_hooks
 from .daemon import Daemon
 from .logging_config import setup_root_logger
 from .email_service import EmailSender, EmailReceiver
+from . import cli_teammates
 
 
 @click.group(invoke_without_command=True)
@@ -533,6 +534,9 @@ def get_presence():
     manager = PresenceManager()
     mode = manager.get_mode()
     click.echo(f"Current presence: {mode}")
+
+
+main.add_command(cli_teammates.teammates)
 
 
 @main.command()
