@@ -268,15 +268,17 @@ class Daemon:
         if is_batch and len(request_ids) > 1:
             # Batch processing with individual actions
             logger.info(f"Processing batch with commands: {commands}")
-            self._process_batch_with_actions(request_ids, commands)
+            self._process_batch_with_actions(request_ids, commands, reply)
         else:
             # Single request - use first command
             action = commands[0]
             request = self.state_manager.load_request(request_ids[0])
             if request:
-                success = self._execute_single_action(request, action)
+                success, reason = self._execute_single_action(request, action)
                 if not success:
-                    logger.warning(f"Failed to execute action '{action}' for request {request_ids[0]}")
+                    logger.warning(f"Failed to execute action '{action}' for request {request_ids[0]}: {reason}")
+                    # Send notification to user about the failure
+                    self._send_expiry_notification(reply, request_ids[0], "操作执行失败", reason)
 
     def _get_batch_requests(self, email_thread_id: str) -> list:
         """Get all requests that share the same email_thread_id (batch).
@@ -331,7 +333,7 @@ class Daemon:
             logger.warning(f"Error reading request {request_id}: {e}")
             return False, [request_id]
 
-    def _execute_single_action(self, request: PermissionRequest, action: str) -> bool:
+    def _execute_single_action(self, request: PermissionRequest, action: str) -> tuple[bool, str]:
         """Execute a single action on a single request.
 
         Unified handler for yes/no/always actions.
@@ -341,17 +343,17 @@ class Daemon:
             action: One of 'yes', 'no', 'always'
 
         Returns:
-            True if action was executed successfully, False otherwise
+            Tuple of (success, reason) where reason explains why it failed
         """
         if not request.is_pending():
             logger.warning(f"Request {request.id} is not pending (status: {request.status})")
-            return False
+            return False, f"请求状态为 {request.status}，无法执行"
 
         # Get tmux session
         tmux_session_id = request.tmux_session_id or request.tmux_session
         if not tmux_session_id:
             logger.error(f"No tmux session for request {request.id}")
-            return False
+            return False, "无法找到对应的 tmux 会话"
 
         # Determine keyword to search
         # Note: 'always' should match "Yes, and don't ask again" option
@@ -370,7 +372,7 @@ class Daemon:
             option_num = self._find_option_number(screen_content, keyword)
             if not option_num:
                 logger.warning(f"Cannot find '{keyword}' option for request {request.id}")
-                return False
+                return False, f"无法在终端找到 '{keyword}' 选项（可能已被处理或会话已结束）"
 
             # Send keystroke
             logger.info(f"Sending option {option_num} ({keyword}) for request {request.id}")
@@ -384,18 +386,19 @@ class Daemon:
             self.state_manager.save_request(request)
 
             logger.info(f"Executed {action} for request {request.id}")
-            return True
+            return True, ""
 
         except Exception as e:
             logger.error(f"Error executing {action} for request {request.id}: {e}")
-            return False
+            return False, f"执行出错: {e}"
 
-    def _process_batch_with_actions(self, request_ids: list[str], actions: list[str]) -> None:
+    def _process_batch_with_actions(self, request_ids: list[str], actions: list[str], reply: dict = None) -> None:
         """Process batch requests with individual actions.
 
         Args:
             request_ids: List of request IDs in the batch
             actions: List of actions ('yes', 'no', 'always') for each request
+            reply: The email reply dict for sending notifications
         """
         logger.info(f"Processing batch: {len(request_ids)} requests, {len(actions)} actions")
 
@@ -408,10 +411,14 @@ class Daemon:
                 logger.warning(f"Request {request_id} not found, skipping")
                 continue
 
-            success = self._execute_single_action(request, action)
+            success, reason = self._execute_single_action(request, action)
             if success:
                 # Wait for terminal to process before next request
                 time.sleep(BATCH_ACTION_DELAY_SECONDS)
+            elif reply:
+                # Send notification about the failure
+                logger.warning(f"Failed to execute '{action}' for {request_id}: {reason}")
+                self._send_expiry_notification(reply, request_id, "操作执行失败", reason)
 
         logger.info(f"Batch processing complete: {min(len(request_ids), len(actions))} items processed")
 
