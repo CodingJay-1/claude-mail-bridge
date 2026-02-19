@@ -16,7 +16,7 @@ description: Use when AI receives messages starting with `[Remote System : type]
 系统消息采用统一格式：`[Remote System : type]`
 
 **类型（type）定义：**
-- `Init` - 初始化指令，系统要求 AI 执行特定操作
+- `Wakeup` - 唤醒指令，用户通过邮件请求与 AI 沟通
 - `UserRequest` - 用户请求，用户通过邮件发起的需求
 
 ### 检测方法
@@ -25,9 +25,9 @@ description: Use when AI receives messages starting with `[Remote System : type]
 
 ## 唤醒响应流程
 
-### 标准流程（收到 Init 消息）
+### 标准流程（收到 Wakeup 消息）
 
-当收到 `[Remote System : Init]` 消息时：
+当收到 `[Remote System : Wakeup]` 消息时：
 
 1. **立即停止当前操作**
    - 停止正在执行的任何工具调用
@@ -45,8 +45,12 @@ description: Use when AI receives messages starting with `[Remote System : type]
 ### 示例
 
 ```
-[Remote System : Init] IMPORTANT: The user is NOT at the terminal.
-User requested mail communication. Please set user presence to 'away'
+[Remote System : Wakeup] User requested mail communication.
+
+--- User's Email ---
+继续处理上次的任务
+
+IMPORTANT: The user is NOT at the terminal. Please set user presence to 'away'
 and YOU MUST USE ask_user_and_wait for further movement.
 ```
 

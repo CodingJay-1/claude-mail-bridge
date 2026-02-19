@@ -253,7 +253,7 @@ class Daemon:
 
         # Handle mail_me specially (only applies to first command)
         if commands[0] == 'mail_me':
-            self._handle_mail_me(matched_request_id)
+            self._handle_mail_me(matched_request_id, reply, cleaned)
             return
 
         if is_batch and len(request_ids) > 1:
@@ -496,7 +496,7 @@ class Daemon:
         logger.info(f"    ✗ No match: ID {entity_id} not found")
         return None
 
-    def _handle_mail_me(self, entity_id: Optional[str] = None):
+    def _handle_mail_me(self, entity_id: Optional[str] = None, reply: dict = None, user_message: str = ""):
         """Handle 'mail me' command - trigger email dialogue channel.
 
         This implements the mail me mechanism:
@@ -507,6 +507,8 @@ class Daemon:
 
         Args:
             entity_id: The session ID (session_xxx) or request ID (perm_xxx)
+            reply: The email reply dict containing 'from', 'subject' etc.
+            user_message: The parsed user message from the email
         """
         logger.info(f"=== _handle_mail_me called with entity_id: {entity_id} ===")
 
@@ -555,8 +557,9 @@ class Daemon:
             else:
                 logger.info("No permission prompt detected, proceeding directly to wake-up message")
 
-            # Inject wake-up message
-            wakeup_message = "[Remote System : Init] IMPORTANT: The user is NOT at the terminal. User requested mail communication. Please set user presence to 'away' and YOU MUST USE ask_user_and_wait for further movement."
+            # Inject wake-up message with user's email content
+            user_content = f"\n\n--- User's Email ---\n{user_message}" if user_message else ""
+            wakeup_message = f"[Remote System : Wakeup] User requested mail communication.{user_content}\n\nIMPORTANT: The user is NOT at the terminal. Please set user presence to 'away' and YOU MUST USE ask_user_and_wait for further movement."
             logger.info(f"Injecting wake-up message to {tmux_session_id}")
             self.tmux.send_keys(tmux_session_id, wakeup_message, enter=True)
 
