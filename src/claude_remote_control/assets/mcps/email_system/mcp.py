@@ -165,5 +165,136 @@ async def ask_user_and_wait(
     return await _send_email_and_wait(question, context, timeout_minutes)
 
 
+async def _send_teammates_email_and_wait(
+    to: str,
+    question: str,
+    context: Optional[str] = None,
+    timeout_minutes: int = 120
+) -> str:
+    """Send email to teammate and wait for reply.
+
+    Args:
+        to: Teammate email address
+        question: The question to ask
+        context: Background context
+        timeout_minutes: Maximum wait time
+
+    Returns:
+        Teammate's reply content
+
+    Raises:
+        RuntimeError: Not in tmux or config missing
+        TimeoutError: No reply within timeout
+        ValueError: Email not in teammates_mail_list
+    """
+    # Validate environment
+    if not os.environ.get("TMUX"):
+        raise RuntimeError(
+            "ask_teammates_and_wait can only be used in tmux sessions. "
+            "Please start Claude Code in a tmux session to use remote control features."
+        )
+
+    # Load config
+    config_path = get_config_path()
+    if not config_path.exists():
+        raise RuntimeError(
+            "Claude Remote Control not configured. "
+            "Run 'claude-remote-control setup' first."
+        )
+
+    config = load_config(config_path)
+
+    # Validate recipient is in teammates_mail_list
+    if to not in config.teammates_mail_list:
+        raise ValueError(
+            f"Email {to} is not in teammates_mail_list. "
+            "Only teammates can be contacted via this method."
+        )
+
+    tmux = TmuxController()
+
+    # Generate ticket
+    ticket_id = _generate_ticket_id()
+    session_id = tmux.get_current_session() or "unknown"
+
+    # Format email
+    machine_name = config.machine_name or "unknown"
+    subject = f"🙏 [External CRC] [{machine_name}] [tmux: {session_id}] Question#{ticket_id}"
+
+    # Format body
+    parts = []
+    if context:
+        parts.append("## 背景")
+        parts.append(context)
+        parts.append("")
+
+    parts.append("## 问题")
+    parts.append(question)
+    parts.append("")
+    parts.append("---")
+    parts.append("请直接回复此邮件。")
+
+    body = "\n".join(parts)
+
+    # Send email
+    sender = EmailSender(config.email)
+    msg_id = sender.send_email(to=to, subject=subject, body=body)
+
+    # Wait for reply
+    receiver = EmailReceiver(config.email)
+    start_time = time.time()
+    timeout_seconds = timeout_minutes * 60
+
+    while time.time() - start_time < timeout_seconds:
+        replies = await asyncio.to_thread(receiver.fetch_unread_replies)
+
+        for reply in replies:
+            reply_subject = reply.get("subject", "")
+            from_addr = reply.get("from", "")
+            in_reply_to = reply.get("in_reply_to", "")
+            message_num = reply.get("message_num")
+
+            # Check if reply is from teammate and matches our email
+            if from_addr in config.teammates_mail_list and in_reply_to == msg_id:
+                # Clean and return content
+                raw_body = reply.get("body", "")
+                content = parse_reply_content(raw_body)
+                if message_num:
+                    await asyncio.to_thread(receiver.mark_as_seen, message_num)
+                return content
+
+        await asyncio.sleep(30)  # Poll every 30 seconds
+
+    raise TimeoutError(
+        f"Teammate did not reply within {timeout_minutes} minutes (ticket: {ticket_id})"
+    )
+
+
+@mcp.tool
+async def ask_teammates_and_wait(
+    to: str,
+    question: str,
+    context: Optional[str] = None,
+    timeout_minutes: int = 120
+) -> str:
+    """发送邮件给团队成员并等待回复。
+
+    Args:
+        to: 团队成员邮箱
+        question: 要问的问题
+        context: 背景信息
+        timeout_minutes: 超时时间（分钟）
+
+    Returns:
+        团队成员的回复内容
+
+    Raises:
+        RuntimeError: 不在 tmux 中或未配置
+        TimeoutError: 超时未收到回复
+        ValueError: 邮箱不在 teammates_mail_list 中
+    """
+    return await _send_teammates_email_and_wait(to, question, context, timeout_minutes)
+
+
 if __name__ == "__main__":
     mcp.run()
