@@ -99,12 +99,14 @@ class StateManager:
         self.base_path = Path(base_path)
         self.sessions_path = self.base_path / "sessions"
         self.requests_path = self.base_path / "requests"
+        self.teammates_conversations_path = self.base_path / "teammates_conversations"
         self._ensure_dirs()
 
     def _ensure_dirs(self):
         """Ensure storage directories exist."""
         self.sessions_path.mkdir(parents=True, exist_ok=True)
         self.requests_path.mkdir(parents=True, exist_ok=True)
+        self.teammates_conversations_path.mkdir(parents=True, exist_ok=True)
 
     def save_session(self, session: Session) -> Path:
         """Save session to file."""
@@ -147,6 +149,24 @@ class StateManager:
         with open(path) as f:
             data = json.load(f)
         return PermissionRequest.from_dict(data)
+
+    def save_teammates_conversation(self, conv: "TeammatesConversation") -> Path:
+        """Save teammates conversation to file."""
+        path = self.teammates_conversations_path / f"{conv.ticket_id}.json"
+        with open(path, 'w') as f:
+            json.dump(conv.to_dict(), f, indent=2)
+        return path
+
+    def load_teammates_conversation(self, ticket_id: str) -> Optional["TeammatesConversation"]:
+        """Load teammates conversation from file."""
+        from .teammates_conversation import TeammatesConversation
+
+        path = self.teammates_conversations_path / f"{ticket_id}.json"
+        if not path.exists():
+            return None
+        with open(path) as f:
+            data = json.load(f)
+        return TeammatesConversation.from_dict(data)
 
     def list_pending_requests(self) -> list[PermissionRequest]:
         """List all pending (not expired) requests."""
