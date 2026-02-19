@@ -26,6 +26,7 @@ DEBUG_HOOK_INPUT = BASE_DIR / "debug_hook_input.json"
 SESSIONS_DIR = BASE_DIR / "sessions"
 REQUESTS_DIR = BASE_DIR / "requests"
 PENDING_DIR = BASE_DIR / "pending"
+TEAMMATES_CONVERSATIONS_DIR = BASE_DIR / "teammates_conversations"
 
 
 def ensure_dirs():
@@ -34,3 +35,4 @@ def ensure_dirs():
     SESSIONS_DIR.mkdir(parents=True, exist_ok=True)
     REQUESTS_DIR.mkdir(parents=True, exist_ok=True)
     PENDING_DIR.mkdir(parents=True, exist_ok=True)
+    TEAMMATES_CONVERSATIONS_DIR.mkdir(parents=True, exist_ok=True)  # Add this
