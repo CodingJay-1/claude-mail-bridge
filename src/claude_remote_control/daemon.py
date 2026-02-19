@@ -134,6 +134,11 @@ class Daemon:
         in_reply_to = reply.get('in_reply_to', '')
         subject = reply.get('subject', '')
 
+        # Mark email as seen immediately to prevent re-processing
+        # This is done early to avoid repeated notifications
+        if message_num:
+            self.email_receiver.mark_as_seen(message_num)
+
         # DEBUG: Log all reply details
         logger.info(f"=== PROCESSING REPLY ===")
         logger.info(f"  from: {from_addr}")
@@ -272,11 +277,6 @@ class Daemon:
                 success = self._execute_single_action(request, action)
                 if not success:
                     logger.warning(f"Failed to execute action '{action}' for request {request_ids[0]}")
-
-        # After successful command handling, mark email as seen
-        if message_num and commands:
-            self.email_receiver.mark_as_seen(message_num)
-            logger.info(f"Marked email {message_num} as seen after processing commands: {commands}")
 
     def _get_batch_requests(self, email_thread_id: str) -> list:
         """Get all requests that share the same email_thread_id (batch).
