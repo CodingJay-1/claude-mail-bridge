@@ -134,11 +134,6 @@ class Daemon:
         in_reply_to = reply.get('in_reply_to', '')
         subject = reply.get('subject', '')
 
-        # Mark email as seen immediately to prevent re-processing
-        # This is done early to avoid repeated notifications
-        if message_num:
-            self.email_receiver.mark_as_seen(message_num)
-
         # DEBUG: Log all reply details
         logger.info(f"=== PROCESSING REPLY ===")
         logger.info(f"  from: {from_addr}")
@@ -181,6 +176,11 @@ class Daemon:
             return
 
         logger.info(f"  ✓ Reply matched by {match_method}, request_id: {matched_request_id}")
+
+        # Mark email as seen once we confirm it's our email
+        # This prevents repeated processing/notifications
+        if message_num:
+            self.email_receiver.mark_as_seen(message_num)
 
         # Check if this is a session or request and if it's expired/processed
         # This check happens BEFORE message_id deduplication so we can notify users
