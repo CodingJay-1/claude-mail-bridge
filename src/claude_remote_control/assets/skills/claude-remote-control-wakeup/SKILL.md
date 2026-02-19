@@ -17,7 +17,6 @@ description: Use when AI receives messages starting with `[Remote System : type]
 
 **类型（type）定义：**
 - `Wakeup` - 唤醒指令，用户通过邮件请求与 AI 沟通
-- `UserRequest` - 用户请求，用户通过邮件发起的需求
 
 ### 检测方法
 
