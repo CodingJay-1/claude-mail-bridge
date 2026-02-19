@@ -22,6 +22,7 @@ class Config:
     poll_interval: int = 30
     log_file: str = "~/.claude-remote-control/logs/daemon.log"
     log_max_size_mb: int = 10
+    teammates_mail_list: list[str] = field(default_factory=list)
 
     @classmethod
     def from_dict(cls, data: dict) -> "Config":
@@ -40,7 +41,8 @@ class Config:
             machine_name=data.get("machine_name", ""),
             poll_interval=data.get("poll_interval", 30),
             log_file=data.get("log_file", "~/.claude-remote-control/logs/daemon.log"),
-            log_max_size_mb=data.get("log_max_size_mb", 10)
+            log_max_size_mb=data.get("log_max_size_mb", 10),
+            teammates_mail_list=data.get("teammates_mail_list", [])
         )
 
 

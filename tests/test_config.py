@@ -58,3 +58,38 @@ def test_load_config_from_file():
     assert config.email.password == "test_auth_code"
     assert config.receiver_email == "user@example.com"
     assert config.poll_interval == 30
+
+
+def test_config_teammates_mail_list_from_dict():
+    """Test loading teammates_mail_list from dict."""
+    from claude_remote_control.config import Config
+    config_data = {
+        "email": {
+            "smtp_host": "smtp.example.com",
+            "smtp_port": 465,
+            "imap_host": "imap.example.com",
+            "imap_port": 993,
+            "user": "test@example.com",
+            "password": "password"
+        },
+        "teammates_mail_list": ["alice@example.com", "bob@example.com"]
+    }
+    config = Config.from_dict(config_data)
+    assert config.teammates_mail_list == ["alice@example.com", "bob@example.com"]
+
+
+def test_config_teammates_mail_list_default_from_dict():
+    """Test that teammates_mail_list defaults to empty list when not in dict."""
+    from claude_remote_control.config import Config
+    config_data = {
+        "email": {
+            "smtp_host": "smtp.example.com",
+            "smtp_port": 465,
+            "imap_host": "imap.example.com",
+            "imap_port": 993,
+            "user": "test@example.com",
+            "password": "password"
+        }
+    }
+    config = Config.from_dict(config_data)
+    assert config.teammates_mail_list == []
