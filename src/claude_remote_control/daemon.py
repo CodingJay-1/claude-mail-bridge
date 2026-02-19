@@ -725,7 +725,7 @@ class Daemon:
 
     def _cleanup_expired_requests(self):
         """Remove expired requests and old pending directories."""
-        from datetime import timedelta
+        from datetime import datetime, timedelta, timezone
 
         # Clean up expired requests (older than REQUEST_RETENTION_HOURS)
         requests_dir = self.state_path / "requests"
@@ -824,7 +824,7 @@ class Daemon:
 
     def _cleanup_old_sessions(self):
         """Clean up old stopped sessions."""
-        from datetime import timedelta
+        from datetime import datetime, timedelta, timezone
 
         sessions_dir = self.state_path / "sessions"
         if not sessions_dir.exists():
