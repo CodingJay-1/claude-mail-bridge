@@ -1,3 +1,4 @@
+import json
 import tempfile
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
@@ -623,3 +624,52 @@ def test_daemon_cleanup_expired_teammates_conversations():
         result = daemon.state_manager.load_teammates_conversation("old_ticket_pending")
         assert result is not None
         assert result.ticket_id == "old_ticket_pending"
+
+
+def test_daemon_config_reload():
+    """Test that Daemon can reload config file and update teammates_mail_list."""
+    from claude_remote_control.daemon import Daemon
+    from claude_remote_control.config import Config, EmailConfig, load_config
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+        tmppath = Path(tmpdir)
+        config_path = tmppath / "config.json"
+
+        # Create initial config
+        initial_config_data = {
+            "email": {
+                "smtp_host": "smtp.test.com",
+                "smtp_port": 465,
+                "imap_host": "imap.test.com",
+                "imap_port": 993,
+                "user": "test@test.com",
+                "password": "test"
+            },
+            "receiver_email": "user@example.com",
+            "teammates_mail_list": ["alice@example.com"]
+        }
+
+        with open(config_path, 'w') as f:
+            json.dump(initial_config_data, f)
+
+        # Load initial config and create daemon
+        initial_config = load_config(config_path)
+        daemon = Daemon(initial_config, tmppath)
+
+        # Initial state - alice only
+        assert "alice@example.com" in daemon.config.teammates_mail_list
+        assert "bob@example.com" not in daemon.config.teammates_mail_list
+
+        # Update config file with bob added
+        updated_config_data = initial_config_data.copy()
+        updated_config_data["teammates_mail_list"] = ["alice@example.com", "bob@example.com"]
+        with open(config_path, 'w') as f:
+            json.dump(updated_config_data, f)
+
+        # Mock get_config_path to return our test config path, then reload config
+        with patch('claude_remote_control.daemon.get_config_path', return_value=config_path):
+            daemon._reload_config()
+
+        # Verify bob is now in the list
+        assert "alice@example.com" in daemon.config.teammates_mail_list
+        assert "bob@example.com" in daemon.config.teammates_mail_list

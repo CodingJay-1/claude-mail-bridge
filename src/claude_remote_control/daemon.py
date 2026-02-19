@@ -8,7 +8,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Optional, Set
 
-from .config import Config
+from .config import Config, load_config, get_config_path
 from .state import StateManager, Session, PermissionRequest
 from .email_service import EmailSender, EmailReceiver
 from .email_parser import parse_reply_content, extract_command, extract_batch_commands, classify_reply, parse_teammates_subject
@@ -28,6 +28,7 @@ logger = logging.getLogger(__name__)
 # Constants for timing
 MAIL_ME_RECOVERY_SECONDS = 1.5    # Wait for REPL to recover after pressing No
 TEAMMATES_CONVERSATION_RETENTION_DAYS = 7  # Clean up conversations older than 7 days
+CONFIG_RELOAD_INTERVAL_SECONDS = 60  # Reload config every 60 seconds (1 minute)
 
 
 class Daemon:
@@ -43,6 +44,7 @@ class Daemon:
         self._processed_message_ids: Set[str] = self._load_processed_ids()
         self._processed_ids_file = state_path / "processed_emails.json"
         self._last_cleanup_time: Optional[float] = None  # Track last full cleanup time
+        self._last_config_reload_time: float = 0.0  # Track last config reload time
 
     def _load_processed_ids(self) -> Set[str]:
         """Load set of already processed message IDs."""
@@ -62,6 +64,27 @@ class Daemon:
                 json.dump(list(self._processed_message_ids), f)
         except Exception as e:
             logger.warning(f"Failed to save processed IDs: {e}")
+
+    def _reload_config(self):
+        """Reload config file to update teammates_mail_list."""
+        config_path = get_config_path()
+        if config_path.exists():
+            try:
+                old_mail_list = self.config.teammates_mail_list.copy()
+                self.config = load_config(config_path)
+                new_mail_list = self.config.teammates_mail_list
+
+                # Log changes in teammates_mail_list
+                if old_mail_list != new_mail_list:
+                    logger.info(f"Config reloaded, teammates_mail_list updated:")
+                    logger.info(f"  Old: {old_mail_list}")
+                    logger.info(f"  New: {new_mail_list}")
+                else:
+                    logger.debug("Config reloaded, teammates_mail_list unchanged")
+            except Exception as e:
+                logger.error(f"Failed to reload config: {e}", exc_info=True)
+        else:
+            logger.warning(f"Config file not found at {config_path}")
 
     def start(self):
         """Start the daemon main loop."""
@@ -91,6 +114,12 @@ class Daemon:
                         logger.error("Authentication/login error, stopping daemon")
                         self.running = False
                         break
+
+                # Check for config reload (every CONFIG_RELOAD_INTERVAL_SECONDS = 60 seconds)
+                current_time = time.time()
+                if current_time - self._last_config_reload_time >= CONFIG_RELOAD_INTERVAL_SECONDS:
+                    self._reload_config()
+                    self._last_config_reload_time = current_time
 
                 # 只在仍然运行时才 sleep
                 # 使用分段 sleep 以便更快响应 Ctrl+C
