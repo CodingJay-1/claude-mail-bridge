@@ -355,10 +355,13 @@ def _send_single_email(request, config, tmux_session, screen_content, tool, args
 
     tool_details = tool_details.strip() if tool_details else ""
 
+    expiry_time = request.expires_at.astimezone().strftime('%Y-%m-%d %H:%M:%S')
+
     body = f"""[CRC] 权限请求 #{request.id}
 
 时间: {request.created_at.strftime('%Y-%m-%d %H:%M:%S')}
 工具: {tool}{chr(10) + tool_details if tool_details else ''}
+过期时间: {expiry_time}
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 当前终端内容（最后 100 行）

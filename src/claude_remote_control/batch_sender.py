@@ -22,9 +22,13 @@ from claude_remote_control.state import PermissionRequest, StateManager
 from claude_remote_control.email_service import EmailSender
 from claude_remote_control.tmux_controller import TmuxController
 from claude_remote_control.constants import BATCH_TIME_WINDOW_SECONDS, BATCH_SENDER_WAIT_SECONDS
+from claude_remote_control.paths import BATCH_SENDER_LOG, ensure_dirs
+
+# Ensure directories exist
+ensure_dirs()
 
 # 设置日志
-log_file = Path.home() / ".claude-remote-control" / "batch_sender.log"
+log_file = BATCH_SENDER_LOG
 logging.basicConfig(
     level=logging.DEBUG,
     format='%(asctime)s - %(levelname)s - %(message)s',
@@ -133,10 +137,23 @@ def send_single_email(
 
     tool_details = tool_details.strip() if tool_details else ""
 
+    # Calculate expiry time
+    expires_at_str = request.get("expires_at", "")
+    expiry_time = ""
+    if expires_at_str:
+        try:
+            if expires_at_str.endswith('Z'):
+                expires_at_str = expires_at_str[:-1] + '+00:00'
+            expires_at = datetime.fromisoformat(expires_at_str)
+            expiry_time = expires_at.astimezone().strftime('%Y-%m-%d %H:%M:%S')
+        except ValueError:
+            expiry_time = expires_at_str
+
     body = f"""[CRC] 权限请求 #{request_id}
 
 时间: {request.get("created_at", "")}
 工具: {tool}{chr(10) + tool_details if tool_details else ''}
+过期时间: {expiry_time}
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 当前终端内容（最后 100 行）
@@ -172,6 +189,22 @@ def send_batch_email(
     """Send a combined email for all requests."""
     sender = EmailSender(config.email)
 
+    # Calculate expiry time (use the latest expires_at from all requests)
+    latest_expiry = None
+    for req in requests:
+        expires_at_str = req.get("expires_at", "")
+        if expires_at_str:
+            try:
+                if expires_at_str.endswith('Z'):
+                    expires_at_str = expires_at_str[:-1] + '+00:00'
+                expires_at = datetime.fromisoformat(expires_at_str)
+                if latest_expiry is None or expires_at > latest_expiry:
+                    latest_expiry = expires_at
+            except ValueError:
+                pass
+
+    expiry_time = latest_expiry.astimezone().strftime('%Y-%m-%d %H:%M:%S') if latest_expiry else ""
+
     # Build request list
     request_lines = []
     for i, req in enumerate(requests, 1):
@@ -194,6 +227,7 @@ def send_batch_email(
 
 请求ID: {batch_id}
 包含: {', '.join(request_ids)}
+过期时间: {expiry_time}
 
 以下操作等待您的批准：
 
