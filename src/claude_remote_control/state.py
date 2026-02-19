@@ -157,6 +157,28 @@ class StateManager:
                 requests.append(req)
         return requests
 
+    def find_latest_session_for_tmux(self, tmux_session_id: str) -> Optional[Session]:
+        """Find the most recently started session for a tmux (regardless of status).
+
+        This is used to check if a session has been superseded by a newer one.
+        """
+        sessions = []
+        for path in self.sessions_path.glob("*.json"):
+            try:
+                with open(path) as f:
+                    data = json.load(f)
+                if data.get("tmux_session_id") == tmux_session_id:
+                    sessions.append(data)
+            except Exception:
+                continue
+
+        if not sessions:
+            return None
+
+        # Sort by started_at descending, return the latest
+        sessions.sort(key=lambda x: x.get("started_at", ""), reverse=True)
+        return Session.from_dict(sessions[0])
+
     def find_active_session_by_tmux(self, tmux_session_id: str) -> Optional[Session]:
         """Find the most recent active session for a tmux session."""
         for path in sorted(self.sessions_path.glob("*.json"), reverse=True):

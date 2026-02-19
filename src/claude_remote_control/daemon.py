@@ -214,6 +214,18 @@ class Daemon:
                 # Try as session
                 session = self.state_manager.load_session(matched_request_id)
                 if session:
+                    # Real-time check: is this session superseded by a newer one?
+                    # (More reliable than checking session.status which may not be updated)
+                    latest_session = self.state_manager.find_latest_session_for_tmux(session.tmux_session_id)
+                    if latest_session and latest_session.id != session.id:
+                        logger.info(f"Session {session.id} superseded by {latest_session.id}")
+                        self._send_expiry_notification(reply, matched_request_id, "会话已过期",
+                            f"此 tmux 已有更新的会话 ({latest_session.id})，请回复最新会话的邮件。")
+                        if message_id:
+                            self._processed_message_ids.add(message_id)
+                            self._save_processed_ids()
+                        return
+
                     if session.status == "expired":
                         self._send_expiry_notification(reply, matched_request_id, "会话已过期",
                             "同一 tmux 中已启动新的会话，旧会话已失效。")
