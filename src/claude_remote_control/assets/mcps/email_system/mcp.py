@@ -5,6 +5,8 @@ import uuid
 import time
 from dataclasses import dataclass
 from typing import Optional
+from pathlib import Path
+from datetime import datetime, timezone
 from fastmcp import FastMCP
 from ....config import load_config, get_config_path
 from ....email_service import EmailSender, EmailReceiver
@@ -294,6 +296,118 @@ async def ask_teammates_and_wait(
         ValueError: 邮箱不在 teammates_mail_list 中
     """
     return await _send_teammates_email_and_wait(to, question, context, timeout_minutes)
+
+
+async def _send_teammates_email(
+    to: str,
+    question: str,
+    context: Optional[str] = None
+) -> str:
+    """Send email to teammate (non-blocking).
+
+    Args:
+        to: Teammate email address
+        question: The question to ask
+        context: Background context
+
+    Returns:
+        ticket_id of the sent email
+
+    Raises:
+        RuntimeError: Not in tmux or config missing
+        ValueError: Email not in teammates_mail_list
+    """
+    # Validate environment
+    if not os.environ.get("TMUX"):
+        raise RuntimeError(
+            "ask_teammates can only be used in tmux sessions. "
+            "Please start Claude Code in a tmux session to use remote control features."
+        )
+
+    # Load config
+    config_path = get_config_path()
+    if not config_path.exists():
+        raise RuntimeError(
+            "Claude Remote Control not configured. "
+            "Run 'claude-remote-control setup' first."
+        )
+
+    config = load_config(config_path)
+
+    # Validate recipient is in teammates_mail_list
+    if to not in config.teammates_mail_list:
+        raise ValueError(
+            f"Email {to} is not in teammates_mail_list. "
+            "Only teammates can be contacted via this method."
+        )
+
+    tmux = TmuxController()
+
+    # Generate ticket
+    ticket_id = _generate_ticket_id()
+    session_id = tmux.get_current_session() or "unknown"
+
+    # Format email
+    machine_name = config.machine_name or "unknown"
+    subject = f"🙏 [External CRC] [{machine_name}] [tmux: {session_id}] Question#{ticket_id}"
+
+    # Format body
+    parts = []
+    if context:
+        parts.append("## 背景")
+        parts.append(context)
+        parts.append("")
+
+    parts.append("## 问题")
+    parts.append(question)
+    parts.append("")
+    parts.append("---")
+    parts.append("请直接回复此邮件。")
+
+    body = "\n".join(parts)
+
+    # Send email
+    sender = EmailSender(config.email)
+    msg_id = sender.send_email(to=to, subject=subject, body=body)
+
+    # Save conversation
+    from ....teammates_conversation import TeammatesConversation
+    from ....state import StateManager
+    state_manager = StateManager(Path.home() / ".claude-remote-control")
+    conv = TeammatesConversation(
+        ticket_id=ticket_id,
+        session_id=session_id,
+        email_thread_id=msg_id,
+        sender=to,
+        created_at=datetime.now(timezone.utc),
+        status="pending"
+    )
+    state_manager.save_teammates_conversation(conv)
+
+    return ticket_id
+
+
+@mcp.tool
+async def ask_teammates(
+    to: str,
+    question: str,
+    context: Optional[str] = None
+) -> str:
+    """发送邮件给团队成员（非阻塞）。
+
+    Args:
+        to: 团队成员邮箱
+        question: 要问的问题
+        context: 背景信息
+
+    Returns:
+        ticket_id
+
+    Raises:
+        RuntimeError: 不在 tmux 中或未配置
+        ValueError: 邮箱不在 teammates_mail_list 中
+    """
+    return await _send_teammates_email(to, question, context)
 
 
 if __name__ == "__main__":
