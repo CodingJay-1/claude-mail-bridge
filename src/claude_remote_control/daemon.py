@@ -224,9 +224,10 @@ class Daemon:
                         return
 
         # Skip if this email was already processed (after expiry check)
-        # This prevents re-processing the same email for pending requests
+        # Notify user that this email was already processed
         if message_id and message_id in self._processed_message_ids:
-            logger.info(f"  SKIP: Email already processed")
+            logger.info(f"  Email already processed, sending notification")
+            self._send_expiry_notification(reply, matched_request_id or "unknown", "此邮件已处理", "无法接受后续请求。如需继续沟通，请回复最新的邮件。")
             return
 
         # Mark as processed BEFORE handling to prevent re-processing on error
