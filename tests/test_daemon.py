@@ -475,3 +475,93 @@ What would you like to do next?"""
         daemon = Daemon(config, Path("/tmp/test_state"))
 
         assert daemon._is_permission_prompt("") is False
+
+
+def test_daemon_cleanup_expired_teammates_conversations():
+    """Test that Daemon cleans up old teammates conversations."""
+    from claude_remote_control.daemon import Daemon
+    from claude_remote_control.teammates_conversation import TeammatesConversation
+    from claude_remote_control.config import Config, EmailConfig
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+        tmppath = Path(tmpdir)
+
+        config = Config(
+            email=EmailConfig(
+                smtp_host="smtp.test.com",
+                smtp_port=465,
+                imap_host="imap.test.com",
+                imap_port=993,
+                user="test@test.com",
+                password="test"
+            ),
+            receiver_email="user@example.com",
+            teammates_mail_list=["test@example.com"]
+        )
+
+        daemon = Daemon(config, tmppath)
+
+        # Manually create an expired conversation (10 days old, status=replied)
+        conv_old_replied = TeammatesConversation(
+            ticket_id="old_ticket_replied",
+            session_id="session_old",
+            email_thread_id="<old@example.com>",
+            sender="test@example.com",
+            created_at=datetime.now(timezone.utc) - timedelta(days=10),
+            status="replied"
+        )
+        daemon.state_manager.save_teammates_conversation(conv_old_replied)
+
+        # Create another expired conversation (10 days old, status=expired)
+        conv_old_expired = TeammatesConversation(
+            ticket_id="old_ticket_expired",
+            session_id="session_old",
+            email_thread_id="<old2@example.com>",
+            sender="test@example.com",
+            created_at=datetime.now(timezone.utc) - timedelta(days=10),
+            status="expired"
+        )
+        daemon.state_manager.save_teammates_conversation(conv_old_expired)
+
+        # Create a recent conversation (should not be cleaned up)
+        conv_recent = TeammatesConversation(
+            ticket_id="recent_ticket",
+            session_id="session_new",
+            email_thread_id="<recent@example.com>",
+            sender="test@example.com",
+            created_at=datetime.now(timezone.utc) - timedelta(days=3),
+            status="pending"
+        )
+        daemon.state_manager.save_teammates_conversation(conv_recent)
+
+        # Create an old conversation with pending status (should not be cleaned up)
+        conv_old_pending = TeammatesConversation(
+            ticket_id="old_ticket_pending",
+            session_id="session_old",
+            email_thread_id="<old_pending@example.com>",
+            sender="test@example.com",
+            created_at=datetime.now(timezone.utc) - timedelta(days=10),
+            status="pending"
+        )
+        daemon.state_manager.save_teammates_conversation(conv_old_pending)
+
+        # Run cleanup
+        daemon._cleanup_old_teammates_conversations()
+
+        # Verify old replied conversation is removed
+        result = daemon.state_manager.load_teammates_conversation("old_ticket_replied")
+        assert result is None
+
+        # Verify old expired conversation is removed
+        result = daemon.state_manager.load_teammates_conversation("old_ticket_expired")
+        assert result is None
+
+        # Verify recent conversation still exists
+        result = daemon.state_manager.load_teammates_conversation("recent_ticket")
+        assert result is not None
+        assert result.ticket_id == "recent_ticket"
+
+        # Verify old pending conversation still exists (not resolved)
+        result = daemon.state_manager.load_teammates_conversation("old_ticket_pending")
+        assert result is not None
+        assert result.ticket_id == "old_ticket_pending"

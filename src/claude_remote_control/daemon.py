@@ -4,6 +4,7 @@ import logging
 import os
 import json
 import re
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Optional, Set
 
@@ -26,6 +27,7 @@ logger = logging.getLogger(__name__)
 
 # Constants for timing
 MAIL_ME_RECOVERY_SECONDS = 1.5    # Wait for REPL to recover after pressing No
+TEAMMATES_CONVERSATION_RETENTION_DAYS = 7  # Clean up conversations older than 7 days
 
 
 class Daemon:
@@ -762,7 +764,6 @@ class Daemon:
 
     def _cleanup_expired_requests(self):
         """Remove expired requests and old pending directories."""
-        from datetime import datetime, timedelta, timezone
 
         # Clean up expired requests (older than REQUEST_RETENTION_HOURS)
         requests_dir = self.state_path / "requests"
@@ -839,10 +840,10 @@ class Daemon:
         self._cleanup_expired_requests()
         self._cleanup_old_processed_emails()
         self._cleanup_old_sessions()
+        self._cleanup_old_teammates_conversations()
 
     def _cleanup_old_processed_emails(self):
         """Clean up old entries from processed_emails.json."""
-        from datetime import timedelta
 
         if not self._processed_ids_file.exists():
             return
@@ -861,7 +862,6 @@ class Daemon:
 
     def _cleanup_old_sessions(self):
         """Clean up old stopped sessions."""
-        from datetime import datetime, timedelta, timezone
 
         sessions_dir = self.state_path / "sessions"
         if not sessions_dir.exists():
@@ -897,3 +897,35 @@ class Daemon:
 
         if cleaned_count > 0:
             logger.info(f"Cleaned up {cleaned_count} old sessions (older than {SESSION_RETENTION_DAYS} days)")
+
+    def _cleanup_old_teammates_conversations(self):
+        """Clean up old teammates conversations.
+
+        Removes conversations that are older than TEAMMATES_CONVERSATION_RETENTION_DAYS
+        and have status 'replied' or 'expired'.
+        """
+        cutoff_time = datetime.now(timezone.utc) - timedelta(days=TEAMMATES_CONVERSATION_RETENTION_DAYS)
+
+        for path in self.state_manager.teammates_conversations_path.glob("*.json"):
+            try:
+                with open(path) as f:
+                    data = json.load(f)
+
+                # Check created_at and status
+                created_at_str = data.get("created_at", "")
+                status = data.get("status", "pending")
+
+                if not created_at_str:
+                    continue
+
+                if created_at_str.endswith('Z'):
+                    created_at_str = created_at_str[:-1] + '+00:00'
+                created_at = datetime.fromisoformat(created_at_str)
+
+                # Only remove old and resolved conversations
+                if created_at < cutoff_time and status in ("replied", "expired"):
+                    path.unlink()
+                    logger.debug(f"Cleaned up old teammates conversation: {path.name}")
+            except Exception as e:
+                logger.warning(f"Failed to process {path}: {e}")
+                continue
