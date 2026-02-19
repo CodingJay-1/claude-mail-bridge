@@ -4,6 +4,23 @@ import tempfile
 from pathlib import Path
 
 
+def test_config_teammates_mail_list_default():
+    """Test that Config has teammates_mail_list field with default empty list."""
+    from claude_remote_control.config import Config, EmailConfig
+    config = Config(
+        email=EmailConfig(
+            smtp_host="smtp.example.com",
+            smtp_port=465,
+            imap_host="imap.example.com",
+            imap_port=993,
+            user="test@example.com",
+            password="password"
+        )
+    )
+    assert hasattr(config, 'teammates_mail_list')
+    assert config.teammates_mail_list == []
+
+
 def test_get_config_path():
     """Test getting default config path."""
     from claude_remote_control.config import get_config_path
