@@ -12,9 +12,13 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
 from claude_remote_control.presence import PresenceManager
+from claude_remote_control.paths import HOOK_LOG, ensure_dirs
+
+# Ensure directories exist
+ensure_dirs()
 
 # Setup logging
-log_file = Path.home() / ".claude-remote-control" / "hook.log"
+log_file = HOOK_LOG
 logging.basicConfig(
     filename=str(log_file),
     level=logging.INFO,
@@ -75,12 +79,15 @@ def main():
 
 - 如果是用户已在线参与 → 无需发邮件
 - 如果是复杂任务、有重要决策、用户离线且需要知道结果 → 发邮件汇报
+- 如果用户跟你说了“回来了”、“back”、“online” -> 设置presence_mode为online
+- 如果用户跟你说了“我走了”、“下线了”、“away”、“offline” -> 设置presence_mode为away
 
 ## MCP 工具调用
 ask_user_and_wait 是 MCP tool（mcp__claude-remote-control__ask_user_and_wait），直接通过工具调用：
 - question: 汇报内容或问题
 - context: 任务背景（可选）
-- timeout_minutes: 等待时间（可选，默认60分钟）
+- timeout_minutes: 等待时间（可选，默认120分钟）
+
 """
 
     # Use stderr + exit code 2 to send message to Claude

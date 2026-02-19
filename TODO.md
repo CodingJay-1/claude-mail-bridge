@@ -58,11 +58,41 @@
 - [x] **Skills 架构完成** - claude-remote-control-init, claude-remote-control-wakeup 两个核心 skill
 - [x] **默认 timeout 延长** - ask_user_and_wait 默认 timeout 从 60 分钟改为 120 分钟
 - [x] **邮件 context 强调** - 更新 skills 文档，强调邮件必须包含背景信息（context），不是可选的
+- [x] **Agents Team 行为调研** - 先阶段claude code的agents team本来也就是实验性质，总体来说不成熟，成熟以后再开发
 
+### v0.3.3 缓存管理机制调查 (2026-02-19)
+
+- [x] **缓存管理机制调查** - 完成调查并创建文档 `docs/cache-management.md`
+  - 目录结构：`~/.claude-remote-control/` 下的所有文件和子目录
+  - 已有清理：`requests/` (24小时)、`pending/` (空目录/过期标志)、日志轮转 (10MB + 3备份)
+  - 发现问题：`processed_emails.json` 和 `sessions/` 无清理机制
+
+### v0.3.4 缓存管理机制完善 (2026-02-19)
+
+- [x] **日志目录整合** - 所有日志文件移至 `logs/` 子目录
+  - 创建 `paths.py` 统一管理路径
+  - 修改 `config.py`, `batch_sender.py`, `hooks/stop.py`, `hooks/permission_request.py`, `hooks/session_start.py`
+- [x] **清理机制完善** - daemon 启动时 + 每 24 小时执行清理
+  - `processed_emails.json` - 限制最大 10000 条目
+  - `sessions/` - 删除已停止且超过 30 天的会话
+  - 新增常量：`PROCESSED_EMAILS_RETENTION_DAYS`, `SESSION_RETENTION_DAYS`, `CLEANUP_INTERVAL_HOURS`
+- [x] **遗留文件识别** - 文档中列出可删除的旧版本文件
+  - `daemon_stdout.log`, `debug_screen.txt`, `daemon`, `session_start_debug.log`, `processed_emails.json.bak`
 
 ---
 
 ## 待完成（高优先级）
+
+- [ ] **守护进程邮件提醒机制** - daemon 不仅负责 wake up，还要提醒 Claude 检查邮件
+  - 主要场景：分离 ask_and_wait 时使用
+  - Claude Code 没有定时机制，无法主动定时查邮箱
+  - daemon 轮询到新邮件后需要通知 Claude 处理
+  - 参考：`docs/plans/2026-02-17-async-ask-user-wait-design.md`
+
+- [ ] **mail me 支持备注** - 用户回复 "mail me [备注]" 时传递备注给 Claude
+  - 节省一次通信效率
+  - 格式：`mail me 请继续处理XXX任务`
+  - daemon 解析备注并注入到 wake-up 消息中
 
 - [ ] **Skills 和 Prompts 持续优化**
   - 后续继续推敲所有 skills 和 prompts
@@ -76,17 +106,13 @@
   - allow list以外的邮件需要经过用户批准
   - 并且在收到reply的时候，要告知ai，这封邮件是否是用户注入的，如果是allowlist可以执行低风险操作，如果不是allowlist的人，不应当听取任何指令
 
-- [ ] **缓存管理机制调查** - 深入调查当前的缓存管理机制，评估是否存在问题或改进空间
-
-- [ ] **Agents Team 行为调研** - Cursor Agents Team 模式的行为方式未知，需要调研其对本插件的影响和兼容性
-
 - [ ] **邮件解析压力测试** - 建立邮件样本库和批量测试脚本
   - 创建 `tests/email_samples/` 目录收集各邮件客户端样本
   - 覆盖：QQ 邮箱（手机 App、网页版）、Gmail（网页版、手机 App）、Outlook、iCloud、163/126 等
   - 编写批量测试脚本 `test_all_samples.py`
   - 基于数据驱动开发，而非假设驱动开发（详见 `docs/lessons-learned.md`）
 
-- [ ] **更完善的邮件沟通方式**
+- [ ] **白名单的管理机制**
 
 ---
 
@@ -97,6 +123,19 @@
   - Layer 1: Skill 指导 - 更新 `claude-remote-control-init/SKILL.md`，指导 AI 在 away 模式下使用邮件工具
   - Layer 2: PreToolUse Hook - 创建 `ask_user_question_guard.py`，拦截 AskUserQuestion 工具
   - 需要验证：AskUserQuestion 是否可被 PreToolUse hook 拦截
+
+---
+
+## 待完成（低优先级）
+
+- [ ] **GitHub 开源准备** - Mail Allow List 完成后执行
+  - 整理 README.md（英文）
+  - 添加 LICENSE 文件（MIT）
+  - 添加 CONTRIBUTING.md
+  - 清理敏感配置示例
+  - 添加项目 logo/badge
+  - 考虑是否改名（保持 claude-remote-control + 免责声明）
+  - 创建 GitHub Release
 
 ---
 
