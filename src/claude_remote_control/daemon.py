@@ -16,7 +16,10 @@ from .security import is_command_safe
 from .constants import (
     BATCH_ACTION_DELAY_SECONDS,
     STALE_SENDING_FLAG_SECONDS,
-    REQUEST_RETENTION_HOURS
+    REQUEST_RETENTION_HOURS,
+    PROCESSED_EMAILS_RETENTION_DAYS,
+    SESSION_RETENTION_DAYS,
+    CLEANUP_INTERVAL_HOURS
 )
 
 logger = logging.getLogger(__name__)
@@ -37,6 +40,7 @@ class Daemon:
         self.pid = os.getpid()
         self._processed_message_ids: Set[str] = self._load_processed_ids()
         self._processed_ids_file = state_path / "processed_emails.json"
+        self._last_cleanup_time: Optional[float] = None  # Track last full cleanup time
 
     def _load_processed_ids(self) -> Set[str]:
         """Load set of already processed message IDs."""
@@ -62,6 +66,10 @@ class Daemon:
         self.running = True
         signal.signal(signal.SIGTERM, self._handle_signal)
         signal.signal(signal.SIGINT, self._handle_signal)
+
+        # Run full cleanup on startup
+        logger.info("Running startup cleanup...")
+        self._run_full_cleanup()
 
         logger.info("Daemon started")
 
@@ -112,8 +120,11 @@ class Daemon:
         for reply in replies:
             self._process_reply(reply)
 
-        # Cleanup expired requests
+        # Cleanup expired requests (always)
         self._cleanup_expired_requests()
+
+        # Run full cleanup periodically (every CLEANUP_INTERVAL_HOURS)
+        self._check_periodic_cleanup()
 
     def _process_reply(self, reply: dict):
         """Process a single email reply."""
@@ -170,6 +181,50 @@ class Daemon:
             return
 
         logger.info(f"  ✓ Reply matched by {match_method}, request_id: {matched_request_id}")
+
+        # Check if this is a session or request and if it's expired/processed
+        if matched_request_id:
+            # Try as request first
+            request = self.state_manager.load_request(matched_request_id)
+            if request:
+                if request.status != "pending":
+                    reason = {
+                        "approved": "已审批",
+                        "denied": "已拒绝",
+                        "expired": "已过期"
+                    }.get(request.status, request.status)
+                    details = ""
+                    if request.resolved_at:
+                        details = f"处理时间: {request.resolved_at.astimezone().strftime('%Y-%m-%d %H:%M:%S')}"
+                    self._send_expiry_notification(reply, matched_request_id, reason, details)
+                    if message_id:
+                        self._processed_message_ids.add(message_id)
+                        self._save_processed_ids()
+                    return
+                elif request.is_expired():
+                    self._send_expiry_notification(reply, matched_request_id, "已过期",
+                        f"过期时间: {request.expires_at.astimezone().strftime('%Y-%m-%d %H:%M:%S')}")
+                    if message_id:
+                        self._processed_message_ids.add(message_id)
+                        self._save_processed_ids()
+                    return
+            else:
+                # Try as session
+                session = self.state_manager.load_session(matched_request_id)
+                if session:
+                    if session.status == "expired":
+                        self._send_expiry_notification(reply, matched_request_id, "会话已过期",
+                            "同一 tmux 中已启动新的会话，旧会话已失效。")
+                        if message_id:
+                            self._processed_message_ids.add(message_id)
+                            self._save_processed_ids()
+                        return
+                    elif session.status == "stopped":
+                        self._send_expiry_notification(reply, matched_request_id, "会话已停止")
+                        if message_id:
+                            self._processed_message_ids.add(message_id)
+                            self._save_processed_ids()
+                        return
 
         # Mark as processed BEFORE handling to prevent re-processing on error
         if message_id:
@@ -549,6 +604,43 @@ class Daemon:
         except Exception as e:
             logger.error(f"Failed to send guidance email: {e}")
 
+    def _send_expiry_notification(self, reply: dict, entity_id: str, reason: str, details: str = ""):
+        """Send notification email for expired or already processed request/session.
+
+        Args:
+            reply: The email reply dict containing 'from', 'subject' etc.
+            entity_id: The request or session ID.
+            reason: Short reason (e.g., "已过期", "已审批", "已拒绝")
+            details: Additional details (e.g., timestamp)
+        """
+        logger.info(f"Sending expiry notification for {entity_id}: {reason}")
+
+        try:
+            machine_name = self.config.machine_name or "unknown"
+
+            body = f"""[CRC] 请求已失效
+
+请求 ID: #{entity_id}
+状态: {reason}
+{details}
+此邮件无需再次回复。
+
+如果您需要继续沟通，请回复最新的会话或权限请求邮件。
+"""
+
+            subject = f"⚠️ [CRC] [{machine_name}] 请求已失效 #{entity_id}"
+
+            self.email_sender.send_email(
+                to=self.config.receiver_email,
+                subject=subject,
+                body=body
+            )
+
+            logger.info(f"Expiry notification sent for {entity_id}")
+
+        except Exception as e:
+            logger.error(f"Failed to send expiry notification: {e}")
+
     def _get_tmux_session_for_request(self, request_id: Optional[str]) -> Optional[str]:
         """Get tmux session ID for a request or session.
 
@@ -688,3 +780,83 @@ class Daemon:
                             session_dir.rmdir()
                 except Exception as e:
                     logger.warning(f"Failed to clean pending directory {session_dir}: {e}")
+
+    def _check_periodic_cleanup(self):
+        """Check if periodic cleanup should run and execute if needed."""
+        current_time = time.time()
+
+        # Initialize last cleanup time if not set
+        if self._last_cleanup_time is None:
+            self._last_cleanup_time = current_time
+            return
+
+        # Check if enough time has passed
+        hours_since_cleanup = (current_time - self._last_cleanup_time) / 3600
+        if hours_since_cleanup >= CLEANUP_INTERVAL_HOURS:
+            logger.info(f"Running periodic cleanup (last cleanup: {hours_since_cleanup:.1f} hours ago)")
+            self._run_full_cleanup()
+            self._last_cleanup_time = current_time
+
+    def _run_full_cleanup(self):
+        """Run all cleanup tasks."""
+        self._cleanup_expired_requests()
+        self._cleanup_old_processed_emails()
+        self._cleanup_old_sessions()
+
+    def _cleanup_old_processed_emails(self):
+        """Clean up old entries from processed_emails.json."""
+        from datetime import timedelta
+
+        if not self._processed_ids_file.exists():
+            return
+
+        # For processed_emails.json, we don't have timestamps,
+        # so we just limit the size to prevent unbounded growth.
+        # Keep only the most recent 10000 entries (should be plenty)
+        MAX_ENTRIES = 10000
+
+        if len(self._processed_message_ids) > MAX_ENTRIES:
+            # Convert to list, keep last MAX_ENTRIES
+            ids_list = list(self._processed_message_ids)
+            self._processed_message_ids = set(ids_list[-MAX_ENTRIES:])
+            self._save_processed_ids()
+            logger.info(f"Trimmed processed_emails.json to {MAX_ENTRIES} entries")
+
+    def _cleanup_old_sessions(self):
+        """Clean up old stopped sessions."""
+        from datetime import timedelta
+
+        sessions_dir = self.state_path / "sessions"
+        if not sessions_dir.exists():
+            return
+
+        cutoff_time = datetime.now(timezone.utc) - timedelta(days=SESSION_RETENTION_DAYS)
+        cleaned_count = 0
+
+        for path in sessions_dir.glob("*.json"):
+            try:
+                with open(path) as f:
+                    data = json.load(f)
+
+                # Check stopped_at for stopped sessions
+                stopped_at_str = data.get("stopped_at", "")
+                status = data.get("status", "")
+
+                if status == "stopped" and stopped_at_str:
+                    try:
+                        if stopped_at_str.endswith('Z'):
+                            stopped_at_str = stopped_at_str[:-1] + '+00:00'
+                        stopped_at = datetime.fromisoformat(stopped_at_str)
+
+                        if stopped_at < cutoff_time:
+                            path.unlink()
+                            cleaned_count += 1
+                            logger.debug(f"Cleaned up old session: {path.name}")
+                    except (ValueError, KeyError) as e:
+                        logger.warning(f"Failed to parse stopped_at for {path}: {e}")
+
+            except Exception as e:
+                logger.warning(f"Failed to process session {path}: {e}")
+
+        if cleaned_count > 0:
+            logger.info(f"Cleaned up {cleaned_count} old sessions (older than {SESSION_RETENTION_DAYS} days)")
