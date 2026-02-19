@@ -3,6 +3,7 @@ import asyncio
 import os
 import uuid
 import time
+import json
 from dataclasses import dataclass
 from typing import Optional
 from pathlib import Path
@@ -408,6 +409,115 @@ async def ask_teammates(
         ValueError: 邮箱不在 teammates_mail_list 中
     """
     return await _send_teammates_email(to, question, context)
+
+
+async def _check_teammates_mail(
+    machine_id: Optional[str] = None,
+    session_id: Optional[str] = None
+) -> dict:
+    """读取当前 session 的所有团队成员回复。
+
+    Args:
+        machine_id: 可选，默认使用当前 machine
+        session_id: 可选，默认使用当前 session
+
+    Returns:
+        dict with keys:
+            replies: list of reply dicts with ticket_id, sender, content, reply_time
+            count: number of replies
+    """
+    # Validate environment
+    if not os.environ.get("TMUX"):
+        raise RuntimeError(
+            "check_teammates_mail can only be used in tmux sessions. "
+            "Please start Claude Code in a tmux session to use remote control features."
+        )
+
+    # Load config
+    config_path = get_config_path()
+    if not config_path.exists():
+        raise RuntimeError(
+            "Claude Remote Control not configured. "
+            "Run 'claude-remote-control setup' first."
+        )
+
+    config = load_config(config_path)
+    tmux = TmuxController()
+
+    # Get machine_id and session_id
+    actual_machine_id = machine_id or config.machine_name
+    actual_session_id = session_id or tmux.get_current_session()
+
+    # Load all teammates conversations
+    from ....state import StateManager
+    state_manager = StateManager(Path.home() / ".claude-remote-control")
+
+    replies = []
+
+    for path in state_manager.teammates_conversations_path.glob("*.json"):
+        try:
+            with open(path) as f:
+                data = json.load(f)
+
+            # Filter by session_id (if provided)
+            conv_sender = data.get("sender", "")
+            conv_session_id = data.get("session_id", "")
+
+            # Skip if not matching session
+            if actual_session_id and actual_session_id != conv_session_id:
+                continue
+
+            # Check if sender is in teammates_mail_list
+            if conv_sender not in config.teammates_mail_list:
+                continue
+
+            # Skip if not replied
+            replied_at = data.get("replied_at")
+            if not replied_at:
+                continue
+
+            # Skip if already read
+            read_at = data.get("read_at")
+            if read_at:
+                continue
+
+            # Add to replies
+            replies.append({
+                "ticket_id": data["ticket_id"],
+                "sender": conv_sender,
+                "content": "Reply content (would fetch from email)",
+                "reply_time": replied_at
+            })
+        except Exception as e:
+            # logger.warning(f"Failed to process {path}: {e}")
+            continue
+
+    # TODO: Need to fetch actual reply content from emails
+    # For now, return the ticket IDs and sender info
+
+    return {
+        "replies": replies,
+        "count": len(replies)
+    }
+
+
+@mcp.tool
+async def check_teammates_mail(
+    machine_id: Optional[str] = None,
+    session_id: Optional[str] = None
+) -> dict:
+    """读取当前 session 的所有团队成员回复。
+
+    Args:
+        machine_id: 可选，默认使用当前 machine
+        session_id: 可选，默认使用当前 session
+
+    Returns:
+        dict with keys:
+            replies: list of reply dicts with ticket_id, sender, content, reply_time
+            count: number of replies
+    """
+    return await _check_teammates_mail(machine_id, session_id)
 
 
 if __name__ == "__main__":
