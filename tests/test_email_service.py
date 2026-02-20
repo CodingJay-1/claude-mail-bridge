@@ -533,3 +533,78 @@ class TestEmailReceiverMarkAsSeen:
         receiver.mark_as_seen([b'1', b'2', b'3'])
 
         assert mock_imap_instance.store.call_count == 3
+
+
+class TestAskTeammates:
+    @pytest.mark.asyncio
+    async def test_invalid_type_raises_error(self):
+        """Test that invalid type raises ValueError."""
+        from claude_remote_control.assets.mcps.email_system.mcp import _send_teammates_email
+        with pytest.raises(ValueError, match='type must be "question" or "conclusion"'):
+            await _send_teammates_email(
+                to="teammate@example.com",
+                title="Test",
+                background="BG",
+                content="Content",
+                type="invalid"
+            )
+
+    @pytest.mark.asyncio
+    async def test_missing_to_raises_error(self):
+        """Test that missing to raises TypeError."""
+        from claude_remote_control.assets.mcps.email_system.mcp import _send_teammates_email
+        with pytest.raises(TypeError):
+            await _send_teammates_email(
+                title="Test",
+                background="BG",
+                content="Content",
+                type="question"
+            )
+
+    @pytest.mark.asyncio
+    async def test_missing_title_raises_error(self):
+        """Test that missing title raises TypeError."""
+        from claude_remote_control.assets.mcps.email_system.mcp import _send_teammates_email
+        with pytest.raises(TypeError):
+            await _send_teammates_email(
+                to="teammate@example.com",
+                background="BG",
+                content="Content",
+                type="question"
+            )
+
+    @pytest.mark.asyncio
+    async def test_missing_background_raises_error(self):
+        """Test that missing background raises TypeError."""
+        from claude_remote_control.assets.mcps.email_system.mcp import _send_teammates_email
+        with pytest.raises(TypeError):
+            await _send_teammates_email(
+                to="teammate@example.com",
+                title="Test",
+                content="Content",
+                type="question"
+            )
+
+    @pytest.mark.asyncio
+    async def test_missing_content_raises_error(self):
+        """Test that missing content raises TypeError."""
+        from claude_remote_control.assets.mcps.email_system.mcp import _send_teammates_email
+        with pytest.raises(TypeError):
+            await _send_teammates_email(
+                to="teammate@example.com",
+                title="Test",
+                background="BG",
+                type="question"
+            )
+
+    @pytest.mark.asyncio
+    async def test_missing_type_raises_error(self):
+        """Test that missing type raises TypeError."""
+        from claude_remote_control.assets.mcps.email_system.mcp import _send_teammates_email
+        with pytest.raises(TypeError):
+            await _send_teammates_email(
+                to="teammate@example.com",
+                title="Test",
+                background="BG",
+                content="Content"
+            )

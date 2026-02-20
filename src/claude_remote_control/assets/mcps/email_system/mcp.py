@@ -4,9 +4,6 @@ import os
 import uuid
 import time
 from dataclasses import dataclass
-from typing import Optional
-from pathlib import Path
-from datetime import datetime, timezone
 from fastmcp import FastMCP
 from ....config import load_config, get_config_path
 from ....email_service import EmailSender, EmailReceiver
@@ -215,25 +212,31 @@ async def ask_user_and_wait(
 
 async def _send_teammates_email(
     to: str,
-    question: str,
-    context: Optional[str] = None,
-    title: str = ""
+    title: str,
+    background: str,
+    content: str,
+    type: str
 ) -> str:
     """Send email to teammate (non-blocking).
 
     Args:
         to: Teammate email address or alias
-        question: The question to ask
-        context: Background context
-        title: Email title (AI-generated summary)
+        title: Short summary for email subject
+        background: Context and progress status
+        content: The question or conclusion message
+        type: Must be "question" or "conclusion"
 
     Returns:
         Success message
 
     Raises:
+        ValueError: If type is invalid or email/alias not in teammates list
         RuntimeError: Not in tmux or config missing
-        ValueError: Email/alias not in teammates_mail_list
     """
+    # Validate type
+    if type not in ("question", "conclusion"):
+        raise ValueError('type must be "question" or "conclusion"')
+
     # Validate environment
     if not os.environ.get("TMUX"):
         raise RuntimeError(
@@ -261,26 +264,18 @@ async def _send_teammates_email(
         )
 
     tmux = TmuxController()
-    session_id = tmux.get_current_session() or "unknown"
 
-    # Format email with title
-    machine_name = config.machine_name or "unknown"
-    subject = f"🙏 [CRC Teammates] [{machine_name}] [tmux: {session_id}] \"{title}\""
+    # Generate ticket for traceability
+    ticket_id = _generate_ticket_id()
 
-    # Format body
-    parts = []
-    if context:
-        parts.append("## Background")
-        parts.append(context)
-        parts.append("")
+    # Format email
+    formatter = _EmailFormatter(
+        machine_name=config.machine_name or "unknown",
+        tmux_session=tmux.get_current_session() or "unknown"
+    )
 
-    parts.append("## Question")
-    parts.append(question)
-    parts.append("")
-    parts.append("---")
-    parts.append("This is a notification email. No reply needed.")
-
-    body = "\n".join(parts)
+    subject = formatter.format_subject(ticket_id, title, type, is_teammate=True)
+    body = formatter.format_body(background, content, type)
 
     # Send email
     sender = EmailSender(config.email)
@@ -292,26 +287,28 @@ async def _send_teammates_email(
 @mcp.tool
 async def ask_teammates(
     to: str,
-    question: str,
-    context: Optional[str] = None,
-    title: str = ""
+    title: str,
+    background: str,
+    content: str,
+    type: str
 ) -> str:
     """Send email to team member (non-blocking).
 
     Args:
         to: Team member's email or alias
-        question: The question to ask
-        context: Background information
-        title: Email title (AI-generated summary)
+        title: Short summary for email subject
+        background: Context and progress status
+        content: The question or conclusion message
+        type: Must be "question" or "conclusion"
 
     Returns:
         Send result
 
     Raises:
+        ValueError: If type is invalid or email/alias not in teammates_mail_list
         RuntimeError: Not in tmux or not configured
-        ValueError: Email/alias not in teammates_mail_list
     """
-    return await _send_teammates_email(to, question, context, title)
+    return await _send_teammates_email(to, title, background, content, type)
 
 
 if __name__ == "__main__":
