@@ -154,8 +154,8 @@ class TestBuildRequestDetails:
             }
         }
         result = build_request_details(req)
-        assert "命令: ls -la" in result
-        assert "说明: List files" in result
+        assert "Command: ls -la" in result
+        assert "Description: List files" in result
 
     def test_bash_command_only(self):
         """Test Bash tool with only command."""
@@ -166,7 +166,7 @@ class TestBuildRequestDetails:
             }
         }
         result = build_request_details(req)
-        assert result == "命令: git status"
+        assert result == "Command: git status"
 
     def test_write_tool(self):
         """Test Write tool details formatting."""
@@ -177,7 +177,7 @@ class TestBuildRequestDetails:
             }
         }
         result = build_request_details(req)
-        assert result == "文件: /tmp/test.py"
+        assert result == "File: /tmp/test.py"
 
     def test_edit_tool(self):
         """Test Edit tool details formatting."""
@@ -188,7 +188,7 @@ class TestBuildRequestDetails:
             }
         }
         result = build_request_details(req)
-        assert result == "文件: /home/user/code.py"
+        assert result == "File: /home/user/code.py"
 
     def test_read_tool(self):
         """Test Read tool details formatting."""
@@ -199,7 +199,7 @@ class TestBuildRequestDetails:
             }
         }
         result = build_request_details(req)
-        assert result == "文件: /etc/config"
+        assert result == "File: /etc/config"
 
     def test_unknown_tool(self):
         """Test unknown tool returns empty string."""
