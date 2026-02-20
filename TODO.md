@@ -118,11 +118,9 @@
   - 唯一性校验（email 重复、alias 重复）
   - 配置持久化（添加/删除后配置文件正确更新）
 
-- [ ] **守护进程邮件提醒机制** - daemon 不仅负责 wake up，还要提醒 Claude 检查邮件
-  - 主要场景：分离 ask_and_wait 时使用
-  - Claude Code 没有定时机制，无法主动定时查邮箱
-  - daemon 轮询到新邮件后需要通知 Claude 处理
-  - 参考：`docs/plans/2026-02-17-async-ask-user-wait-design.md`
+- [ ] **Skills 和 Prompts 持续优化**
+  - 后续继续推敲所有 skills 和 prompts
+  - 确保 AI 行为模式稳定可靠
 
 - [ ] **远程模式 AskUserQuestion 拦截** - 双层防护方案
   - 设计文档：`docs/plans/2026-02-18-remote-ask-user-question-design.md`
@@ -130,13 +128,11 @@
   - Layer 2: PreToolUse Hook - 创建 `ask_user_question_guard.py`，拦截 AskUserQuestion 工具
   - 需要验证：AskUserQuestion 是否可被 PreToolUse hook 拦截
 
-- [ ] **Mail Allow List 功能** - AI 可对 allow list 中的人发邮件
-  - 在配置中添加 `main_allow_list: ["email1@example.com", "email2@example.com"]`
-  - daemon 收到来自这些邮箱的邮件时，直接转发给AI（无需匹配 request_id）
-  - 支持场景：多人协作、代理沟通等
-  - 需要设计邮件格式和命令解析逻辑
-  - allow list以外的邮件需要经过用户批准
-  - 并且在收到reply的时候，要告知ai，这封邮件是否是用户注入的，如果是allowlist可以执行低风险操作，如果不是allowlist的人，不应当听取任何指令
+- [ ] **邮件解析压力测试** - 建立邮件样本库和批量测试脚本
+  - 创建 `tests/email_samples/` 目录收集各邮件客户端样本
+  - 覆盖：QQ 邮箱（手机 App、网页版）、Gmail（网页版、手机 App）、Outlook、iCloud、163/126 等
+  - 编写批量测试脚本 `test_all_samples.py`
+  - 基于数据驱动开发，而非假设驱动开发（详见 `docs/lessons-learned.md`）
 
 - [ ] **白名单的管理机制**
 
@@ -149,7 +145,7 @@
 
 ## 待完成（低优先级）
 
-- [ ] **GitHub 开源准备** - Mail Allow List 完成后执行
+- [ ] **GitHub 开源准备**
   - 整理 README.md（英文）
   - 添加 LICENSE 文件（MIT）
   - 添加 CONTRIBUTING.md
