@@ -176,7 +176,7 @@ async def _send_teammates_email(
     """Send email to teammate (non-blocking).
 
     Args:
-        to: Teammate email address
+        to: Teammate email address or alias
         question: The question to ask
         context: Background context
         title: Email title (AI-generated summary)
@@ -186,7 +186,7 @@ async def _send_teammates_email(
 
     Raises:
         RuntimeError: Not in tmux or config missing
-        ValueError: Email not in teammates_mail_list
+        ValueError: Email/alias not in teammates_mail_list
     """
     # Validate environment
     if not os.environ.get("TMUX"):
@@ -205,10 +205,12 @@ async def _send_teammates_email(
 
     config = load_config(config_path)
 
-    # Validate recipient is in teammates_mail_list
-    if to not in config.teammates_mail_list:
+    # Resolve email from identifier (email or alias)
+    try:
+        resolved_email = config.get_teammate_email(to)
+    except ValueError:
         raise ValueError(
-            f"Email {to} is not in teammates_mail_list. "
+            f"'{to}' is not in teammates_mail_list. "
             "Only teammates can be contacted via this method."
         )
 
@@ -236,9 +238,9 @@ async def _send_teammates_email(
 
     # Send email
     sender = EmailSender(config.email)
-    sender.send_email(to=to, subject=subject, body=body)
+    sender.send_email(to=resolved_email, subject=subject, body=body)
 
-    return f"已发送邮件给 {to}"
+    return f"已发送邮件给 {to} ({resolved_email})"
 
 
 @mcp.tool
@@ -251,7 +253,7 @@ async def ask_teammates(
     """发送邮件给团队成员（非阻塞）。
 
     Args:
-        to: 团队成员邮箱
+        to: 团队成员邮箱或别名
         question: 要问的问题
         context: 背景信息
         title: 邮件标题（AI 自己总结）
@@ -261,7 +263,7 @@ async def ask_teammates(
 
     Raises:
         RuntimeError: 不在 tmux 中或未配置
-        ValueError: 邮箱不在 teammates_mail_list 中
+        ValueError: 邮箱/别名不在 teammates_mail_list 中
     """
     return await _send_teammates_email(to, question, context, title)
 

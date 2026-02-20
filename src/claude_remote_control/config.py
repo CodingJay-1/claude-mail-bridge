@@ -2,6 +2,7 @@
 from dataclasses import dataclass, field
 from pathlib import Path
 import json
+from typing import Union
 
 
 @dataclass
@@ -22,7 +23,10 @@ class Config:
     poll_interval: int = 30
     log_file: str = "~/.claude-remote-control/logs/daemon.log"
     log_max_size_mb: int = 10
-    teammates_mail_list: list[str] = field(default_factory=list)
+    # Each teammate can be:
+    # - str (email only, for backward compatibility)
+    # - dict with {"email": str, "alias": str}
+    teammates_mail_list: list[Union[str, dict]] = field(default_factory=list)
 
     @classmethod
     def from_dict(cls, data: dict) -> "Config":
@@ -44,6 +48,47 @@ class Config:
             log_max_size_mb=data.get("log_max_size_mb", 10),
             teammates_mail_list=data.get("teammates_mail_list", [])
         )
+
+    def get_teammate_email(self, identifier: str) -> str:
+        """Get teammate email by email or alias.
+
+        Args:
+            identifier: Email address or alias
+
+        Returns:
+            Email address if found
+
+        Raises:
+            ValueError: If not found
+        """
+        for item in self.teammates_mail_list:
+            if isinstance(item, str):
+                if item == identifier:
+                    return item
+            elif isinstance(item, dict):
+                if item.get("email") == identifier or item.get("alias") == identifier:
+                    return item.get("email")
+
+        raise ValueError(f"Teammate '{identifier}' not found in list")
+
+    def is_teammate_email_exists(self, email: str) -> bool:
+        """Check if email already exists in teammates list."""
+        for item in self.teammates_mail_list:
+            if isinstance(item, str):
+                if item == email:
+                    return True
+            elif isinstance(item, dict):
+                if item.get("email") == email:
+                    return True
+        return False
+
+    def is_teammate_alias_exists(self, alias: str) -> bool:
+        """Check if alias already exists in teammates list."""
+        for item in self.teammates_mail_list:
+            if isinstance(item, dict):
+                if item.get("alias") == alias:
+                    return True
+        return False
 
 
 def get_config_path() -> Path:

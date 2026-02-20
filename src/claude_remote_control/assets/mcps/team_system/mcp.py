@@ -2,7 +2,7 @@
 import os
 from pathlib import Path
 import json
-from typing import Optional
+from typing import Optional, Union
 from fastmcp import FastMCP
 from ....config import load_config, get_config_path
 
@@ -16,18 +16,19 @@ def _validate_caller(caller_email: str, config) -> bool:
 
 def _is_local_call() -> bool:
     """Check if call is from local (non-email) source."""
-    # Local calls have a special header or environment variable
     return os.environ.get("CLAUDE_REMOTE_CONTROL_LOCAL", "") == "true"
 
 
 async def _add_to_teammates(
     email: str,
+    alias: Optional[str] = None,
     caller_email: Optional[str] = None
 ) -> str:
-    """Add email to teammates list (implementation).
+    """Add teammate to list (implementation).
 
     Args:
         email: Email to add
+        alias: Friendly name/alias (optional)
         caller_email: Caller email for permission validation
 
     Returns:
@@ -35,8 +36,8 @@ async def _add_to_teammates(
 
     Raises:
         PermissionError: Unauthorized caller
+        ValueError: Email or alias already exists
     """
-    # Load config
     config_path = get_config_path()
     if not config_path.exists():
         raise RuntimeError("Not configured")
@@ -48,25 +49,36 @@ async def _add_to_teammates(
     if actual_caller and not _validate_caller(actual_caller, config) and not _is_local_call():
         raise PermissionError(
             f"Only {config.receiver_email} can modify teammates list. "
-            "Current caller: {actual_caller}"
+            f"Current caller: {actual_caller}"
         )
 
-    # Add email if not already in list
-    if email not in config.teammates_mail_list:
+    # Check if email already exists
+    if config.is_teammate_email_exists(email):
+        raise ValueError(f"Email '{email}' already exists in teammates list")
+
+    # Check if alias already exists (if provided)
+    if alias and config.is_teammate_alias_exists(alias):
+        raise ValueError(f"Alias '{alias}' already exists in teammates list")
+
+    # Add teammate
+    if alias:
+        config.teammates_mail_list.append({"email": email, "alias": alias})
+        _save_config(config_path, config)
+        return f"Added '{alias}' ({email}) to teammates list"
+    else:
         config.teammates_mail_list.append(email)
         _save_config(config_path, config)
-
-    return f"Added {email} to teammates list"
+        return f"Added {email} to teammates list"
 
 
 async def _remove_from_teammates(
-    email: str,
+    identifier: str,
     caller_email: Optional[str] = None
 ) -> str:
-    """Remove email from teammates list (implementation).
+    """Remove teammate from list by email or alias.
 
     Args:
-        email: Email to remove
+        identifier: Email address or alias to remove
         caller_email: Caller email for permission validation
 
     Returns:
@@ -74,8 +86,8 @@ async def _remove_from_teammates(
 
     Raises:
         PermissionError: Unauthorized caller
+        ValueError: Not found
     """
-    # Load config
     config_path = get_config_path()
     if not config_path.exists():
         raise RuntimeError("Not configured")
@@ -87,42 +99,58 @@ async def _remove_from_teammates(
     if actual_caller and not _validate_caller(actual_caller, config) and not _is_local_call():
         raise PermissionError(
             f"Only {config.receiver_email} can modify teammates list. "
-            "Current caller: {actual_caller}"
+            f"Current caller: {actual_caller}"
         )
 
-    # Remove email if in list
-    if email in config.teammates_mail_list:
-        config.teammates_mail_list.remove(email)
-        _save_config(config_path, config)
+    # Find and remove by email or alias
+    for i, item in enumerate(config.teammates_mail_list):
+        if isinstance(item, str):
+            if item == identifier:
+                config.teammates_mail_list.pop(i)
+                _save_config(config_path, config)
+                return f"Removed {identifier} from teammates list"
+        elif isinstance(item, dict):
+            if item.get("email") == identifier or item.get("alias") == identifier:
+                email = item.get("email")
+                alias = item.get("alias", "")
+                config.teammates_mail_list.pop(i)
+                _save_config(config_path, config)
+                if alias:
+                    return f"Removed '{alias}' ({email}) from teammates list"
+                return f"Removed {email} from teammates list"
 
-    return f"Removed {email} from teammates list"
+    raise ValueError(f"'{identifier}' not found in teammates list")
 
 
 async def _get_teammates_list(
     caller_email: Optional[str] = None
-) -> list[str]:
-    """Get current teammates list (implementation).
+) -> list[dict]:
+    """Get current teammates list with aliases.
 
     Args:
         caller_email: Caller email for permission validation
 
     Returns:
-        Teammates email list
-
-    Raises:
-        PermissionError: Unauthorized caller (if read is restricted)
+        List of dicts with email and alias (if set)
     """
-    # Load config
     config_path = get_config_path()
     if not config_path.exists():
         raise RuntimeError("Not configured")
 
     config = load_config(config_path)
 
-    # Note: Reading is allowed without permission check
-    # Or restrict based on policy - current implementation allows all
+    # Normalize to list of dicts
+    result = []
+    for item in config.teammates_mail_list:
+        if isinstance(item, str):
+            result.append({"email": item, "alias": ""})
+        elif isinstance(item, dict):
+            result.append({
+                "email": item.get("email", ""),
+                "alias": item.get("alias", "")
+            })
 
-    return config.teammates_mail_list.copy()
+    return result
 
 
 def _save_config(config_path: Path, config):
@@ -150,57 +178,58 @@ def _save_config(config_path: Path, config):
 @mcp.tool
 async def add_to_teammates(
     email: str,
+    alias: Optional[str] = None,
     caller_email: Optional[str] = None
 ) -> str:
-    """添加邮箱到团队成员列表。
+    """添加队友到团队成员列表。
 
     Args:
-        email: 要添加的邮箱
+        email: 邮箱地址
+        alias: 友好名称/别名（可选）
         caller_email: 调用者邮箱（用于权限验证）
 
     Returns:
-        Success message
+        成功消息
 
     Raises:
         PermissionError: 非授权调用者
+        ValueError: 邮箱或别名已存在
     """
-    return await _add_to_teammates(email, caller_email)
+    return await _add_to_teammates(email, alias, caller_email)
 
 
 @mcp.tool
 async def remove_from_teammates(
-    email: str,
+    identifier: str,
     caller_email: Optional[str] = None
 ) -> str:
-    """从团队成员列表移除邮箱。
+    """从团队成员列表移除队友（支持邮箱或别名）。
 
     Args:
-        email: 要移除的邮箱
+        identifier: 邮箱地址或别名
         caller_email: 调用者邮箱（用于权限验证）
 
     Returns:
-        Success message
+        成功消息
 
     Raises:
         PermissionError: 非授权调用者
+        ValueError: 未找到
     """
-    return await _remove_from_teammates(email, caller_email)
+    return await _remove_from_teammates(identifier, caller_email)
 
 
 @mcp.tool
 async def get_teammates_list(
     caller_email: Optional[str] = None
-) -> list[str]:
+) -> list[dict]:
     """获取当前团队成员列表。
 
     Args:
         caller_email: 调用者邮箱（用于权限验证）
 
     Returns:
-        Teammates email list
-
-    Raises:
-        PermissionError: 非授权调用者（读取受限时）
+        队友列表，每项包含 email 和 alias
     """
     return await _get_teammates_list(caller_email)
 

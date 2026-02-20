@@ -120,7 +120,7 @@ def test_cli_teammates_remove_not_found(mock_get_config_path):
 
         result = runner.invoke(main, ['teammates', 'remove', 'nonexistent@example.com'])
         assert result.exit_code == 0
-        assert 'not in' in result.output.lower()
+        assert 'not found' in result.output.lower()
 
 
 @patch('claude_remote_control.config.get_config_path')
