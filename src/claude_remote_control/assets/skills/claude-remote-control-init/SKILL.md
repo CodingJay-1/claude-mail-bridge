@@ -57,7 +57,7 @@ When user status is `away`:
 Use this tool to ask questions or report progress to the user.
 
 **Required Parameters:**
-- `title`: Short summary for email subject
+- `subject`: Short summary for email subject
 - `background`: Context and progress status
 - `content`: The question or conclusion message
 - `type`: Must be `"question"` or `"conclusion"`
@@ -73,7 +73,7 @@ Use this tool when user explicitly specifies a teammate's email/alias and messag
 
 **Required Parameters:**
 - `to`: Teammate's email or alias
-- `title`: Short summary for email subject
+- `subject`: Short summary for email subject
 - `background`: Context and progress status
 - `content`: The question or conclusion message
 - `type`: Must be `"question"` or `"conclusion"`
@@ -87,7 +87,7 @@ Use this tool when user explicitly specifies a teammate's email/alias and messag
 ```bash
 # Asking a question to user
 ask_user_and_wait(
-  title="Auth method decision",
+  subject="Auth method decision",
   background="Task: Implement authentication\n\n✅ Login UI completed\n🔄 Token logic in progress",
   content="Should I use JWT or session-based auth?",
   type="question"
@@ -95,7 +95,7 @@ ask_user_and_wait(
 
 # Reporting completion to user
 ask_user_and_wait(
-  title="Feature completed",
+  subject="Feature completed",
   background="Task: User authentication\n\n✅ All components done",
   content="Authentication feature is fully implemented and tested.",
   type="conclusion"
@@ -104,7 +104,7 @@ ask_user_and_wait(
 # Notifying teammate
 ask_teammates(
   to="john",
-  title="Code review needed",
+  subject="Code review needed",
   background="PR #123 is ready for review",
   content="Please review the authentication module changes.",
   type="question"

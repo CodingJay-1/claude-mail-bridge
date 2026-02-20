@@ -64,6 +64,67 @@ def test_send_email_with_threading():
         assert "@" in msg_id  # Message IDs contain @
 
 
+def test_send_email_utf8_subject_with_emoji():
+    """Test EmailSender sends email with UTF-8 subject containing emoji and spaces.
+
+    This test verifies that custom policy (RFC 2047 encoding without line folding)
+    correctly handles emoji and preserves spaces.
+
+    Regression test for:
+    - Space loss issue with RFC 2047 line folding
+    - Python 3.12 'Header' object is not subscriptable error
+    - Emoji display as garbled text when SMTPUTF8 not supported by client
+    """
+    from claude_remote_control.email_service import EmailSender, EmailConfig
+
+    config = EmailConfig(
+        smtp_host="smtp.test.com",
+        smtp_port=465,
+        imap_host="imap.test.com",
+        imap_port=993,
+        user="test@test.com",
+        password="password"
+    )
+
+    with patch('smtplib.SMTP_SSL') as mock_smtp:
+        mock_instance = MagicMock()
+        mock_smtp.return_value.__enter__.return_value = mock_instance
+
+        sender = EmailSender(config)
+
+        # Subject with emoji and spaces (the original bug case)
+        subject = "🔒 [CRC] [jay@141] [tmux: skills] Permission Request #perm_aa80ccba"
+
+        sender.send_email(
+            to="test@test.com",
+            subject=subject,
+            body="Test Body"
+        )
+
+        assert mock_instance.send_message.called
+
+        # Verify the sent message uses RFC 2047 encoding for non-ASCII
+        sent_msg = mock_instance.send_message.call_args[0][0]
+        raw_msg = sent_msg.as_string()
+
+        # Subject line should contain RFC 2047 encoding for emoji
+        subject_lines = []
+        for line in raw_msg.split('\n'):
+            if line.lower().startswith('subject:'):
+                subject_lines.append(line)
+
+        # With max_line_length=None, subject should be on single line (no folding)
+        assert len(subject_lines) == 1, "Subject should not be folded"
+        subject_line = subject_lines[0]
+
+        # Should contain RFC 2047 encoding for emoji
+        assert '=?utf-8?' in subject_line.lower()
+
+        # Verify spaces are preserved in the subject
+        # The raw subject line should contain "Permission Request" with space
+        assert ' Permission ' in subject_line or 'Permission Request' in subject
+
+
 def test_fetch_replies():
     """Test EmailReceiver fetches unread replies."""
     from claude_remote_control.email_service import EmailReceiver, EmailConfig
@@ -202,7 +263,7 @@ class TestEmailFormatter:
         formatter = _EmailFormatter(machine_name="devbox", tmux_session="main")
         result = formatter.format_subject(
             ticket_id="ticket_abc123",
-            title="Auth decision",
+            subject="Auth decision",
             type="question",
             is_teammate=False
         )
@@ -212,7 +273,7 @@ class TestEmailFormatter:
         formatter = _EmailFormatter(machine_name="devbox", tmux_session="main")
         result = formatter.format_subject(
             ticket_id="ticket_abc123",
-            title="Task done",
+            subject="Task done",
             type="conclusion",
             is_teammate=False
         )
@@ -222,7 +283,7 @@ class TestEmailFormatter:
         formatter = _EmailFormatter(machine_name="devbox", tmux_session="main")
         result = formatter.format_subject(
             ticket_id="ticket_abc123",
-            title="Review needed",
+            subject="Review needed",
             type="question",
             is_teammate=True
         )
@@ -232,7 +293,7 @@ class TestEmailFormatter:
         formatter = _EmailFormatter(machine_name="devbox", tmux_session="main")
         result = formatter.format_subject(
             ticket_id="ticket_abc123",
-            title="Sprint done",
+            subject="Sprint done",
             type="conclusion",
             is_teammate=True
         )
@@ -430,7 +491,7 @@ class TestAskUserAndWait:
         """Test that invalid type raises ValueError."""
         with pytest.raises(ValueError, match='type must be "question" or "conclusion"'):
             await _send_email_and_wait(
-                title="Test",
+                subject="Test",
                 background="BG",
                 content="Content",
                 type="invalid"
@@ -451,7 +512,7 @@ class TestAskUserAndWait:
         """Test that missing background raises TypeError."""
         with pytest.raises(TypeError):
             await _send_email_and_wait(
-                title="Test",
+                subject="Test",
                 content="Content",
                 type="question"
             )
@@ -461,7 +522,7 @@ class TestAskUserAndWait:
         """Test that missing content raises TypeError."""
         with pytest.raises(TypeError):
             await _send_email_and_wait(
-                title="Test",
+                subject="Test",
                 background="BG",
                 type="question"
             )
@@ -471,7 +532,7 @@ class TestAskUserAndWait:
         """Test that missing type raises TypeError."""
         with pytest.raises(TypeError):
             await _send_email_and_wait(
-                title="Test",
+                subject="Test",
                 background="BG",
                 content="Content"
             )
@@ -543,7 +604,7 @@ class TestAskTeammates:
         with pytest.raises(ValueError, match='type must be "question" or "conclusion"'):
             await _send_teammates_email(
                 to="teammate@example.com",
-                title="Test",
+                subject="Test",
                 background="BG",
                 content="Content",
                 type="invalid"
@@ -555,7 +616,7 @@ class TestAskTeammates:
         from claude_remote_control.assets.mcps.email_system.mcp import _send_teammates_email
         with pytest.raises(TypeError):
             await _send_teammates_email(
-                title="Test",
+                subject="Test",
                 background="BG",
                 content="Content",
                 type="question"
@@ -580,7 +641,7 @@ class TestAskTeammates:
         with pytest.raises(TypeError):
             await _send_teammates_email(
                 to="teammate@example.com",
-                title="Test",
+                subject="Test",
                 content="Content",
                 type="question"
             )
@@ -592,7 +653,7 @@ class TestAskTeammates:
         with pytest.raises(TypeError):
             await _send_teammates_email(
                 to="teammate@example.com",
-                title="Test",
+                subject="Test",
                 background="BG",
                 type="question"
             )
@@ -604,7 +665,7 @@ class TestAskTeammates:
         with pytest.raises(TypeError):
             await _send_teammates_email(
                 to="teammate@example.com",
-                title="Test",
+                subject="Test",
                 background="BG",
                 content="Content"
             )

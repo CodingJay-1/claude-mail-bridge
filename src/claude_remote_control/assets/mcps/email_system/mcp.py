@@ -27,7 +27,7 @@ class _EmailFormatter:
     def format_subject(
         self,
         ticket_id: str,
-        title: str,
+        subject: str,
         type: str,
         is_teammate: bool = False
     ) -> str:
@@ -35,7 +35,7 @@ class _EmailFormatter:
 
         Args:
             ticket_id: Unique ticket identifier for email threading
-            title: Short summary for the email subject
+            subject: Short summary for the email subject
             type: Must be "question" or "conclusion"
             is_teammate: True for teammate emails (🙏), False for user emails (🎫)
 
@@ -46,7 +46,7 @@ class _EmailFormatter:
         prefix = "[CRC Teammates]" if is_teammate else "[CRC]"
         type_emoji = "❓" if type == "question" else "🏁"
         type_label = "Question" if type == "question" else "Conclusion"
-        return f"{emoji} {prefix} [{self.machine_name}] [tmux: {self.tmux_session}] {type_emoji}{type_label} #{ticket_id}# ({title})"
+        return f"{emoji} {prefix} [{self.machine_name}] [tmux: {self.tmux_session}] {type_emoji}{type_label} #{ticket_id}# ({subject})"
 
     def format_body(self, background: str, content: str, type: str) -> str:
         """Format email body with emoji prefixes.
@@ -79,7 +79,7 @@ class _EmailFormatter:
 
 
 async def _send_email_and_wait(
-    title: str,
+    subject: str,
     background: str,
     content: str,
     type: str,
@@ -88,7 +88,7 @@ async def _send_email_and_wait(
     """Send email and wait for reply.
 
     Args:
-        title: Short summary for email subject
+        subject: Short summary for email subject
         background: Context and progress status
         content: The question or conclusion message
         type: Must be "question" or "conclusion"
@@ -133,7 +133,7 @@ async def _send_email_and_wait(
         tmux_session=tmux.get_current_session() or "unknown"
     )
 
-    subject = formatter.format_subject(ticket_id, title, type, is_teammate=False)
+    subject = formatter.format_subject(ticket_id, subject, type, is_teammate=False)
     body = formatter.format_body(background, content, type)
 
     # Send email
@@ -181,7 +181,7 @@ async def _send_email_and_wait(
 
 @mcp.tool
 async def ask_user_and_wait(
-    title: str,
+    subject: str,
     background: str,
     content: str,
     type: str,
@@ -193,7 +193,7 @@ async def ask_user_and_wait(
     with #ticket_xxx ID, then blocks waiting for user's reply.
 
     Args:
-        title: Short summary for email subject
+        subject: Short summary for email subject
         background: Context and progress status
         content: The question or conclusion message
         type: Must be "question" or "conclusion"
@@ -207,12 +207,12 @@ async def ask_user_and_wait(
         RuntimeError: Not in tmux environment or not configured
         TimeoutError: No reply received within timeout
     """
-    return await _send_email_and_wait(title, background, content, type, timeout_minutes)
+    return await _send_email_and_wait(subject, background, content, type, timeout_minutes)
 
 
 async def _send_teammates_email(
     to: str,
-    title: str,
+    subject: str,
     background: str,
     content: str,
     type: str
@@ -221,7 +221,7 @@ async def _send_teammates_email(
 
     Args:
         to: Teammate email address or alias
-        title: Short summary for email subject
+        subject: Short summary for email subject
         background: Context and progress status
         content: The question or conclusion message
         type: Must be "question" or "conclusion"
@@ -274,7 +274,7 @@ async def _send_teammates_email(
         tmux_session=tmux.get_current_session() or "unknown"
     )
 
-    subject = formatter.format_subject(ticket_id, title, type, is_teammate=True)
+    subject = formatter.format_subject(ticket_id, subject, type, is_teammate=True)
     body = formatter.format_body(background, content, type)
 
     # Send email
@@ -287,7 +287,7 @@ async def _send_teammates_email(
 @mcp.tool
 async def ask_teammates(
     to: str,
-    title: str,
+    subject: str,
     background: str,
     content: str,
     type: str
@@ -296,7 +296,7 @@ async def ask_teammates(
 
     Args:
         to: Team member's email or alias
-        title: Short summary for email subject
+        subject: Short summary for email subject
         background: Context and progress status
         content: The question or conclusion message
         type: Must be "question" or "conclusion"
@@ -308,7 +308,7 @@ async def ask_teammates(
         ValueError: If type is invalid or email/alias not in teammates_mail_list
         RuntimeError: Not in tmux or not configured
     """
-    return await _send_teammates_email(to, title, background, content, type)
+    return await _send_teammates_email(to, subject, background, content, type)
 
 
 if __name__ == "__main__":

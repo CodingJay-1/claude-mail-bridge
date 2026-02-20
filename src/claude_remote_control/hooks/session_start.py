@@ -130,7 +130,7 @@ Reply "mail me" to communicate with Claude via email
 """
 
         machine_name = config.machine_name or "unknown"
-        subject = f"🚀 [CRC] [{machine_name}] [tmux: {session.tmux_session}] Session started #{session_id}"
+        subject = f"🚀 [CRC] [{machine_name}] [tmux: {session.tmux_session}] Session Started #{session_id}"
 
         msg_id = sender.send_email(
             to=config.receiver_email,

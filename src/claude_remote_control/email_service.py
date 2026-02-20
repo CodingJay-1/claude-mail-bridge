@@ -1,6 +1,6 @@
 """Email services for SMTP sending and IMAP receiving."""
 from email.message import EmailMessage
-from email.policy import SMTPUTF8
+from email.policy import EmailPolicy
 import smtplib
 import ssl
 import imaplib
@@ -12,6 +12,11 @@ from datetime import datetime, timedelta
 from typing import Optional
 import time
 import uuid
+
+# Custom policy: RFC 2047 encoding with high max_line_length to prevent folding
+# This prevents space loss when mail clients parse folded subject lines
+# RFC 5322 allows up to 998 characters per line
+_EMAIL_POLICY = EmailPolicy(max_line_length=998)
 
 
 @dataclass
@@ -42,7 +47,9 @@ class EmailSender:
         We generate our own Message-ID to avoid relying on IMAP Sent folder sync.
         QQ Mail sometimes has delays or issues with IMAP sync.
         """
-        msg = EmailMessage(policy=SMTPUTF8)
+        # Use custom policy: RFC 2047 encoding without line folding
+        # This prevents space loss when mail clients parse folded subject lines
+        msg = EmailMessage(policy=_EMAIL_POLICY)
         msg['From'] = self.config.user
         msg['To'] = to
         msg['Subject'] = subject

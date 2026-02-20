@@ -106,6 +106,16 @@
   - 支持通过邮箱或 alias 发送邮件
 - [x] **测试验证** - 添加队友并成功发送测试邮件
 
+- [x] **Prompts 英文化** - 将所有中文改成英文
+  - 匹配 GitHub 开源需求
+  - 英文对 Claude 理解更有帮助
+  - 涉及：skills、hooks、MCP tool docstrings、邮件内容、CLI 输出等
+  - 面向用户的输出也英化
+
+- [x] 小bug
+  - 问题：subject = f"🔒 [CRC] [{machine_name}] [tmux: {tmux_session}] Permission request #{request.id}" 最终收到的邮件是 “🔒 [CRC] [jay@141] [tmux: skills] Permissionrequest #perm_37bd31eb
+” 空格缺失问题
+  - cursor 的回复：Python 的 EmailMessage 默认用 email.policy.default（utf8=False），遇到非 ASCII 就走 RFC 2047 编码导致折行吞空格。可以改用 email.policy.SMTPUTF8 或者手动设置 utf8=True，让 Subject 直接以 UTF-8 原文发送，不做 RFC 2047 编码：
 
 ---
 
@@ -122,17 +132,17 @@
   - 后续继续推敲所有 skills 和 prompts
   - 确保 AI 行为模式稳定可靠
 
-- [ ] **远程模式 AskUserQuestion 拦截** - 双层防护方案
-  - 设计文档：`docs/plans/2026-02-18-remote-ask-user-question-design.md`
-  - Layer 1: Skill 指导 - 更新 `claude-remote-control-init/SKILL.md`，指导 AI 在 away 模式下使用邮件工具
-  - Layer 2: PreToolUse Hook - 创建 `ask_user_question_guard.py`，拦截 AskUserQuestion 工具
-  - 需要验证：AskUserQuestion 是否可被 PreToolUse hook 拦截
-
 - [ ] **邮件解析压力测试** - 建立邮件样本库和批量测试脚本
   - 创建 `tests/email_samples/` 目录收集各邮件客户端样本
   - 覆盖：QQ 邮箱（手机 App、网页版）、Gmail（网页版、手机 App）、Outlook、iCloud、163/126 等
   - 编写批量测试脚本 `test_all_samples.py`
   - 基于数据驱动开发，而非假设驱动开发（详见 `docs/lessons-learned.md`）
+
+- [ ] **远程模式 AskUserQuestion 拦截** - 双层防护方案
+  - 设计文档：`docs/plans/2026-02-18-remote-ask-user-question-design.md`
+  - Layer 1: Skill 指导 - 更新 `claude-remote-control-init/SKILL.md`，指导 AI 在 away 模式下使用邮件工具
+  - Layer 2: PreToolUse Hook - 创建 `ask_user_question_guard.py`，拦截 AskUserQuestion 工具
+  - 需要验证：AskUserQuestion 是否可被 PreToolUse hook 拦截
 
 - [ ] **勿扰模式 MCP 工具** - 让 AI 可以设置勿扰模式
   - 提供 MCP 工具让 AI 控制 do-not-disturb 模式
@@ -148,11 +158,6 @@
   - 提供快速配置脚本（如 `setup-permission.py`），自动添加低风险操作的 setting
   - 快速配置脚本默认不安装，用户通过 CLI 选择安装
 
-- [ ] **Prompts 英文化** - 将所有中文改成英文
-  - 匹配 GitHub 开源需求
-  - 英文对 Claude 理解更有帮助
-  - 涉及：skills、hooks、MCP tool docstrings、邮件内容、CLI 输出等
-  - 面向用户的输出也英化
 
 ---
 

@@ -379,7 +379,7 @@ Reply mail me to deny and communicate with Claude via email
     logger.info(f"Sending email to: {config.receiver_email}")
 
     machine_name = config.machine_name or "unknown"
-    subject = f"🔒 [CRC] [{machine_name}] [tmux: {tmux_session}] Permission request #{request.id}"
+    subject = f"🔒 [CRC] [{machine_name}] [tmux: {tmux_session}] Permission Request #{request.id}"
     logger.info(f"Email subject: {subject}")
 
     msg_id = sender.send_email(
