@@ -136,6 +136,11 @@
 
 - [ ] **白名单的管理机制**
 
+- [ ] **Prompts 英文化** - 将所有中文注入的 prompt 改成英文
+  - 匹配 GitHub 开源需求
+  - 英文对 Claude 理解更有帮助
+  - 涉及：skills、hooks、MCP tool docstrings 等
+
 ---
 
 ## 待完成（中优先级）
