@@ -193,7 +193,6 @@ def test_get_text_body_plain():
 
 
 import pytest
-import imaplib
 from claude_remote_control.assets.mcps.email_system.mcp import _EmailFormatter
 
 

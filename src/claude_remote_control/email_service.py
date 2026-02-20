@@ -1,5 +1,6 @@
 """Email services for SMTP sending and IMAP receiving."""
 from email.message import EmailMessage
+from email.policy import SMTPUTF8
 import smtplib
 import ssl
 import imaplib
@@ -41,7 +42,7 @@ class EmailSender:
         We generate our own Message-ID to avoid relying on IMAP Sent folder sync.
         QQ Mail sometimes has delays or issues with IMAP sync.
         """
-        msg = EmailMessage()
+        msg = EmailMessage(policy=SMTPUTF8)
         msg['From'] = self.config.user
         msg['To'] = to
         msg['Subject'] = subject

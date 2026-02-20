@@ -34,7 +34,17 @@ class _EmailFormatter:
         type: str,
         is_teammate: bool = False
     ) -> str:
-        """Format email subject with unified format."""
+        """Format email subject with unified format.
+
+        Args:
+            ticket_id: Unique ticket identifier for email threading
+            title: Short summary for the email subject
+            type: Must be "question" or "conclusion"
+            is_teammate: True for teammate emails (🙏), False for user emails (🎫)
+
+        Returns:
+            Formatted subject string with emoji prefixes
+        """
         emoji = "🙏" if is_teammate else "🎫"
         prefix = "[CRC Teammates]" if is_teammate else "[CRC]"
         type_emoji = "❓" if type == "question" else "🏁"
@@ -42,7 +52,16 @@ class _EmailFormatter:
         return f"{emoji} {prefix} [{self.machine_name}] [tmux: {self.tmux_session}] {type_emoji}{type_label} #{ticket_id}# ({title})"
 
     def format_body(self, background: str, content: str, type: str) -> str:
-        """Format email body with emoji prefixes."""
+        """Format email body with emoji prefixes.
+
+        Args:
+            background: Context and progress status for the email
+            content: The question or conclusion message
+            type: Must be "question" or "conclusion"
+
+        Returns:
+            Formatted body string with Background and Question/Conclusion sections
+        """
         type_emoji = "❓" if type == "question" else "🏁"
         type_label = "Question" if type == "question" else "Conclusion"
 
