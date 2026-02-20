@@ -82,24 +82,33 @@ class _EmailFormatter:
 
 
 async def _send_email_and_wait(
-    question: str,
-    context: Optional[str] = None,
+    title: str,
+    background: str,
+    content: str,
+    type: str,
     timeout_minutes: int = 120
 ) -> str:
     """Send email and wait for reply.
 
     Args:
-        question: The question to ask
-        context: Background context
+        title: Short summary for email subject
+        background: Context and progress status
+        content: The question or conclusion message
+        type: Must be "question" or "conclusion"
         timeout_minutes: Maximum wait time
 
     Returns:
         User's reply content
 
     Raises:
+        ValueError: If type is invalid
         RuntimeError: If not in tmux or config missing
         TimeoutError: If no reply within timeout
     """
+    # Validate type
+    if type not in ("question", "conclusion"):
+        raise ValueError('type must be "question" or "conclusion"')
+
     # Validate environment
     if not os.environ.get("TMUX"):
         raise RuntimeError(
@@ -127,8 +136,8 @@ async def _send_email_and_wait(
         tmux_session=tmux.get_current_session() or "unknown"
     )
 
-    subject = formatter.format_subject(ticket_id)
-    body = formatter.format_body(question, context)
+    subject = formatter.format_subject(ticket_id, title, type, is_teammate=False)
+    body = formatter.format_body(background, content, type)
 
     # Send email
     sender = EmailSender(config.email)
@@ -143,9 +152,9 @@ async def _send_email_and_wait(
     start_time = time.time()
     timeout_seconds = timeout_minutes * 60
     poll_count = 0
-    FAST_POLL_INTERVAL = 20  # seconds
-    FAST_POLL_COUNT = 6  # 6 * 20s = 2 minutes
-    SLOW_POLL_INTERVAL = 60  # seconds
+    FAST_POLL_INTERVAL = 20
+    FAST_POLL_COUNT = 6
+    SLOW_POLL_INTERVAL = 60
 
     while time.time() - start_time < timeout_seconds:
         replies = await asyncio.to_thread(receiver.fetch_unread_replies)
@@ -175,8 +184,10 @@ async def _send_email_and_wait(
 
 @mcp.tool
 async def ask_user_and_wait(
-    question: str,
-    context: Optional[str] = None,
+    title: str,
+    background: str,
+    content: str,
+    type: str,
     timeout_minutes: int = 120
 ) -> str:
     """Send email to ask user and wait for reply.
@@ -185,18 +196,21 @@ async def ask_user_and_wait(
     with #ticket_xxx ID, then blocks waiting for user's reply.
 
     Args:
-        question: The question to ask the user
-        context: Background information explaining why this question is asked
+        title: Short summary for email subject
+        background: Context and progress status
+        content: The question or conclusion message
+        type: Must be "question" or "conclusion"
         timeout_minutes: Maximum wait time in minutes
 
     Returns:
         User's reply content
 
     Raises:
+        ValueError: If type is not "question" or "conclusion"
         RuntimeError: Not in tmux environment or not configured
         TimeoutError: No reply received within timeout
     """
-    return await _send_email_and_wait(question, context, timeout_minutes)
+    return await _send_email_and_wait(title, background, content, type, timeout_minutes)
 
 
 async def _send_teammates_email(

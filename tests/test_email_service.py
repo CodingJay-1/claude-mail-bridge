@@ -193,7 +193,8 @@ def test_get_text_body_plain():
 
 
 import pytest
-from claude_remote_control.assets.mcps.email_system.mcp import _EmailFormatter
+from unittest.mock import patch, AsyncMock
+from claude_remote_control.assets.mcps.email_system.mcp import _EmailFormatter, _send_email_and_wait
 
 
 class TestEmailFormatter:
@@ -421,6 +422,59 @@ class TestEmailReceiverPeekMode:
         receiver.fetch_unread_replies()
 
         mock_imap_instance.store.assert_not_called()
+
+
+class TestAskUserAndWait:
+    @pytest.mark.asyncio
+    async def test_invalid_type_raises_error(self):
+        """Test that invalid type raises ValueError."""
+        with pytest.raises(ValueError, match='type must be "question" or "conclusion"'):
+            await _send_email_and_wait(
+                title="Test",
+                background="BG",
+                content="Content",
+                type="invalid"
+            )
+
+    @pytest.mark.asyncio
+    async def test_missing_title_raises_error(self):
+        """Test that missing title raises TypeError."""
+        with pytest.raises(TypeError):
+            await _send_email_and_wait(
+                background="BG",
+                content="Content",
+                type="question"
+            )
+
+    @pytest.mark.asyncio
+    async def test_missing_background_raises_error(self):
+        """Test that missing background raises TypeError."""
+        with pytest.raises(TypeError):
+            await _send_email_and_wait(
+                title="Test",
+                content="Content",
+                type="question"
+            )
+
+    @pytest.mark.asyncio
+    async def test_missing_content_raises_error(self):
+        """Test that missing content raises TypeError."""
+        with pytest.raises(TypeError):
+            await _send_email_and_wait(
+                title="Test",
+                background="BG",
+                type="question"
+            )
+
+    @pytest.mark.asyncio
+    async def test_missing_type_raises_error(self):
+        """Test that missing type raises TypeError."""
+        with pytest.raises(TypeError):
+            await _send_email_and_wait(
+                title="Test",
+                background="BG",
+                content="Content"
+            )
 
 
 class TestEmailReceiverMarkAsSeen:
