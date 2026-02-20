@@ -73,7 +73,8 @@ class EmailSender:
         question: str,
         context: Optional[str] = None,
         machine_id: str = "",
-        tmux_session: str = ""
+        tmux_session: str = "",
+        title: str = ""
     ) -> str:
         """Send email to teammate.
 
@@ -83,12 +84,13 @@ class EmailSender:
             context: Background context (optional)
             machine_id: Machine name for subject
             tmux_session: Tmux session name for subject
+            title: Email title (AI-generated summary)
 
         Returns:
             Message-ID of sent email
         """
-        # Format subject: 🙏 [CRC Teammates] AskForHelp: [{machine_id}] [tmux: {tmux_session}]
-        subject = f"🙏 [CRC Teammates] AskForHelp: [{machine_id}] [tmux: {tmux_session}]"
+        # Format subject: 🙏 [CRC Teammates] [{machine_id}] [tmux: {tmux_session}] "{title}"
+        subject = f"🙏 [CRC Teammates] [{machine_id}] [tmux: {tmux_session}] \"{title}\""
 
         # Format body
         parts = []

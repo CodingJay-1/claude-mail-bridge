@@ -170,7 +170,8 @@ async def ask_user_and_wait(
 async def _send_teammates_email(
     to: str,
     question: str,
-    context: Optional[str] = None
+    context: Optional[str] = None,
+    title: str = ""
 ) -> str:
     """Send email to teammate (non-blocking).
 
@@ -178,9 +179,10 @@ async def _send_teammates_email(
         to: Teammate email address
         question: The question to ask
         context: Background context
+        title: Email title (AI-generated summary)
 
     Returns:
-        ticket_id of the sent email
+        Success message
 
     Raises:
         RuntimeError: Not in tmux or config missing
@@ -213,9 +215,9 @@ async def _send_teammates_email(
     tmux = TmuxController()
     session_id = tmux.get_current_session() or "unknown"
 
-    # Format email
+    # Format email with title
     machine_name = config.machine_name or "unknown"
-    subject = f"🙏 [CRC Teammates] AskForHelp: [{machine_name}] [tmux: {session_id}]"
+    subject = f"🙏 [CRC Teammates] [{machine_name}] [tmux: {session_id}] \"{title}\""
 
     # Format body
     parts = []
@@ -236,15 +238,15 @@ async def _send_teammates_email(
     sender = EmailSender(config.email)
     sender.send_email(to=to, subject=subject, body=body)
 
-    # Return ticket_id for compatibility
-    return _generate_ticket_id()
+    return f"已发送邮件给 {to}"
 
 
 @mcp.tool
 async def ask_teammates(
     to: str,
     question: str,
-    context: Optional[str] = None
+    context: Optional[str] = None,
+    title: str = ""
 ) -> str:
     """发送邮件给团队成员（非阻塞）。
 
@@ -252,15 +254,16 @@ async def ask_teammates(
         to: 团队成员邮箱
         question: 要问的问题
         context: 背景信息
+        title: 邮件标题（AI 自己总结）
 
     Returns:
-        ticket_id
+        发送结果
 
     Raises:
         RuntimeError: 不在 tmux 中或未配置
         ValueError: 邮箱不在 teammates_mail_list 中
     """
-    return await _send_teammates_email(to, question, context)
+    return await _send_teammates_email(to, question, context, title)
 
 
 if __name__ == "__main__":
