@@ -27,7 +27,7 @@ from claude_remote_control.paths import BATCH_SENDER_LOG, ensure_dirs
 # Ensure directories exist
 ensure_dirs()
 
-# 设置日志
+# Setup logging
 log_file = BATCH_SENDER_LOG
 logging.basicConfig(
     level=logging.DEBUG,
@@ -93,13 +93,13 @@ def build_request_details(req: dict) -> str:
     if tool == "Bash":
         command = request_data.get("command", "")
         description = request_data.get("description", "")
-        details = f"命令: {command}" if command else ""
+        details = f"Command: {command}" if command else ""
         if description:
-            details += f"\n说明: {description}" if details else f"说明: {description}"
+            details += f"\nDescription: {description}" if details else f"Description: {description}"
         return details.strip()
     elif tool in ("Write", "Edit", "Read"):
         file_path = request_data.get("file_path", "")
-        return f"文件: {file_path}" if file_path else ""
+        return f"File: {file_path}" if file_path else ""
     else:
         return ""
 
@@ -123,17 +123,17 @@ def send_single_email(
     tool_details = ""
     if tool == "Bash":
         if command:
-            tool_details += f"命令: {command}\n"
+            tool_details += f"Command: {command}\n"
         if description:
-            tool_details += f"说明: {description}"
+            tool_details += f"Description: {description}"
     elif tool in ("Write", "Edit"):
         file_path = request_data.get("file_path", "")
         if file_path:
-            tool_details = f"文件: {file_path}"
+            tool_details = f"File: {file_path}"
     elif tool == "Read":
         file_path = request_data.get("file_path", "")
         if file_path:
-            tool_details = f"文件: {file_path}"
+            tool_details = f"File: {file_path}"
 
     tool_details = tool_details.strip() if tool_details else ""
 
@@ -149,26 +149,26 @@ def send_single_email(
         except ValueError:
             expiry_time = expires_at_str
 
-    body = f"""[CRC] 权限请求 #{request_id}
+    body = f"""[CRC] Permission request #{request_id}
 
-时间: {request.get("created_at", "")}
-工具: {tool}{chr(10) + tool_details if tool_details else ''}
-过期时间: {expiry_time}
+Time: {request.get("created_at", "")}
+Tool: {tool}{chr(10) + tool_details if tool_details else ''}
+Expires at: {expiry_time}
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-当前终端内容（最后 100 行）
+Current terminal content (last 100 lines)
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 {screen_content}
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-回复 yes 批准
-回复 always 批准并记住选择
-回复 no 拒绝
-回复 mail me 拒绝并通过邮件与 Claude 沟通
+Reply yes to approve
+Reply always to approve and remember choice
+Reply no to deny
+Reply mail me to deny and communicate with Claude via email
 """
 
     machine_name = config.machine_name or "unknown"
-    subject = f"🔒 [CRC] [{machine_name}] [tmux: {tmux_session}]权限请求#{request_id}"
+    subject = f"🔒 [CRC] [{machine_name}] [tmux: {tmux_session}] Permission request #{request_id}"
 
     logger.info(f"Sending single email with subject: {subject}")
     msg_id = sender.send_email(
@@ -223,29 +223,29 @@ def send_batch_email(
     request_ids = [r.get("id", "") for r in requests]
     batch_id = f"batch_perm_{datetime.now(timezone.utc).strftime('%Y%m%d%H%M%S')}"
 
-    body = f"""[CRC] 批量权限请求 ({count} 项)
+    body = f"""[CRC] Batch permission request ({count} items)
 
-请求ID: {batch_id}
-包含: {', '.join(request_ids)}
-过期时间: {expiry_time}
+Request ID: {batch_id}
+Includes: {', '.join(request_ids)}
+Expires at: {expiry_time}
 
-以下操作等待您的批准：
+The following operations are awaiting your approval:
 
 {request_list}
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-当前终端内容（最后 100 行）
+Current terminal content (last 100 lines)
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 {screen_content}
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-回复 yes → 批准所有
-回复 always → 批准所有并记住选择
-回复 no → 拒绝所有
+Reply yes → Approve all
+Reply always → Approve all and remember choices
+Reply no → Deny all
 """
 
     machine_name = config.machine_name or "unknown"
-    subject = f"🔒 [CRC] [{machine_name}] [tmux: {tmux_session}] 批量权限请求#{batch_id} ({count}项)"
+    subject = f"🔒 [CRC] [{machine_name}] [tmux: {tmux_session}] Batch permission request #{batch_id} ({count} items)"
 
     logger.info(f"Sending batch email with subject: {subject}")
     msg_id = sender.send_email(
@@ -356,7 +356,7 @@ def main():
                 screen_content = '\n'.join(screen_lines)
             except Exception as e:
                 logger.error(f"Failed to capture screen: {e}")
-                screen_content = "(无法捕获屏幕内容)"
+                screen_content = "(Failed to capture screen content)"
 
         # Send email - use single format for 1 request, batch for multiple
         try:

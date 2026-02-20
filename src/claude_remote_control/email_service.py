@@ -95,15 +95,15 @@ class EmailSender:
         # Format body
         parts = []
         if context:
-            parts.append("## 背景")
+            parts.append("## Background")
             parts.append(context)
             parts.append("")
 
-        parts.append("## 问题")
+        parts.append("## Question")
         parts.append(question)
         parts.append("")
         parts.append("---")
-        parts.append("此邮件为通知性质，无需回复。")
+        parts.append("This is a notification email. No reply needed.")
 
         body = "\n".join(parts)
 

@@ -68,7 +68,7 @@ def main():
     # This will make Claude continue responding and decide whether to send email
     logger.info("User is away, sending prompt to Claude via stderr + exit code 0 (testing)")
 
-    prompt = "会话结束，参考 init skill 指导判断是否需发邮件汇报。"
+    prompt = "Session ended. Check init skill guidance to determine if an email report is needed."
 
     # Use stderr + exit code 2 to send message to Claude
     print(prompt, file=sys.stderr)

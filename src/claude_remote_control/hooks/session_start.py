@@ -26,12 +26,12 @@ def main():
         print("Warning: Invalid JSON input", file=sys.stderr)
         sys.exit(0)
 
-    # Debug: 记录收到的输入数据到 stderr 和专门的文件
+    # Debug: Log received input data to stderr and dedicated file
     debug_log = SESSION_START_LOG
     debug_entry = {
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "input": input_data,
-        "env_cwd": os.getcwd(),  # 记录 os.getcwd() 的值用于对比
+        "env_cwd": os.getcwd(),  # Record os.getcwd() value for comparison
         "env_keys": list(os.environ.keys())
     }
     with open(debug_log, "a") as f:
@@ -46,8 +46,9 @@ def main():
     session_id = f"session_{uuid.uuid4().hex[:8]}"
 
     # Get environment info
-    # 优先使用 stdin 中的 cwd 字段，因为它更准确地反映用户启动 claude 的目录
-    # 参见: docs/bugs/2026-02-16-session-start-cwd-and-cursor-agent.md
+    # Prefer cwd field from stdin as it more accurately reflects the directory
+    # where user started claude
+    # See: docs/bugs/2026-02-16-session-start-cwd-and-cursor-agent.md
     tmux_session = os.environ.get('TMUX', '')
     working_dir = input_data.get('cwd') or os.getcwd()
     project_name = Path(working_dir).name
@@ -69,17 +70,17 @@ def main():
     if input_data.get('cursor_version'):
         print("Cursor IDE detected, skipping session notification", file=sys.stderr)
         # Still print behavior guidelines for Cursor
-        guidelines = """# Claude Remote Control 已安装
+        guidelines = """# Claude Remote Control Installed
 
-## 可用的 Skills
-- claude-remote-control-init: 初始行为指导
-- claude-remote-control-wakeup: 唤醒响应处理
+## Available Skills
+- claude-remote-control-init: Initial behavior guidance
+- claude-remote-control-wakeup: Wakeup response handling
 
-## 快速开始
-1. 读取用户状态: mcp__presence-system__get_presence
-2. 发邮件沟通: mcp__email-system__ask_user_and_wait
+## Quick Start
+1. Get user status: mcp__presence-system__get_presence
+2. Send email to communicate: mcp__email-system__ask_user_and_wait
 
-更多详情请使用 /claude-remote-control-init 或 /claude-remote-control-wakeup 查看。
+For more details, use /claude-remote-control-init or /claude-remote-control-wakeup.
 """
         print(guidelines)
         sys.exit(0)
@@ -116,20 +117,20 @@ def main():
             sys.exit(0)
 
         # Send notification email
-        body = f"""[CRC] 会话启动 #{session_id}
+        body = f"""[CRC] Session started #{session_id}
 
-会话 ID: {session_id}
-项目: {project_name}
-分支: {branch}
-工作目录: {working_dir}
+Session ID: {session_id}
+Project: {project_name}
+Branch: {branch}
+Working directory: {working_dir}
 tmux session: {session.tmux_session}
-启动时间: {session.started_at.astimezone().strftime('%Y-%m-%d %H:%M:%S')}
+Started at: {session.started_at.astimezone().strftime('%Y-%m-%d %H:%M:%S')}
 
-回复 "mail me" 通过邮件与 Claude 沟通
+Reply "mail me" to communicate with Claude via email
 """
 
         machine_name = config.machine_name or "unknown"
-        subject = f"🚀 [CRC] [{machine_name}] [tmux: {session.tmux_session}]会话启动#{session_id}"
+        subject = f"🚀 [CRC] [{machine_name}] [tmux: {session.tmux_session}] Session started #{session_id}"
 
         msg_id = sender.send_email(
             to=config.receiver_email,
@@ -154,17 +155,17 @@ tmux session: {session.tmux_session}
         print(f"Warning: Failed to send session notification: {e}", file=sys.stderr)
 
     # V2: Output behavior guidelines
-    guidelines = """# Claude Remote Control 已安装
+    guidelines = """# Claude Remote Control Installed
 
-## 可用的 Skills
-- claude-remote-control-init: 初始行为指导
-- claude-remote-control-wakeup: 唤醒响应处理
+## Available Skills
+- claude-remote-control-init: Initial behavior guidance
+- claude-remote-control-wakeup: Wakeup response handling
 
-## 快速开始
-1. 读取用户状态: mcp__presence-system__get_presence
-2. 发邮件沟通: mcp__email-system__ask_user_and_wait
+## Quick Start
+1. Get user status: mcp__presence-system__get_presence
+2. Send email to communicate: mcp__email-system__ask_user_and_wait
 
-更多详情请使用 /claude-remote-control-init 或 /claude-remote-control-wakeup 查看。
+For more details, use /claude-remote-control-init or /claude-remote-control-wakeup.
 """
     print(guidelines)
 

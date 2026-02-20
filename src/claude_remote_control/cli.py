@@ -124,15 +124,15 @@ def setup():
 
 def install_claude_plugin():
     """Install all Claude Code plugins (hooks, MCPs, skills)."""
-    # 安装 hooks
+    # Install hooks
     install_hooks()
     click.echo("✓ Hooks installed")
 
-    # 安装 MCP servers
+    # Install MCP servers
     click.echo("\nInstalling Claude Code MCP servers...")
     _install_mcps()
 
-    # 安装 skills
+    # Install skills
     click.echo("\nInstalling Claude Code skills...")
     _install_skills()
 
@@ -555,30 +555,30 @@ def test_email(timeout: int):
     # Send test email
     test_id = f"test_{datetime.now().strftime('%Y%m%d_%H%M%S')}"
     machine_name = config.machine_name or "unknown"
-    subject = f"📧 [CRC] [{machine_name}] 测试邮件#{test_id}"
-    body = f"""这是一封测试邮件
+    subject = f"📧 [CRC] [{machine_name}] Test email #{test_id}"
+    body = f"""This is a test email
 
-测试 ID: {test_id}
-发送时间: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}
-系统邮箱: {config.email.user}
-接收邮箱: {config.receiver_email}
+Test ID: {test_id}
+Sent at: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}
+System email: {config.email.user}
+Receiver email: {config.receiver_email}
 
-请回复此邮件进行测试。回复任意内容即可。
+Please reply to this email for testing. Reply with any content.
 """
 
-    click.echo(f"发送测试邮件到 {config.receiver_email}...")
+    click.echo(f"Sending test email to {config.receiver_email}...")
     msg_id = sender.send_email(
         to=config.receiver_email,
         subject=subject,
         body=body
     )
 
-    click.echo(f"✓ 邮件已发送")
+    click.echo(f"✓ Email sent")
     click.echo(f"  Message-ID: {msg_id}")
-    click.echo(f"  主题: {subject}")
+    click.echo(f"  Subject: {subject}")
     click.echo(f"")
-    click.echo(f"等待回复... (超时: {timeout} 秒)")
-    click.echo(f"请在你的 {config.receiver_email} 邮箱中回复这封邮件")
+    click.echo(f"Waiting for reply... (timeout: {timeout} seconds)")
+    click.echo(f"Please reply to this email in your {config.receiver_email} inbox")
     click.echo("=" * 50)
 
     # Wait for reply
@@ -599,7 +599,7 @@ def test_email(timeout: int):
 
             # Check if this is a reply to our test email
             if in_reply_to == msg_id:
-                click.echo(f"\n✓ 收到回复!")
+                click.echo(f"\n✓ Reply received!")
                 click.echo("=" * 50)
                 click.echo(f"From: {from_addr}")
                 click.echo(f"Message-ID: {reply_id}")
@@ -609,31 +609,31 @@ def test_email(timeout: int):
                 click.echo("=" * 50)
 
                 # Validation
-                click.echo(f"\n验证结果:")
+                click.echo(f"\nValidation results:")
                 from_valid = from_addr == config.receiver_email
                 reply_valid = in_reply_to == msg_id
 
-                click.echo(f"  发件人验证: {'✓ 通过' if from_valid else '✗ 失败'}")
-                click.echo(f"    期望: {config.receiver_email}")
-                click.echo(f"    实际: {from_addr}")
+                click.echo(f"  Sender validation: {'✓ Passed' if from_valid else '✗ Failed'}")
+                click.echo(f"    Expected: {config.receiver_email}")
+                click.echo(f"    Actual: {from_addr}")
 
-                click.echo(f"  In-Reply-To 验证: {'✓ 通过' if reply_valid else '✗ 失败'}")
-                click.echo(f"    期望: {msg_id}")
-                click.echo(f"    实际: {in_reply_to}")
+                click.echo(f"  In-Reply-To validation: {'✓ Passed' if reply_valid else '✗ Failed'}")
+                click.echo(f"    Expected: {msg_id}")
+                click.echo(f"    Actual: {in_reply_to}")
 
                 if from_valid and reply_valid:
-                    click.echo(f"\n✓ 测试通过! 邮件回复格式正确。")
+                    click.echo(f"\n✓ Test passed! Email reply format is correct.")
                 else:
-                    click.echo(f"\n✗ 测试失败! 请检查上述验证结果。")
+                    click.echo(f"\n✗ Test failed! Please check the validation results above.")
 
                 return
 
         time.sleep(5)
         elapsed = int(time.time() - start_time)
         if elapsed % 30 == 0:
-            click.echo(f"已等待 {elapsed} 秒...")
+            click.echo(f"Waited {elapsed} seconds...")
 
-    click.echo(f"\n✗ 超时! 在 {timeout} 秒内未收到回复。")
+    click.echo(f"\n✗ Timeout! No reply received within {timeout} seconds.")
 
 
 if __name__ == '__main__':

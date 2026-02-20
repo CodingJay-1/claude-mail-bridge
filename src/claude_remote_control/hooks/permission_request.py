@@ -40,7 +40,7 @@ from claude_remote_control.paths import HOOK_LOG, DEBUG_HOOK_INPUT, ensure_dirs
 # Ensure directories exist
 ensure_dirs()
 
-# 设置详细日志
+# Setup verbose logging
 log_file = HOOK_LOG
 logging.basicConfig(
     level=logging.DEBUG,
@@ -109,7 +109,7 @@ def main():
         logger.error(f"Failed to parse input JSON: {e}")
         sys.exit(0)
 
-    # Debug: 记录收到的输入数据到文件 (non-critical, don't crash on failure)
+    # Debug: Log received input data to file (non-critical, don't crash on failure)
     try:
         debug_file = DEBUG_HOOK_INPUT
         with open(debug_file, 'w') as f:
@@ -127,7 +127,7 @@ def main():
     args = input_data.get('args', {})
     session_id = input_data.get('session_id', 'unknown')
 
-    # 尝试其他可能的字段名
+    # Try other possible field names
     if not tool:
         tool = input_data.get('toolName', '')
     if not tool:
@@ -147,8 +147,8 @@ def main():
     logger.info("Checking whitelist...")
     if is_whitelisted(tool, args):
         logger.info(f"Tool '{tool}' is whitelisted, auto-approving")
-        # PermissionRequest hook 的正确输出格式
-        # 参考: https://code.claude.com/docs/en/hooks
+        # Correct output format for PermissionRequest hook
+        # Reference: https://code.claude.com/docs/en/hooks
         decision = {
             "hookSpecificOutput": {
                 "hookEventName": "PermissionRequest",
@@ -202,15 +202,15 @@ def main():
         screen_content = ""
         if tmux_session:
             try:
-                # 捕获最后 150 行，保留 100 行
+                # Capture last 150 lines, keep 100 lines
                 screen_content = tmux.capture_pane(tmux_session, lines=150)
-                # 只保留最后 100 行
+                # Keep only last 100 lines
                 screen_lines = screen_content.strip().split('\n')[-100:]
                 screen_content = '\n'.join(screen_lines)
                 logger.info(f"Captured {len(screen_lines)} lines of screen content")
             except Exception as e:
                 logger.error(f"Failed to capture screen: {e}")
-                screen_content = "(无法捕获屏幕内容)"
+                screen_content = "(Failed to capture screen content)"
         else:
             logger.warning("No tmux session, screen content will be empty")
 
@@ -341,45 +341,45 @@ def _send_single_email(request, config, tmux_session, screen_content, tool, args
         command = args.get('command', '')
         description = args.get('description', '')
         if command:
-            tool_details += f"命令: {command}\n"
+            tool_details += f"Command: {command}\n"
         if description:
-            tool_details += f"说明: {description}"
+            tool_details += f"Description: {description}"
     elif tool in ("Write", "Edit"):
         file_path = args.get('file_path', '')
         if file_path:
-            tool_details = f"文件: {file_path}"
+            tool_details = f"File: {file_path}"
     elif tool == "Read":
         file_path = args.get('file_path', '')
         if file_path:
-            tool_details = f"文件: {file_path}"
+            tool_details = f"File: {file_path}"
 
     tool_details = tool_details.strip() if tool_details else ""
 
     expiry_time = request.expires_at.astimezone().strftime('%Y-%m-%d %H:%M:%S')
 
-    body = f"""[CRC] 权限请求 #{request.id}
+    body = f"""[CRC] Permission request #{request.id}
 
-时间: {request.created_at.strftime('%Y-%m-%d %H:%M:%S')}
-工具: {tool}{chr(10) + tool_details if tool_details else ''}
-过期时间: {expiry_time}
+Time: {request.created_at.strftime('%Y-%m-%d %H:%M:%S')}
+Tool: {tool}{chr(10) + tool_details if tool_details else ''}
+Expires at: {expiry_time}
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-当前终端内容（最后 100 行）
+Current terminal content (last 100 lines)
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 {screen_content}
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-回复 yes 批准
-回复 always 批准并记住选择
-回复 no 拒绝
-回复 mail me 拒绝并通过邮件与 Claude 沟通
+Reply yes to approve
+Reply always to approve and remember choice
+Reply no to deny
+Reply mail me to deny and communicate with Claude via email
 """
 
     logger.info(f"Email body length: {len(body)} characters")
     logger.info(f"Sending email to: {config.receiver_email}")
 
     machine_name = config.machine_name or "unknown"
-    subject = f"🔒 [CRC] [{machine_name}] [tmux: {tmux_session}]权限请求#{request.id}"
+    subject = f"🔒 [CRC] [{machine_name}] [tmux: {tmux_session}] Permission request #{request.id}"
     logger.info(f"Email subject: {subject}")
 
     msg_id = sender.send_email(

@@ -107,7 +107,7 @@ class Daemon:
                     break
                 except Exception as e:
                     logger.error(f"Error in main loop: {e}", exc_info=True)
-                    # 对于严重错误，停止运行
+                    # For critical errors, stop running
                     error_str = str(e).lower()
                     if "authentication" in error_str or "login" in error_str or "auth" in error_str:
                         logger.error("Authentication/login error, stopping daemon")
@@ -120,10 +120,10 @@ class Daemon:
                     self._reload_config()
                     self._last_config_reload_time = current_time
 
-                # 只在仍然运行时才 sleep
-                # 使用分段 sleep 以便更快响应 Ctrl+C
+                # Only sleep if still running
+                # Use segmented sleep for faster response to Ctrl+C
                 if self.running:
-                    for _ in range(10):  # 分成 10 次小 sleep
+                    for _ in range(10):  # Split into 10 small sleeps
                         if not self.running:
                             break
                         time.sleep(self.config.poll_interval / 10)
@@ -223,21 +223,21 @@ class Daemon:
             if request:
                 if request.status != "pending":
                     reason = {
-                        "approved": "已审批",
-                        "denied": "已拒绝",
-                        "expired": "已过期"
+                        "approved": "approved",
+                        "denied": "denied",
+                        "expired": "expired"
                     }.get(request.status, request.status)
                     details = ""
                     if request.resolved_at:
-                        details = f"处理时间: {request.resolved_at.astimezone().strftime('%Y-%m-%d %H:%M:%S')}"
+                        details = f"Processed at: {request.resolved_at.astimezone().strftime('%Y-%m-%d %H:%M:%S')}"
                     self._send_expiry_notification(reply, matched_request_id, reason, details)
                     if message_id:
                         self._processed_message_ids.add(message_id)
                         self._save_processed_ids()
                     return
                 elif request.is_expired():
-                    self._send_expiry_notification(reply, matched_request_id, "已过期",
-                        f"过期时间: {request.expires_at.astimezone().strftime('%Y-%m-%d %H:%M:%S')}")
+                    self._send_expiry_notification(reply, matched_request_id, "expired",
+                        f"Expired at: {request.expires_at.astimezone().strftime('%Y-%m-%d %H:%M:%S')}")
                     if message_id:
                         self._processed_message_ids.add(message_id)
                         self._save_processed_ids()
@@ -251,22 +251,22 @@ class Daemon:
                     latest_session = self.state_manager.find_latest_session_for_tmux(session.tmux_session_id)
                     if latest_session and latest_session.id != session.id:
                         logger.info(f"Session {session.id} superseded by {latest_session.id}")
-                        self._send_expiry_notification(reply, matched_request_id, "会话已过期",
-                            f"此 tmux 已有更新的会话 ({latest_session.id})，请回复最新会话的邮件。")
+                        self._send_expiry_notification(reply, matched_request_id, "Session expired",
+                            f"A newer session exists for this tmux ({latest_session.id}). Please reply to the latest session email.")
                         if message_id:
                             self._processed_message_ids.add(message_id)
                             self._save_processed_ids()
                         return
 
                     if session.status == "expired":
-                        self._send_expiry_notification(reply, matched_request_id, "会话已过期",
-                            "同一 tmux 中已启动新的会话，旧会话已失效。")
+                        self._send_expiry_notification(reply, matched_request_id, "Session expired",
+                            "A new session has been started in the same tmux. The old session is invalid.")
                         if message_id:
                             self._processed_message_ids.add(message_id)
                             self._save_processed_ids()
                         return
                     elif session.status == "stopped":
-                        self._send_expiry_notification(reply, matched_request_id, "会话已停止")
+                        self._send_expiry_notification(reply, matched_request_id, "Session stopped")
                         if message_id:
                             self._processed_message_ids.add(message_id)
                             self._save_processed_ids()
@@ -276,7 +276,7 @@ class Daemon:
         # Notify user that this email was already processed
         if message_id and message_id in self._processed_message_ids:
             logger.info(f"  Email already processed, sending notification")
-            self._send_expiry_notification(reply, matched_request_id or "unknown", "此邮件已处理", "无法接受后续请求。如需继续沟通，请回复最新的邮件。")
+            self._send_expiry_notification(reply, matched_request_id or "unknown", "Email already processed", "Cannot accept further requests. To continue communication, please reply to the latest email.")
             return
 
         # Mark as processed BEFORE handling to prevent re-processing on error
@@ -391,13 +391,13 @@ class Daemon:
         """
         if not request.is_pending():
             logger.warning(f"Request {request.id} is not pending (status: {request.status})")
-            return False, f"请求状态为 {request.status}，无法执行"
+            return False, f"Request status is {request.status}, cannot execute"
 
         # Get tmux session
         tmux_session_id = request.tmux_session_id or request.tmux_session
         if not tmux_session_id:
             logger.error(f"No tmux session for request {request.id}")
-            return False, "无法找到对应的 tmux 会话"
+            return False, "Cannot find corresponding tmux session"
 
         # Determine keyword to search
         # Note: 'always' should match "Yes, and don't ask again" option
@@ -416,7 +416,7 @@ class Daemon:
             option_num = self._find_option_number(screen_content, keyword)
             if not option_num:
                 logger.warning(f"Cannot find '{keyword}' option for request {request.id}")
-                return False, f"无法在终端找到 '{keyword}' 选项（可能已被处理或会话已结束）"
+                return False, f"Cannot find '{keyword}' option in terminal (may already be processed or session ended)"
 
             # Send keystroke
             logger.info(f"Sending option {option_num} ({keyword}) for request {request.id}")
@@ -434,7 +434,7 @@ class Daemon:
 
         except Exception as e:
             logger.error(f"Error executing {action} for request {request.id}: {e}")
-            return False, f"执行出错: {e}"
+            return False, f"Execution error: {e}"
 
     def _process_batch_with_actions(self, request_ids: list[str], actions: list[str], reply: dict = None) -> None:
         """Process batch requests with individual actions.
@@ -462,7 +462,7 @@ class Daemon:
             elif reply:
                 # Send notification about the failure
                 logger.warning(f"Failed to execute '{action}' for {request_id}: {reason}")
-                self._send_expiry_notification(reply, request_id, "操作执行失败", reason)
+                self._send_expiry_notification(reply, request_id, "Action execution failed", reason)
 
         logger.info(f"Batch processing complete: {min(len(request_ids), len(actions))} items processed")
 
@@ -595,7 +595,7 @@ class Daemon:
                     request = self.state_manager.load_request(entity_id)
                     if request:
                         if request.status != "pending" or request.is_expired():
-                            reason = "已过期" if request.is_expired() else f"已{request.status}"
+                            reason = "expired" if request.is_expired() else request.status
                             logger.info(f"Permission {entity_id} is {reason}, will auto-dismiss")
 
                 # Dismiss the prompt - try No first, then Esc as fallback
@@ -626,7 +626,7 @@ class Daemon:
     def _handle_unknown_command(self, reply: dict, request_id: str):
         """Handle unrecognized command by sending guidance email.
 
-        发送指导邮件，告知用户可用的命令列表。
+        Sends guidance email to inform user about available commands.
 
         Args:
             reply: The email reply dict containing 'from', 'subject' etc.
@@ -645,22 +645,22 @@ class Daemon:
         try:
             machine_name = self.config.machine_name or "unknown"
 
-            body = f"""[CRC] 无法识别的命令
+            body = f"""[CRC] Unrecognized command
 
-您回复的内容: {cleaned[:100]}
+Your reply: {cleaned[:100]}
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-可用的命令:
+Available commands:
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-回复 yes - 批准当前请求
-回复 no - 拒绝当前请求
-回复 mail me - 拒绝并通过邮件与 Claude 沟通
+Reply yes - Approve current request
+Reply no - Deny current request
+Reply mail me - Deny and communicate with Claude via email
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 """
 
-            subject = f"❓ [CRC] [{machine_name}] 命令指导"
+            subject = f"❓ [CRC] [{machine_name}] Command guidance"
 
             self.email_sender.send_email(
                 to=self.config.receiver_email,
@@ -679,7 +679,7 @@ class Daemon:
         Args:
             reply: The email reply dict containing 'from', 'subject' etc.
             entity_id: The request or session ID.
-            reason: Short reason (e.g., "已过期", "已审批", "已拒绝")
+            reason: Short reason (e.g., "expired", "approved", "denied")
             details: Additional details (e.g., timestamp)
         """
         logger.info(f"Sending expiry notification for {entity_id}: {reason}")
@@ -687,17 +687,17 @@ class Daemon:
         try:
             machine_name = self.config.machine_name or "unknown"
 
-            body = f"""[CRC] 请求已失效
+            body = f"""[CRC] Request invalid
 
-请求 ID: #{entity_id}
-状态: {reason}
+Request ID: #{entity_id}
+Status: {reason}
 {details}
-此邮件无需再次回复。
+No need to reply to this email.
 
-如果您需要继续沟通，请回复最新的会话或权限请求邮件。
+If you need to continue communication, please reply to the latest session or permission request email.
 """
 
-            subject = f"⚠️ [CRC] [{machine_name}] 请求已失效 #{entity_id}"
+            subject = f"⚠️ [CRC] [{machine_name}] Request invalid #{entity_id}"
 
             self.email_sender.send_email(
                 to=self.config.receiver_email,
