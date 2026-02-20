@@ -134,7 +134,11 @@
   - 编写批量测试脚本 `test_all_samples.py`
   - 基于数据驱动开发，而非假设驱动开发（详见 `docs/lessons-learned.md`）
 
-- [ ] **白名单的管理机制**
+- [ ] **权限管理回归 Claude Code 原生设置** - 移除项目内白名单机制
+  - 现有 whitelist.py 是只读操作的快速通道，不是安全机制
+  - 让用户在 `~/.claude/settings.json` 中配置 autoApproveTools
+  - 删除或废弃项目内的白名单管理代码
+  - 更新文档说明如何使用 Claude Code 原生 permission
 
 - [ ] **Prompts 英文化** - 将所有中文改成英文
   - 匹配 GitHub 开源需求
