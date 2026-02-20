@@ -86,10 +86,37 @@
   - 去除冗余提示，改为"参考 init skill 指导判断是否需发邮件汇报"
   - 减少 token 占用，依赖 init skill 提供完整指导
 
+### v0.3.5 Teammates 简化与 Alias 支持 (2026-02-20)
+
+- [x] **Teammates Mail-Only 模式** - 大幅简化 teammates 功能
+  - 删除 ask_teammates_and_wait 和 check_teammates_mail
+  - 删除 daemon 回复处理逻辑
+  - 删除 teammates_conversation.py
+  - 删除 teammates-reply skill
+  - 删除 teammates 邮件解析
+  - 删除 tests/security/ 目录
+  - 邮件末尾明确说明"通知性质，无需回复"
+- [x] **邮件标题格式** - AI 自己总结邮件标题
+  - 格式：`🙏 [CRC Teammates] [machine] [tmux: session] "标题"`
+- [x] **文档清理** - 29 个旧文档移到 docs/archive/
+- [x] **Alias 支持** - teammates 支持友好名称
+  - email 和 alias 唯一性校验
+  - CLI 支持 --alias 选项
+  - MCP 工具支持 alias
+  - 支持通过邮箱或 alias 发送邮件
+- [x] **测试验证** - 添加队友并成功发送测试邮件
+
 
 ---
 
 ## 待完成（高优先级）
+
+- [ ] **Teammates 完整逻辑人工检查**
+  - CLI 命令流程（add/remove/list）
+  - MCP 工具流程（add_to_teammates/remove_from_teammates/get_teammates_list）
+  - 邮件发送流程（ask_teammates 用邮箱/alias）
+  - 唯一性校验（email 重复、alias 重复）
+  - 配置持久化（添加/删除后配置文件正确更新）
 
 - [ ] **守护进程邮件提醒机制** - daemon 不仅负责 wake up，还要提醒 Claude 检查邮件
   - 主要场景：分离 ask_and_wait 时使用
