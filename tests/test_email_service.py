@@ -194,6 +194,74 @@ def test_get_text_body_plain():
 
 import pytest
 import imaplib
+from claude_remote_control.assets.mcps.email_system.mcp import _EmailFormatter
+
+
+class TestEmailFormatter:
+    def test_format_subject_question_user(self):
+        formatter = _EmailFormatter(machine_name="devbox", tmux_session="main")
+        result = formatter.format_subject(
+            ticket_id="ticket_abc123",
+            title="Auth decision",
+            type="question",
+            is_teammate=False
+        )
+        assert result == "🎫 [CRC] [devbox] [tmux: main] ❓Question #ticket_abc123# (Auth decision)"
+
+    def test_format_subject_conclusion_user(self):
+        formatter = _EmailFormatter(machine_name="devbox", tmux_session="main")
+        result = formatter.format_subject(
+            ticket_id="ticket_abc123",
+            title="Task done",
+            type="conclusion",
+            is_teammate=False
+        )
+        assert result == "🎫 [CRC] [devbox] [tmux: main] 🏁Conclusion #ticket_abc123# (Task done)"
+
+    def test_format_subject_question_teammate(self):
+        formatter = _EmailFormatter(machine_name="devbox", tmux_session="main")
+        result = formatter.format_subject(
+            ticket_id="ticket_abc123",
+            title="Review needed",
+            type="question",
+            is_teammate=True
+        )
+        assert result == "🙏 [CRC Teammates] [devbox] [tmux: main] ❓Question #ticket_abc123# (Review needed)"
+
+    def test_format_subject_conclusion_teammate(self):
+        formatter = _EmailFormatter(machine_name="devbox", tmux_session="main")
+        result = formatter.format_subject(
+            ticket_id="ticket_abc123",
+            title="Sprint done",
+            type="conclusion",
+            is_teammate=True
+        )
+        assert result == "🙏 [CRC Teammates] [devbox] [tmux: main] 🏁Conclusion #ticket_abc123# (Sprint done)"
+
+    def test_format_body_question(self):
+        formatter = _EmailFormatter(machine_name="devbox", tmux_session="main")
+        result = formatter.format_body(
+            background="Task: Auth\n\n✅ Done",
+            content="Which method?",
+            type="question"
+        )
+        assert "📝 Background" in result
+        assert "Task: Auth" in result
+        assert "❓ Question" in result
+        assert "Which method?" in result
+        assert "Please reply directly to this email" in result
+
+    def test_format_body_conclusion(self):
+        formatter = _EmailFormatter(machine_name="devbox", tmux_session="main")
+        result = formatter.format_body(
+            background="Task: Auth\n\n✅ Done",
+            content="All finished!",
+            type="conclusion"
+        )
+        assert "📝 Background" in result
+        assert "🏁 Conclusion" in result
+        assert "All finished!" in result
+        assert "Reply is not necessary" in result
 
 
 class TestEmailReceiverSeenFlag:

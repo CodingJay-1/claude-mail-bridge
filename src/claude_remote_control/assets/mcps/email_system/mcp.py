@@ -27,26 +27,39 @@ class _EmailFormatter:
     machine_name: str
     tmux_session: str
 
-    def format_subject(self, ticket_id: str, title: str = "Question") -> str:
-        """Format email subject with machine name, tmux session, and ticket ID."""
-        return f"🎫 [CRC] [{self.machine_name}] [tmux: {self.tmux_session}] {title} #{ticket_id}"
+    def format_subject(
+        self,
+        ticket_id: str,
+        title: str,
+        type: str,
+        is_teammate: bool = False
+    ) -> str:
+        """Format email subject with unified format."""
+        emoji = "🙏" if is_teammate else "🎫"
+        prefix = "[CRC Teammates]" if is_teammate else "[CRC]"
+        type_emoji = "❓" if type == "question" else "🏁"
+        type_label = "Question" if type == "question" else "Conclusion"
+        return f"{emoji} {prefix} [{self.machine_name}] [tmux: {self.tmux_session}] {type_emoji}{type_label} #{ticket_id}# ({title})"
 
-    def format_body(self, question: str, context: Optional[str] = None) -> str:
-        """Format email body with context and question."""
-        parts = []
+    def format_body(self, background: str, content: str, type: str) -> str:
+        """Format email body with emoji prefixes."""
+        type_emoji = "❓" if type == "question" else "🏁"
+        type_label = "Question" if type == "question" else "Conclusion"
 
-        if context:
-            parts.append("## Background")
-            parts.append(context)
-            parts.append("")
+        footer = (
+            "Please reply directly to this email. Your response will be automatically forwarded to Claude."
+            if type == "question"
+            else "This is a notification email. Reply is not necessary, but your response will be automatically forwarded to Claude."
+        )
 
-        parts.append("## Question")
-        parts.append(question)
-        parts.append("")
-        parts.append("---")
-        parts.append("Please reply directly to this email. Your response will be automatically forwarded to Claude.")
+        return f"""📝 Background
+{background}
 
-        return "\n".join(parts)
+{type_emoji} {type_label}
+{content}
+
+---
+{footer}"""
 
 
 async def _send_email_and_wait(
