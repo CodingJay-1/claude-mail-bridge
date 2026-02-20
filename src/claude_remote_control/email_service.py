@@ -73,8 +73,7 @@ class EmailSender:
         question: str,
         context: Optional[str] = None,
         machine_id: str = "",
-        tmux_session: str = "",
-        ticket_id: str = ""
+        tmux_session: str = ""
     ) -> str:
         """Send email to teammate.
 
@@ -84,13 +83,12 @@ class EmailSender:
             context: Background context (optional)
             machine_id: Machine name for subject
             tmux_session: Tmux session name for subject
-            ticket_id: Unique ticket ID for tracking
 
         Returns:
             Message-ID of sent email
         """
-        # Format subject: 🙏 [External CRC] [machine_id] [tmux: session] Question#ticket_id
-        subject = f"🙏 [External CRC] [{machine_id}] [tmux: {tmux_session}] Question#{ticket_id}"
+        # Format subject: 🙏 [CRC Teammates] AskForHelp: [{machine_id}] [tmux: {tmux_session}]
+        subject = f"🙏 [CRC Teammates] AskForHelp: [{machine_id}] [tmux: {tmux_session}]"
 
         # Format body
         parts = []
@@ -103,7 +101,7 @@ class EmailSender:
         parts.append(question)
         parts.append("")
         parts.append("---")
-        parts.append("请直接回复此邮件。")
+        parts.append("此邮件为通知性质，无需回复。")
 
         body = "\n".join(parts)
 
