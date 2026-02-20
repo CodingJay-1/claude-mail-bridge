@@ -197,7 +197,9 @@ async def ask_user_and_wait(
         background: Context and progress status
         content: The question or conclusion message
         type: Must be "question" or "conclusion"
-        timeout_minutes: Maximum wait time in minutes
+        timeout_minutes: Maximum wait time in minutes. Set to 0 to send email
+            immediately without waiting for a reply (use only when user explicitly
+            wants to send a notification, not ask a question).
 
     Returns:
         User's reply content

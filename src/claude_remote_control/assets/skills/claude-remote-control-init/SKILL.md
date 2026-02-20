@@ -67,6 +67,8 @@ Use this tool to ask questions or report progress to the user.
 - Completing key milestones
 - Receiving `[Remote System : Wakeup]` message
 
+**Tip**: If the user explicitly states they just want to send an email as a record/notification and does not need a reply, set `timeout_minutes=0`. The email will be sent immediately without waiting for a response. Only do this when the user's intent is clearly to send a notification, not to ask a question.
+
 ### ask_teammates - Communicate with Teammates
 
 Use this tool when user explicitly specifies a teammate's email/alias and message content.
