@@ -211,14 +211,11 @@ async def _send_teammates_email(
         )
 
     tmux = TmuxController()
-
-    # Generate ticket
-    ticket_id = _generate_ticket_id()
     session_id = tmux.get_current_session() or "unknown"
 
     # Format email
     machine_name = config.machine_name or "unknown"
-    subject = f"🙏 [External CRC] [{machine_name}] [tmux: {session_id}] Question#{ticket_id}"
+    subject = f"🙏 [CRC Teammates] AskForHelp: [{machine_name}] [tmux: {session_id}]"
 
     # Format body
     parts = []
@@ -231,29 +228,16 @@ async def _send_teammates_email(
     parts.append(question)
     parts.append("")
     parts.append("---")
-    parts.append("请直接回复此邮件。")
+    parts.append("此邮件为通知性质，无需回复。")
 
     body = "\n".join(parts)
 
     # Send email
     sender = EmailSender(config.email)
-    msg_id = sender.send_email(to=to, subject=subject, body=body)
+    sender.send_email(to=to, subject=subject, body=body)
 
-    # Save conversation
-    from ....teammates_conversation import TeammatesConversation
-    from ....state import StateManager
-    state_manager = StateManager(Path.home() / ".claude-remote-control")
-    conv = TeammatesConversation(
-        ticket_id=ticket_id,
-        session_id=session_id,
-        email_thread_id=msg_id,
-        sender=to,
-        created_at=datetime.now(timezone.utc),
-        status="pending"
-    )
-    state_manager.save_teammates_conversation(conv)
-
-    return ticket_id
+    # Return ticket_id for compatibility
+    return _generate_ticket_id()
 
 
 @mcp.tool

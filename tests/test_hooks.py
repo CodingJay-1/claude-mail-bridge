@@ -21,7 +21,6 @@ class TestSessionStartHook:
 
         captured = capsys.readouterr()
         # Should include behavior guidelines
-        assert "行为准则" in captured.out
-        assert "online" in captured.out
-        assert "away" in captured.out
+        assert "Claude Remote Control" in captured.out
         assert "ask_user_and_wait" in captured.out
+        assert "get_presence" in captured.out
