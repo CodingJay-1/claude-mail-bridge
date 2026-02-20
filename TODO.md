@@ -139,6 +139,8 @@
   - 让用户在 `~/.claude/settings.json` 中配置 autoApproveTools
   - 删除或废弃项目内的白名单管理代码
   - 更新文档说明如何使用 Claude Code 原生 permission
+  - 提供快速配置脚本（如 `setup-permission.py`），自动添加低风险操作的 setting
+  - 快速配置脚本默认不安装，用户通过 CLI 选择安装
 
 - [ ] **Prompts 英文化** - 将所有中文改成英文
   - 匹配 GitHub 开源需求
