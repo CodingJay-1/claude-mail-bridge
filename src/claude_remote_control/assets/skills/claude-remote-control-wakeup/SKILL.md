@@ -60,28 +60,80 @@ and YOU MUST USE ask_user_and_wait for further movement.
 
 ## Email Communication Flow
 
+### Email Format Standards
+
+**Subject format:**
+```
+🎫 [CRC] [user@machine] [tmux: session] Question#ticket_id# (summarized subject)
+```
+- Emoji at the beginning is preferred but optional
+- End with a short AI-generated summary of the topic
+
+**Body format:**
+```
+## 📝 Background
+
+[Context with paragraphs and emojis for easy reading]
+
+## ❓ Question
+
+[The question, or "none" for report-only emails]
+```
+
 ### Initiating Email Communication
 
 Use `mcp__email-system__ask_user_and_wait`:
 
 ```bash
 mcp__email-system__ask_user_and_wait(
-  question="Question content",
+  question="Question content (or 'none' for reports)",
   context="Background information (required)",
   timeout_minutes=120
 )
 ```
 
 **Parameter description:**
-- `question`: The question to ask user
-- `context`: **Required**. Background information, explaining why this question is asked, current task status, what has been done. Emails without context will confuse users.
+- `question`: The question to ask user. Use "none" for simple report emails.
+- `context`: **Required**. Background information that summarizes current task progress and necessary details.
 - `timeout_minutes`: Maximum wait time (default 120 minutes)
 
 **⚠️ Email Communication Best Practices:**
-- **Context is mandatory**: Every email must include sufficient background information so users don't need to recall context
-- Context should include: current task, completed steps, encountered problems, why user decision is needed
-- Example error: Only asking "Which option to choose?" without explaining what options exist and their pros and cons
-- Example correct: "I am implementing XXX feature, have completed A and B. Now need to choose between Option 1 (pros...) and Option 2 (pros...). Which do you prefer?"
+
+**Background (📝) should:**
+- Summarize current task progress and completion status
+- Include necessary details organized into paragraphs
+- Use emojis for easy reading (e.g., ✅ completed, 🔄 in progress, ❌ blocked)
+- Be comprehensive so users don't need to recall context
+
+**Question (❓) should:**
+- Be clear and specific
+- Can be "none" for simple report emails
+- Include options with pros/cons if asking for a decision
+
+**Example email:**
+```
+Subject: 🎫 [CRC] [user@machine] [tmux: main] Question#ticket_abc123# (Auth method decision)
+
+## 📝 Background
+
+Task: Implement user authentication
+
+✅ Completed:
+- Login page UI
+- API endpoint design
+
+🔄 In progress:
+- Token refresh logic
+
+❌ Blocked:
+- Need database schema approval
+
+## ❓ Question
+
+Should I use JWT or session-based auth?
+- JWT: Stateless, scalable, good for microservices
+- Session: Simpler, more secure for monolithic apps
+```
 
 ### Handling User Reply
 

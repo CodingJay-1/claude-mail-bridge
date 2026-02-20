@@ -54,6 +54,10 @@ When user status is `away`:
 
 ### Email Communication Standards
 
+**Email format:**
+- Subject: `🎫 [CRC] [user@machine] [tmux: session] Question#ticket_id# (summarized subject)`
+- Body uses `## 📝 Background` and `## ❓ Question` sections
+
 **⚠️ Important: Emails must include background information (context)**
 
 When using `mcp__email-system__ask_user_and_wait`, the `context` parameter is **required**, not optional.
@@ -64,19 +68,23 @@ mcp__email-system__ask_user_and_wait(
   question="Which option to choose?"
 )
 
-# ✅ Correct: Include complete context
+# ✅ Correct: Include complete context with emojis
 mcp__email-system__ask_user_and_wait(
   question="Which option do you prefer?",
-  context="I am implementing XXX feature, have completed steps A and B. Now there are two options: Option 1 (pros... cons...), Option 2 (pros... cons...). Need your decision."
+  context="Task: XXX feature\n\n✅ Completed: A, B\n\n🔄 In progress: C\n\n❌ Blocked: D\n\nNeed decision on..."
 )
 ```
 
-**Background information should include:**
-1. What task is currently being worked on
-2. What steps have been completed
-3. What problem or decision point has been encountered
-4. Pros and cons of each option (if applicable)
+**Background (📝) should include:**
+1. Current task and progress status (use ✅, 🔄, ❌ emojis)
+2. What has been completed
+3. What is in progress or blocked
+4. Pros and cons of options (if applicable)
 5. Why user decision is needed
+
+**Question (❓) section:**
+- Can be "none" for simple report emails
+- Should be clear and specific
 
 ### When to Use mcp__email-system__ask_user_and_wait
 
