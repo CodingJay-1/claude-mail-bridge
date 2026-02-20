@@ -134,6 +134,12 @@
   - 编写批量测试脚本 `test_all_samples.py`
   - 基于数据驱动开发，而非假设驱动开发（详见 `docs/lessons-learned.md`）
 
+- [ ] **勿扰模式 MCP 工具** - 让 AI 可以设置勿扰模式
+  - 提供 MCP 工具让 AI 控制 do-not-disturb 模式
+  - 勿扰模式只控制 permission request（自动批准/拒绝）
+  - session start 和 stop 不受勿扰模式影响
+  - 可配置勿扰模式下的默认行为（approve all / deny all）
+
 - [ ] **权限管理回归 Claude Code 原生设置** - 移除项目内白名单机制
   - 现有 whitelist.py 是只读操作的快速通道，不是安全机制
   - 让用户在 `~/.claude/settings.json` 中配置 autoApproveTools
