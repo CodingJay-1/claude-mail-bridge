@@ -10,7 +10,7 @@ mcp = FastMCP("Team System")
 
 
 def _validate_caller(caller_email: str, config) -> bool:
-    """显式验证调用者来源。"""
+    """Explicitly validate caller source."""
     return caller_email == config.receiver_email
 
 
@@ -181,19 +181,19 @@ async def add_to_teammates(
     alias: Optional[str] = None,
     caller_email: Optional[str] = None
 ) -> str:
-    """添加队友到团队成员列表。
+    """Add teammate to team members list.
 
     Args:
-        email: 邮箱地址
-        alias: 友好名称/别名（可选）
-        caller_email: 调用者邮箱（用于权限验证）
+        email: Email address
+        alias: Friendly name/alias (optional)
+        caller_email: Caller email (for permission validation)
 
     Returns:
-        成功消息
+        Success message
 
     Raises:
-        PermissionError: 非授权调用者
-        ValueError: 邮箱或别名已存在
+        PermissionError: Unauthorized caller
+        ValueError: Email or alias already exists
     """
     return await _add_to_teammates(email, alias, caller_email)
 
@@ -203,18 +203,18 @@ async def remove_from_teammates(
     identifier: str,
     caller_email: Optional[str] = None
 ) -> str:
-    """从团队成员列表移除队友（支持邮箱或别名）。
+    """Remove teammate from team members list (supports email or alias).
 
     Args:
-        identifier: 邮箱地址或别名
-        caller_email: 调用者邮箱（用于权限验证）
+        identifier: Email address or alias
+        caller_email: Caller email (for permission validation)
 
     Returns:
-        成功消息
+        Success message
 
     Raises:
-        PermissionError: 非授权调用者
-        ValueError: 未找到
+        PermissionError: Unauthorized caller
+        ValueError: Not found
     """
     return await _remove_from_teammates(identifier, caller_email)
 
@@ -223,13 +223,13 @@ async def remove_from_teammates(
 async def get_teammates_list(
     caller_email: Optional[str] = None
 ) -> list[dict]:
-    """获取当前团队成员列表。
+    """Get current team members list.
 
     Args:
-        caller_email: 调用者邮箱（用于权限验证）
+        caller_email: Caller email (for permission validation)
 
     Returns:
-        队友列表，每项包含 email 和 alias
+        Teammates list, each item contains email and alias
     """
     return await _get_teammates_list(caller_email)
 

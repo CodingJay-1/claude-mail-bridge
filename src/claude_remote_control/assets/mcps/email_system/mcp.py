@@ -36,15 +36,15 @@ class _EmailFormatter:
         parts = []
 
         if context:
-            parts.append("## 背景")
+            parts.append("## Background")
             parts.append(context)
             parts.append("")
 
-        parts.append("## 问题")
+        parts.append("## Question")
         parts.append(question)
         parts.append("")
         parts.append("---")
-        parts.append("请直接回复此邮件，系统会自动将您的回复传递给 Claude。")
+        parts.append("Please reply directly to this email. Your response will be automatically forwarded to Claude.")
 
         return "\n".join(parts)
 
@@ -137,7 +137,7 @@ async def _send_email_and_wait(
             await asyncio.sleep(SLOW_POLL_INTERVAL)
 
     raise TimeoutError(
-        f"用户在 {timeout_minutes} 分钟内未回复 (ticket: {ticket_id})"
+        f"No reply from user within {timeout_minutes} minutes (ticket: {ticket_id})"
     )
 
 
@@ -147,22 +147,22 @@ async def ask_user_and_wait(
     context: Optional[str] = None,
     timeout_minutes: int = 120
 ) -> str:
-    """发送邮件询问用户并等待回复。
+    """Send email to ask user and wait for reply.
 
-    用于用户不在终端时获取输入。发送带 #ticket_xxx ID 的邮件，
-    然后阻塞等待用户回复。
+    Used to get input when user is not at the terminal. Sends an email
+    with #ticket_xxx ID, then blocks waiting for user's reply.
 
     Args:
-        question: 要问用户的问题
-        context: 背景信息，解释为什么问这个问题
-        timeout_minutes: 最长等待时间（分钟）
+        question: The question to ask the user
+        context: Background information explaining why this question is asked
+        timeout_minutes: Maximum wait time in minutes
 
     Returns:
-        用户的回复内容
+        User's reply content
 
     Raises:
-        RuntimeError: 不在 tmux 环境中或未配置
-        TimeoutError: 超时未收到回复
+        RuntimeError: Not in tmux environment or not configured
+        TimeoutError: No reply received within timeout
     """
     return await _send_email_and_wait(question, context, timeout_minutes)
 
@@ -224,15 +224,15 @@ async def _send_teammates_email(
     # Format body
     parts = []
     if context:
-        parts.append("## 背景")
+        parts.append("## Background")
         parts.append(context)
         parts.append("")
 
-    parts.append("## 问题")
+    parts.append("## Question")
     parts.append(question)
     parts.append("")
     parts.append("---")
-    parts.append("此邮件为通知性质，无需回复。")
+    parts.append("This is a notification email. No reply needed.")
 
     body = "\n".join(parts)
 
@@ -240,7 +240,7 @@ async def _send_teammates_email(
     sender = EmailSender(config.email)
     sender.send_email(to=resolved_email, subject=subject, body=body)
 
-    return f"已发送邮件给 {to} ({resolved_email})"
+    return f"Email sent to {to} ({resolved_email})"
 
 
 @mcp.tool
@@ -250,20 +250,20 @@ async def ask_teammates(
     context: Optional[str] = None,
     title: str = ""
 ) -> str:
-    """发送邮件给团队成员（非阻塞）。
+    """Send email to team member (non-blocking).
 
     Args:
-        to: 团队成员邮箱或别名
-        question: 要问的问题
-        context: 背景信息
-        title: 邮件标题（AI 自己总结）
+        to: Team member's email or alias
+        question: The question to ask
+        context: Background information
+        title: Email title (AI-generated summary)
 
     Returns:
-        发送结果
+        Send result
 
     Raises:
-        RuntimeError: 不在 tmux 中或未配置
-        ValueError: 邮箱/别名不在 teammates_mail_list 中
+        RuntimeError: Not in tmux or not configured
+        ValueError: Email/alias not in teammates_mail_list
     """
     return await _send_teammates_email(to, question, context, title)
 

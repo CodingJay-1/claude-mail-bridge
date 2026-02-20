@@ -7,22 +7,22 @@ mcp = FastMCP("Presence System")
 
 @mcp.tool
 def get_presence() -> str:
-    """获取用户当前在线状态。
+    """Get user's current online status.
 
     Returns:
-        "online" 或 "away"
+        "online" or "away"
     """
     return PresenceManager().get_mode()
 
 @mcp.tool
 def set_presence(mode: str) -> str:
-    """设置用户的在线状态。
+    """Set user's online status.
 
     Args:
-        mode: "online" 或 "away"
+        mode: "online" or "away"
 
     Returns:
-        确认信息
+        Confirmation message
     """
     PresenceManager().set_mode(mode)
     return f"presence set to {mode}"
