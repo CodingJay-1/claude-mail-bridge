@@ -131,28 +131,3 @@ def classify_reply(content: str) -> tuple[str, list[str]]:
         return 'single', commands
 
     return 'batch', commands
-
-
-def parse_teammates_subject(subject: str) -> Optional[dict]:
-    """Parse teammates email subject to extract ticket_id, machine_id, tmux_session.
-
-    Expected format: 🙏 [External CRC] [machine_id] [tmux: session_name] Question#ticket_xxx
-
-    Returns:
-        dict with keys: ticket_id, machine_id, tmux_session
-        None if format doesn't match
-    """
-    import re
-
-    # Pattern: 🙏 [External CRC] [machine] [tmux: session] Question#ticket
-    pattern = r'🙏 \[External CRC\] \[([^\]]+)\] \[tmux:\s+([^\]]+)\] Question#([a-z0-9_]+)'
-    match = re.search(pattern, subject, re.IGNORECASE)
-
-    if not match:
-        return None
-
-    return {
-        "ticket_id": match.group(3),
-        "machine_id": match.group(1),
-        "tmux_session": match.group(2)
-    }
