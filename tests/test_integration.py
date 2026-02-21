@@ -9,7 +9,7 @@ import pytest
 from claude_remote_control.config import Config, EmailConfig
 from claude_remote_control.state import StateManager, Session, PermissionRequest
 from claude_remote_control.daemon import Daemon
-from claude_remote_control.whitelist import is_whitelisted
+from claude_remote_control.danger import is_dangerous_command
 
 
 @pytest.fixture
@@ -80,20 +80,6 @@ def test_full_permission_flow():
         # Verify
         approved = state_manager.load_request("perm_001")
         assert approved.status == "approved"
-
-
-def test_whitelist_integration():
-    """Test whitelist filtering works correctly."""
-    # Safe operations should pass
-    assert is_whitelisted("Read", {"file_path": "/tmp/test.txt"})
-    assert is_whitelisted("Glob", {"pattern": "*.py"})
-    assert is_whitelisted("Bash", {"command": "git status"})
-    assert is_whitelisted("Bash", {"command": "pytest tests/"})
-
-    # Dangerous operations should not pass
-    assert not is_whitelisted("Edit", {"file_path": "/tmp/test.txt"})
-    assert not is_whitelisted("Bash", {"command": "rm -rf /"})
-    assert not is_whitelisted("Bash", {"command": "git push"})
 
 
 def test_daemon_integration_with_state():
@@ -244,3 +230,35 @@ def test_permission_request_expiration():
         # Verify is_pending works correctly
         assert expired_request.is_pending() is False
         assert future_request.is_pending() is True
+
+
+def test_dangerous_command_detection():
+    """Test that dangerous commands are detected correctly."""
+    # Test dangerous patterns
+    assert is_dangerous_command("rm -rf /") is True
+    assert is_dangerous_command("rm -rf ~") is True
+    assert is_dangerous_command("echo test > /dev/null") is True
+    assert is_dangerous_command("mkfs.ext4 /dev/sda1") is True
+    assert is_dangerous_command("dd if=/dev/zero of=/dev/sda") is True
+
+    # Test safe commands
+    assert is_dangerous_command("git status") is False
+    assert is_dangerous_command("ls -la") is False
+    assert is_dangerous_command("echo hello") is False
+
+    # Test edge cases
+    assert is_dangerous_command("") is False
+    assert is_dangerous_command(None) is False
+    assert is_dangerous_command(123) is False
+
+
+def test_dangerous_command_case_insensitive():
+    """Test that dangerous command detection is case-insensitive."""
+    assert is_dangerous_command("DD IF=/dev/zero") is True
+    assert is_dangerous_command("MKFS /dev/sda1") is True
+
+
+def test_dangerous_command_partial_match():
+    """Test that dangerous patterns match substrings."""
+    assert is_dangerous_command("sudo rm -rf /some/path") is True
+    assert is_dangerous_command("rm -rf /tmp/test && echo done") is True
