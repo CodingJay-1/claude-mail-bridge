@@ -43,7 +43,6 @@ Do not set status based on guesses or assumptions.
 
 When user status is `online`:
 - Can communicate directly in terminal
-- User can see your output in real-time
 - No need to communicate via email
 - Can ask questions or confirm directly without blocking
 - ✅ AskUserQuestion and interactive prompts work normally
@@ -53,7 +52,6 @@ When user status is `online`:
 When user status is `away`:
 - Use email tools to communicate with user
 - When encountering ambiguity or needing user decision, send email to ask
-- Brief waits (command execution, etc.) are fine, but do not wait indefinitely for user input
 - ❌ DO NOT use `AskUserQuestion` tool (use `ask_user_and_wait` instead)
 
 ### Email Stopping Conditions
