@@ -28,7 +28,7 @@ When receiving a `[Remote System : Wakeup]` message:
 
 2. **Set user status to away**
    ```bash
-   mcp__presence_system__set_presence(mode="away")
+   mcp__presence_system__set_presence(mode="away", _init_skill_invoked=True)
    ```
 
 3. **Wait for further user instructions**
@@ -44,7 +44,8 @@ mcp__email_system__mail_user_and_wait(
   subject="Short summary",
   background="Context and progress status",
   content="The question or conclusion message",
-  type="question"  # or "conclusion"
+  type="question",  # or "conclusion"
+  _init_skill_invoked=True
 )
 ```
 
