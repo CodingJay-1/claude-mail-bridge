@@ -8,7 +8,7 @@
 1. 用户回复 session 启动邮件，内容写 "mail me"
 2. Daemon 检测到 "mail me" 命令，调用 `_handle_mail_me`
 3. 日志显示：`Injecting wake-up message to $35`
-4. 用户在终端看到了 `[Remote System] User requested mail communication. Please use ask_user_and_wait.` 文字
+4. 用户在终端看到了 `[Remote System] User requested mail communication. Please use mail_user_and_wait.` 文字
 5. 但 pane 命令未更新（还是 `claude`），说明 Enter 键没有执行
 
 **相关代码：**

@@ -38,7 +38,7 @@ Claude Remote Control 是一个为 Claude Code 提供远程控制能力的系统
 │                                                            │
 │  ┌──────────────────────────────────────────────────────────┐   │
 │  │ MCP Tools (主动接口)                                  │   │
-│  │ • ask_user_and_wait()      ← 阻塞等待           │   │
+│  │ • mail_user_and_wait()      ← 阻塞等待           │   │
 │  │ • ask_teammates_and_wait()  ← 团队成员等待    │   │
 │  │ • ask_teammates()          ← 非阻塞               │   │
 │  │ • get_presence() / set_presence()                      │   │
@@ -181,7 +181,7 @@ send-keys        (非阻塞时)      [Remote System]...
 
 | 工具 | 类型 | 说明 |
 |------|------|------|
-| `ask_user_and_wait()` | 异步阻塞 | 发送邮件给用户，等待回复 |
+| `mail_user_and_wait()` | 异步阻塞 | 发送邮件给用户，等待回复 |
 | `ask_teammates_and_wait()` | 异步阻塞 | 发送邮件给团队成员，等待回复 |
 | `ask_teammates()` | 异步非阻塞 | 发送邮件给团队成员，立即返回 ticket_id |
 | `check_teammates_mail()` | 异步读取 | 读取当前 session 的团队成员回复 |
@@ -291,7 +291,7 @@ send-keys        (非阻塞时)      [Remote System]...
 会话 ID: session_xxx
 当前用户状态: away/online
 
-根据任务完成情况，判断是否需要使用 ask_user_and_wait 发邮件汇报。
+根据任务完成情况，判断是否需要使用 mail_user_and_wait 发邮件汇报。
 ```
 
 ### 4. CLI 命令
@@ -512,7 +512,7 @@ daemon 收到邮件
     ↓
 注入唤醒消息到终端
 [Remote System] User requested mail communication.
-Please use ask_user_and_wait.
+Please use mail_user_and_wait.
 ```
 
 ---
@@ -547,7 +547,7 @@ dangerous_patterns = [
 
 **响应策略**：
 - 立即停止执行
-- 通过 `ask_user_and_wait` 报告给用户
+- 通过 `mail_user_and_wait` 报告给用户
 
 ---
 

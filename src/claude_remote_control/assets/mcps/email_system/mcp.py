@@ -190,7 +190,7 @@ async def mail_user_and_wait(
     type: str,
     timeout_minutes: int = 120
 ) -> str:
-    """Send email to ask user and wait for reply.
+    """Send email to user and wait for reply.
 
     Used to get input when user is not at the terminal. Sends an email
     with #ticket_xxx ID, then blocks waiting for user's reply.
