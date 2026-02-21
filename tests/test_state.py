@@ -232,3 +232,115 @@ def test_state_manager_list_pending_requests():
 
         assert len(pending_list) == 1
         assert pending_list[0].id == "perm_pending"
+
+
+def test_session_dnd_mode_default():
+    """Test that new sessions default to 'off' mode."""
+    from claude_remote_control.state import Session
+
+    session = Session(
+        id="session_test",
+        status="active",
+        project="test",
+        branch="main",
+        working_dir="/tmp",
+        tmux_session="test",
+        started_at=datetime.now(timezone.utc)
+    )
+
+    assert session.dnd_mode == "off"
+    assert session.dnd_until is None
+
+
+def test_session_dnd_modes():
+    """Test all DND mode values."""
+    from claude_remote_control.state import Session
+
+    # Test "on" mode
+    session_on = Session(
+        id="session_test",
+        status="active",
+        project="test",
+        branch="main",
+        working_dir="/tmp",
+        tmux_session="test",
+        started_at=datetime.now(timezone.utc),
+        dnd_mode="on"
+    )
+    assert session_on.dnd_mode == "on"
+    assert session_on.dnd_until is None
+
+    # Test "fixed" mode with expiry
+    from datetime import timedelta
+    dnd_until = datetime.now(timezone.utc) + timedelta(hours=1)
+    session_fixed = Session(
+        id="session_test",
+        status="active",
+        project="test",
+        branch="main",
+        working_dir="/tmp",
+        tmux_session="test",
+        started_at=datetime.now(timezone.utc),
+        dnd_mode="fixed",
+        dnd_until=dnd_until
+    )
+    assert session_fixed.dnd_mode == "fixed"
+    assert session_fixed.dnd_until == dnd_until
+
+    # Test "auto" mode
+    session_auto = Session(
+        id="session_test",
+        status="active",
+        project="test",
+        branch="main",
+        working_dir="/tmp",
+        tmux_session="test",
+        started_at=datetime.now(timezone.utc),
+        dnd_mode="auto"
+    )
+    assert session_auto.dnd_mode == "auto"
+    assert session_auto.dnd_until is None
+
+
+def test_session_to_dict_with_dnd_mode():
+    """Test that to_dict includes dnd_mode."""
+    from claude_remote_control.state import Session
+    from datetime import timedelta
+
+    dnd_until = datetime.now(timezone.utc) + timedelta(hours=1)
+    session = Session(
+        id="session_test",
+        status="active",
+        project="test",
+        branch="main",
+        working_dir="/tmp",
+        tmux_session="test",
+        started_at=datetime.now(timezone.utc),
+        dnd_mode="fixed",
+        dnd_until=dnd_until
+    )
+
+    data = session.to_dict()
+    assert data["dnd_mode"] == "fixed"
+    assert data["dnd_until"] is not None
+
+
+def test_session_from_dict_with_dnd_mode():
+    """Test that from_dict loads dnd_mode correctly."""
+    from claude_remote_control.state import Session
+
+    data = {
+        "id": "session_test",
+        "status": "active",
+        "project": "test",
+        "branch": "main",
+        "working_dir": "/tmp",
+        "tmux_session": "test",
+        "started_at": "2024-01-01T00:00:00+00:00",
+        "dnd_mode": "auto",
+        "dnd_until": None
+    }
+
+    session = Session.from_dict(data)
+    assert session.dnd_mode == "auto"
+    assert session.dnd_until is None

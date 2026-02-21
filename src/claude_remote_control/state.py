@@ -18,6 +18,7 @@ class Session:
     claude_session_id: Optional[str] = None  # Claude's original session_id (UUID)
     tmux_session_id: Optional[str] = None  # session id (e.g., $35) for internal use
     stopped_at: Optional[datetime] = None
+    dnd_mode: str = "off"  # "off", "on", "fixed", "auto"
     dnd_until: Optional[datetime] = None
     email_thread_id: Optional[str] = None
 
@@ -41,6 +42,7 @@ class Session:
             tmux_session_id=data.get("tmux_session_id"),
             started_at=datetime.fromisoformat(data["started_at"]) if data.get("started_at") else None,
             stopped_at=datetime.fromisoformat(data["stopped_at"]) if data.get("stopped_at") else None,
+            dnd_mode=data.get("dnd_mode", "off"),
             dnd_until=datetime.fromisoformat(data["dnd_until"]) if data.get("dnd_until") else None,
             email_thread_id=data.get("email_thread_id")
         )
