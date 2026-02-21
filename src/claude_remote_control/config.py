@@ -19,6 +19,7 @@ class EmailConfig:
 class Config:
     email: EmailConfig
     receiver_email: str = ""  # User's email address (receives requests, sends commands)
+    receiver_alias: str = ""  # User's friendly name/alias for display purposes (e.g., in emails to teammates)
     machine_name: str = ""  # Friendly name for this machine (shown in email subjects)
     poll_interval: int = 30
     log_file: str = "~/.claude-remote-control/logs/daemon.log"
@@ -42,6 +43,7 @@ class Config:
         return cls(
             email=email,
             receiver_email=data.get("receiver_email", ""),
+            receiver_alias=data.get("receiver_alias", ""),
             machine_name=data.get("machine_name", ""),
             poll_interval=data.get("poll_interval", 30),
             log_file=data.get("log_file", "~/.claude-remote-control/logs/daemon.log"),

@@ -93,3 +93,88 @@ def test_config_teammates_mail_list_default_from_dict():
     }
     config = Config.from_dict(config_data)
     assert config.teammates_mail_list == []
+
+
+def test_config_receiver_alias_field():
+    """Test that Config has receiver_alias field with default empty string."""
+    from claude_remote_control.config import Config, EmailConfig
+    config = Config(
+        email=EmailConfig(
+            smtp_host="smtp.example.com",
+            smtp_port=465,
+            imap_host="imap.example.com",
+            imap_port=993,
+            user="test@example.com",
+            password="password"
+        )
+    )
+    assert hasattr(config, 'receiver_alias')
+    assert config.receiver_alias == ""
+
+
+def test_config_receiver_alias_from_dict():
+    """Test loading receiver_alias from dict."""
+    from claude_remote_control.config import Config
+    config_data = {
+        "email": {
+            "smtp_host": "smtp.example.com",
+            "smtp_port": 465,
+            "imap_host": "imap.example.com",
+            "imap_port": 993,
+            "user": "test@example.com",
+            "password": "password"
+        },
+        "receiver_alias": "John Doe"
+    }
+    config = Config.from_dict(config_data)
+    assert config.receiver_alias == "John Doe"
+
+
+def test_config_receiver_alias_default_from_dict():
+    """Test that receiver_alias defaults to empty string when not in dict."""
+    from claude_remote_control.config import Config
+    config_data = {
+        "email": {
+            "smtp_host": "smtp.example.com",
+            "smtp_port": 465,
+            "imap_host": "imap.example.com",
+            "imap_port": 993,
+            "user": "test@example.com",
+            "password": "password"
+        }
+    }
+    config = Config.from_dict(config_data)
+    assert config.receiver_alias == ""
+
+
+def test_load_config_with_receiver_alias():
+    """Test loading config from JSON file with receiver_alias."""
+    config_data = {
+        "email": {
+            "smtp_host": "smtp.qq.com",
+            "smtp_port": 465,
+            "imap_host": "imap.qq.com",
+            "imap_port": 993,
+            "user": "test@qq.com",
+            "password": "test_auth_code"
+        },
+        "receiver_email": "user@example.com",
+        "receiver_alias": "Alice Smith",
+        "poll_interval": 30
+    }
+
+    with tempfile.NamedTemporaryFile(mode='w', suffix='.json', delete=False) as f:
+        json.dump(config_data, f)
+        f.flush()
+        from claude_remote_control.config import load_config
+        config = load_config(Path(f.name))
+
+    assert config.email.smtp_host == "smtp.qq.com"
+    assert config.email.smtp_port == 465
+    assert config.email.imap_host == "imap.qq.com"
+    assert config.email.imap_port == 993
+    assert config.email.user == "test@qq.com"
+    assert config.email.password == "test_auth_code"
+    assert config.receiver_email == "user@example.com"
+    assert config.receiver_alias == "Alice Smith"
+    assert config.poll_interval == 30

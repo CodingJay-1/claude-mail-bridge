@@ -169,6 +169,7 @@ def _save_config(config_path: Path, config):
                 "password": config.email.password
             },
             "receiver_email": config.receiver_email,
+            "receiver_alias": config.receiver_alias,
             "machine_name": config.machine_name,
             "poll_interval": config.poll_interval,
             "log_file": config.log_file,
