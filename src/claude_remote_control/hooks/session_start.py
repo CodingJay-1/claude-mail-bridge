@@ -143,6 +143,9 @@ Reply "mail me" to communicate with Claude via email
     # V2: Output behavior guidelines
     guidelines = """#[Remote System : Guide] Claude Remote Control Installed
 
+## IMPORTANT
+Before using any remote control related skills or MCP tools, you MUST first invoke /claude-remote-control-init to load the behavior guidelines.
+
 ## Available Skills
 - claude-remote-control-init: Initial behavior guidance
 - claude-remote-control-wakeup: Wakeup response handling

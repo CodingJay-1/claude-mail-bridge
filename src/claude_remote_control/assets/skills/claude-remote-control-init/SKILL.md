@@ -23,16 +23,19 @@ Use `mcp__presence_system__get_presence` tool to read the current user status:
 
 ### Setting User Status
 
-Only use `mcp__presence_system__set_presence` when explicitly knowing the user status:
+Use `mcp__presence_system__set_presence` when you have clear knowledge of the user's status that differs from the current presence state:
 
 ```bash
 mcp__presence_system__set_presence(mode="away")   # Set to away
 mcp__presence_system__set_presence(mode="online")  # Set to online
 ```
 
-**Note**: Do not arbitrarily set user status, only use it in the following situations:
-- System explicitly notifies of user status change
+**Note**: Only set user status when you are certain of the actual state, such as:
+- User explicitly states they are leaving or returning
 - Received `[Remote System : Wakeup]` message
+- System explicitly notifies of user status change
+
+Do not set status based on guesses or assumptions.
 
 ## Online Mode
 
@@ -65,15 +68,15 @@ Use this tool to ask questions or report progress to user.
 - `type`: Must be `"question"` or `"conclusion"`
 
 **When to use:**
-- Encountering ambiguity needing user decision
-- Completing key milestones
+- User is 'away'
+- User explicitly asks to communicate via email
 - Receiving `[Remote System : Wakeup]` message
-
-**Tip**: If the user explicitly states they just want to send an email as a record/notification and does not need a reply, set `timeout_minutes=0`. The email will be sent immediately without waiting for a response. Only do this when the user's intent is clearly to send a notification, not to ask a question.
 
 ### ask_teammates - Communicate with Teammates
 
 Use this tool when the user explicitly specifies a teammate's email/alias and message content.
+
+**IMPORTANT**: You MUST get explicit approval from the user before emailing teammates. Never send emails to teammates without user permission.
 
 **Required Parameters:**
 - `to`: Teammate's email or alias
