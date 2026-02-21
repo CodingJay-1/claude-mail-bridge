@@ -1,7 +1,10 @@
 # src/claude_remote_control/danger.py
 """Dangerous command detection utilities."""
+import logging
 import re
 from typing import List
+
+logger = logging.getLogger(__name__)
 
 # Dangerous command patterns (regex)
 DANGEROUS_COMMANDS: List[str] = [
@@ -32,7 +35,10 @@ def is_dangerous_command(command: str) -> bool:
 
     # Check against dangerous patterns
     for pattern in DANGEROUS_COMMANDS:
-        if re.search(pattern, command, re.IGNORECASE):
-            return True
+        try:
+            if re.search(pattern, command, re.IGNORECASE):
+                return True
+        except re.error as e:
+            logger.warning(f"Invalid regex pattern: {pattern}, error: {e}")
 
     return False
