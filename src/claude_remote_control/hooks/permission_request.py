@@ -427,7 +427,7 @@ Current terminal content (last 100 lines)
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 Reply yes to approve
-Reply always to approve and remember choice
+Reply always to approve and remember choice during this session
 Reply no to deny
 Reply mail me to deny and communicate with Claude via email
 """
