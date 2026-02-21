@@ -7,6 +7,37 @@ from typing import Optional
 
 
 @dataclass
+class DndSettings:
+    """DND settings for a tmux session."""
+    tmux_session_id: str  # session id (e.g., 0, $35) for internal use
+    mode: str  # "off", "on", "fixed", "auto"
+    until: Optional[datetime] = None
+
+    def to_dict(self) -> dict:
+        data = {
+            "tmux_session_id": self.tmux_session_id,
+            "mode": self.mode,
+        }
+        if self.until:
+            data["until"] = self.until.isoformat()
+        return data
+
+    @classmethod
+    def from_dict(cls, data: dict) -> "DndSettings":
+        until = None
+        if data.get("until"):
+            try:
+                until = datetime.fromisoformat(data["until"])
+            except (ValueError, TypeError):
+                until = None
+        return cls(
+            tmux_session_id=data["tmux_session_id"],
+            mode=data.get("mode", "off"),
+            until=until
+        )
+
+
+@dataclass
 class Session:
     id: str  # session_xxx format for daemon matching
     status: str  # active, waiting_permission, stopped
@@ -18,8 +49,9 @@ class Session:
     claude_session_id: Optional[str] = None  # Claude's original session_id (UUID)
     tmux_session_id: Optional[str] = None  # session id (e.g., $35) for internal use
     stopped_at: Optional[datetime] = None
-    dnd_mode: str = "off"  # "off", "on", "fixed", "auto"
-    dnd_until: Optional[datetime] = None
+    # Note: DND settings are now stored separately in dnd/{tmux_session_id}.json
+    dnd_mode: str = "off"  # deprecated, kept for backward compatibility
+    dnd_until: Optional[datetime] = None  # deprecated, kept for backward compatibility
     email_thread_id: Optional[str] = None
 
     def to_dict(self) -> dict:
@@ -101,12 +133,14 @@ class StateManager:
         self.base_path = Path(base_path)
         self.sessions_path = self.base_path / "sessions"
         self.requests_path = self.base_path / "requests"
+        self.dnd_path = self.base_path / "dnd"
         self._ensure_dirs()
 
     def _ensure_dirs(self):
         """Ensure storage directories exist."""
         self.sessions_path.mkdir(parents=True, exist_ok=True)
         self.requests_path.mkdir(parents=True, exist_ok=True)
+        self.dnd_path.mkdir(parents=True, exist_ok=True)
 
     def save_session(self, session: Session) -> Path:
         """Save session to file."""
@@ -213,3 +247,65 @@ class StateManager:
             except Exception:
                 continue
         return count
+
+    def load_dnd(self, tmux_session_id: str) -> Optional[DndSettings]:
+        """Load DND settings for a tmux session by session ID."""
+        dnd_file = self.dnd_path / f"{tmux_session_id}.json"
+        if not dnd_file.exists():
+            return None
+        try:
+            with open(dnd_file) as f:
+                data = json.load(f)
+            return DndSettings.from_dict(data)
+        except Exception:
+            return None
+
+    def save_dnd(self, dnd: DndSettings) -> Path:
+        """Save DND settings for a tmux session."""
+        dnd_file = self.dnd_path / f"{dnd.tmux_session_id}.json"
+        with open(dnd_file, 'w') as f:
+            json.dump(dnd.to_dict(), f, indent=2)
+        return dnd_file
+
+    def is_dnd_active(self, tmux_session_id: str, presence_mode: str = "online") -> bool:
+        """Check if DND mode is currently active for a tmux session.
+
+        Args:
+            tmux_session_id: The tmux session ID (e.g., "0", "$35")
+            presence_mode: Current user presence mode ("online" or "away")
+
+        Returns:
+            True if DND is active, False otherwise
+        """
+        dnd = self.load_dnd(tmux_session_id)
+        if not dnd:
+            return False
+
+        if dnd.mode == "on":
+            return True
+        elif dnd.mode == "fixed":
+            return dnd.until is not None and datetime.now(timezone.utc) < dnd.until
+        elif dnd.mode == "auto":
+            return presence_mode == "online"
+        else:  # mode == "off"
+            return False
+
+    def cleanup_expired_dnd(self, tmux_session_id: str, except_dnd_settings: Optional[DndSettings] = None) -> None:
+        """Clean up expired DND settings for a tmux session.
+
+        If DND mode is "fixed" and expired, remove it.
+
+        Args:
+            tmux_session_id: The tmux session ID
+            except_dnd_settings: If provided, don't clean up this specific setting
+        """
+        dnd = self.load_dnd(tmux_session_id)
+        if dnd and except_dnd_settings and dnd == except_dnd_settings:
+            return
+
+        if dnd and dnd.mode == "fixed" and dnd.until:
+            if datetime.now(timezone.utc) >= dnd.until:
+                # Fixed mode expired, remove the DND file
+                dnd_file = self.dnd_path / f"{tmux_session_id}.json"
+                if dnd_file.exists():
+                    dnd_file.unlink()

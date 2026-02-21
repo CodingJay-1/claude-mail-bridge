@@ -280,41 +280,21 @@ def main():
         # === DND Mode Check ===
         # Check DND mode before proceeding with email notification
         logger.info("Checking DND mode...")
-        session = state_manager.load_session(session_id)
 
-        # Determine if DND is active
-        dnd_active = False
+        # Read presence for auto mode
+        presence = "online"  # default
+        presence_file = Path.home() / ".claude-remote-control" / "presence.json"
+        if presence_file.exists():
+            try:
+                with open(presence_file) as f:
+                    data = json.load(f)
+                    presence = data.get("mode", "online")
+            except Exception as e:
+                logger.warning(f"Failed to read presence file: {e}")
 
-        if session:
-            if session.dnd_mode == "on":
-                dnd_active = True
-                logger.info("DND mode 'on' active, blocking email")
-            elif session.dnd_mode == "fixed":
-                if session.dnd_until and datetime.now(timezone.utc) < session.dnd_until:
-                    dnd_active = True
-                    logger.info(f"DND mode 'fixed' active until {session.dnd_until}")
-                else:
-                    # Fixed mode expired, auto-switch to "off"
-                    if session.dnd_until and datetime.now(timezone.utc) >= session.dnd_until:
-                        logger.info(f"Fixed DND mode expired, switching to 'off'")
-                        session.dnd_mode = "off"
-                        session.dnd_until = None
-                        state_manager.save_session(session)
-            elif session.dnd_mode == "auto":
-                # Read presence
-                presence_file = Path.home() / ".claude-remote-control" / "presence.json"
-                presence = "online"  # default
-                if presence_file.exists():
-                    try:
-                        with open(presence_file) as f:
-                            data = json.load(f)
-                            presence = data.get("mode", "online")
-                    except Exception as e:
-                        logger.warning(f"Failed to read presence file: {e}")
-                dnd_active = (presence == "online")
-                logger.info(f"DND mode 'auto': presence={presence}, dnd_active={dnd_active}")
-        else:
-            logger.warning(f"Session {session_id} not found, assuming DND off")
+        # Check DND status using tmux_session_id
+        dnd_active = state_manager.is_dnd_active(tmux_session_id, presence)
+        logger.info(f"DND check: tmux_session_id={tmux_session_id}, presence={presence}, dnd_active={dnd_active}")
 
         if dnd_active:
             logger.info("DND mode active, not sending email")
@@ -327,8 +307,8 @@ def main():
             logger.info("DND mode not active, proceeding with email notification")
 
         # === Batch mechanism ===
-        # Save request to pending directory first
-        pending_dir = Path.home() / ".claude-remote-control" / "pending" / session_id
+        # Save request to pending directory first (use tmux_session_id for proper batching)
+        pending_dir = Path.home() / ".claude-remote-control" / "pending" / tmux_session_id
         pending_dir.mkdir(parents=True, exist_ok=True)
         pending_file = pending_dir / f"{request_id}.json"
 
@@ -376,15 +356,15 @@ def main():
                 # Get batch_sender.py path
                 batch_sender_path = Path(__file__).parent.parent / "batch_sender.py"
 
-                # Spawn batch sender in background
+                # Spawn batch sender in background (use tmux_session_id for DND path)
                 try:
                     subprocess.Popen(
-                        [sys.executable, str(batch_sender_path), session_id],
+                        [sys.executable, str(batch_sender_path), tmux_session_id],
                         stdout=subprocess.DEVNULL,
                         stderr=subprocess.DEVNULL,
                         start_new_session=True
                     )
-                    logger.info(f"Batch sender spawned for session {session_id}")
+                    logger.info(f"Batch sender spawned for tmux session {tmux_session_id}")
                 except Exception as e:
                     logger.error(f"Failed to spawn batch sender: {e}")
                     # Clean up flag and fallback to single email

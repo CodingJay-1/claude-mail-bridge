@@ -6,7 +6,7 @@ are detected. It waits for all requests to be written, then sends a single
 combined email.
 
 Usage:
-    python batch_sender.py <session_id>
+    python batch_sender.py <tmux_tmux_session_id>
 """
 import sys
 import time
@@ -41,12 +41,12 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 
-def get_pending_requests(pending_dir: Path, session_id: str) -> list[dict]:
+def get_pending_requests(pending_dir: Path, tmux_tmux_session_id: str) -> list[dict]:
     """Collect pending requests for a session that are within the time window.
 
     Also cleans up old requests that are outside the time window.
     """
-    session_pending_dir = pending_dir / session_id
+    session_pending_dir = pending_dir / tmux_tmux_session_id
     if not session_pending_dir.exists():
         return []
 
@@ -283,9 +283,9 @@ Reply no → Deny all
     return msg_id, batch_id
 
 
-def move_to_requests_queue(pending_dir: Path, requests_dir: Path, session_id: str, batch_id: str, email_thread_id: str):
+def move_to_requests_queue(pending_dir: Path, requests_dir: Path, tmux_session_id: str, batch_id: str, email_thread_id: str):
     """Move pending requests to the formal requests queue with batch info."""
-    session_pending_dir = pending_dir / session_id
+    session_pending_dir = pending_dir / tmux_session_id
     if not session_pending_dir.exists():
         return
 
@@ -313,9 +313,9 @@ def move_to_requests_queue(pending_dir: Path, requests_dir: Path, session_id: st
             logger.error(f"Failed to move {path}: {e}")
 
 
-def cleanup_pending(pending_dir: Path, session_id: str):
+def cleanup_pending(pending_dir: Path, tmux_session_id: str):
     """Clean up pending directory after processing."""
-    session_pending_dir = pending_dir / session_id
+    session_pending_dir = pending_dir / tmux_session_id
     if not session_pending_dir.exists():
         return
 
@@ -329,23 +329,23 @@ def cleanup_pending(pending_dir: Path, session_id: str):
     # Remove directory
     try:
         session_pending_dir.rmdir()
-        logger.info(f"Cleaned up pending directory for session {session_id}")
+        logger.info(f"Cleaned up pending directory for session {tmux_session_id}")
     except Exception as e:
         logger.error(f"Failed to remove directory: {e}")
 
 
 def main():
     if len(sys.argv) < 2:
-        logger.error("Usage: batch_sender.py <session_id>")
+        logger.error("Usage: batch_sender.py <tmux_session_id>")
         sys.exit(1)
 
-    session_id = sys.argv[1]
-    logger.info(f"Batch sender started for session: {session_id}")
+    tmux_session_id = sys.argv[1]
+    logger.info(f"Batch sender started for session: {tmux_session_id}")
 
     base_path = Path.home() / ".claude-remote-control"
     pending_dir = base_path / "pending"
     requests_dir = base_path / "requests"
-    sending_flag = pending_dir / session_id / ".sending"
+    sending_flag = pending_dir / tmux_session_id / ".sending"
 
     try:
         # Wait for all requests to be written
@@ -353,19 +353,19 @@ def main():
         time.sleep(BATCH_SENDER_WAIT_SECONDS)
 
         # Collect pending requests
-        requests = get_pending_requests(pending_dir, session_id)
+        requests = get_pending_requests(pending_dir, tmux_session_id)
         logger.info(f"Found {len(requests)} pending requests")
 
         if not requests:
             logger.warning("No pending requests found, exiting")
-            cleanup_pending(pending_dir, session_id)
+            cleanup_pending(pending_dir, tmux_session_id)
             sys.exit(0)
 
         # Load configuration
         config_path = get_config_path()
         if not config_path.exists():
             logger.error("Config file not found")
-            cleanup_pending(pending_dir, session_id)
+            cleanup_pending(pending_dir, tmux_session_id)
             sys.exit(1)
 
         config = load_config(config_path)
@@ -400,17 +400,17 @@ def main():
         except Exception as e:
             logger.error(f"Failed to send email: {e}")
             # Clean up .sending flag but leave pending requests for retry
-            sending_flag = pending_dir / session_id / ".sending"
+            sending_flag = pending_dir / tmux_session_id / ".sending"
             if sending_flag.exists():
                 sending_flag.unlink()
                 logger.info("Cleaned up .sending flag after email failure")
             sys.exit(1)
 
         # Move to requests queue
-        move_to_requests_queue(pending_dir, requests_dir, session_id, batch_id, msg_id)
+        move_to_requests_queue(pending_dir, requests_dir, tmux_session_id, batch_id, msg_id)
 
         # Cleanup pending
-        cleanup_pending(pending_dir, session_id)
+        cleanup_pending(pending_dir, tmux_session_id)
 
         logger.info("Batch sender completed successfully")
 

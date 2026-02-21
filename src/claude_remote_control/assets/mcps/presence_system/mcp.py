@@ -4,7 +4,7 @@ from datetime import datetime, timezone, timedelta
 from pathlib import Path
 from fastmcp import FastMCP
 from ....presence import PresenceManager
-from ....state import StateManager
+from ....state import StateManager, DndSettings
 from ....tmux_controller import TmuxController
 
 mcp = FastMCP("Presence System")
@@ -12,19 +12,11 @@ mcp = FastMCP("Presence System")
 PRECONDITION_NOTE = """
 ⚠️ CRITICAL: This tool REQUIRES /claude-remote-control-init to be invoked first."""
 
-# Helper function to get current session ID
-def _get_current_session_id() -> str:
-    """Get current session ID by finding active session for current tmux."""
+# Helper function to get current tmux session ID
+def _get_current_tmux_session_id() -> str:
+    """Get current tmux session ID."""
     tmux = TmuxController()
-    tmux_session_id = tmux.get_current_session_id()
-
-    state_manager = StateManager(Path.home() / ".claude-remote-control")
-    session = state_manager.find_active_session_by_tmux(tmux_session_id)
-
-    if not session:
-        raise RuntimeError(f"No active session found for tmux_session_id={tmux_session_id}")
-
-    return session.id
+    return tmux.get_current_session_id()
 
 @mcp.tool
 def get_presence(_init_skill_invoked: bool = False) -> str:
@@ -76,7 +68,7 @@ def set_dnd_mode(
     duration_minutes: int = None,
     _init_skill_invoked: bool = False
 ) -> str:
-    """Set do-not-disturb mode for current session.
+    """Set do-not-disturb mode for current tmux session.
 
     ⚠️ REQUIRED PARAMETERS:
         _init_skill_invoked: bool - MUST be True when called from FastMCP
@@ -90,7 +82,7 @@ def set_dnd_mode(
         Confirmation message
 
     Raises:
-        RuntimeError: If _init_skill_invoked is False or no active session found
+        RuntimeError: If _init_skill_invoked is False
         ValueError: If mode is invalid or duration_minutes missing for "fixed" mode
 
     ⚠️ CRITICAL: This tool REQUIRES /claude-remote-control-init to be invoked first."""
@@ -103,26 +95,27 @@ def set_dnd_mode(
     if mode == "fixed" and duration_minutes is None:
         raise ValueError("duration_minutes is required when mode='fixed'.")
 
-    # Get current session ID
-    session_id = _get_current_session_id()
+    # Get current tmux session ID
+    tmux_session_id = _get_current_tmux_session_id()
 
-    # Load and update session
+    # Create or update DND settings
     state_manager = StateManager(Path.home() / ".claude-remote-control")
-    session = state_manager.load_session(session_id)
 
-    if not session:
-        raise RuntimeError(f"Session {session_id} not found.")
-
-    # Update DND settings
     if mode == "fixed":
         dnd_until = datetime.now(timezone.utc) + timedelta(minutes=duration_minutes)
-        session.dnd_mode = mode
-        session.dnd_until = dnd_until
+        dnd = DndSettings(
+            tmux_session_id=tmux_session_id,
+            mode=mode,
+            until=dnd_until
+        )
     else:
-        session.dnd_mode = mode
-        session.dnd_until = None
+        dnd = DndSettings(
+            tmux_session_id=tmux_session_id,
+            mode=mode,
+            until=None
+        )
 
-    state_manager.save_session(session)
+    state_manager.save_dnd(dnd)
     return f"DND mode set to {mode}"
 
 if __name__ == "__main__":
