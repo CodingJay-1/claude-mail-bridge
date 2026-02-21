@@ -277,6 +277,55 @@ def main():
             tmux_session_id=tmux_session_id  # session id for internal use
         )
 
+        # === DND Mode Check ===
+        # Check DND mode before proceeding with email notification
+        logger.info("Checking DND mode...")
+        session = state_manager.load_session(session_id)
+
+        # Determine if DND is active
+        dnd_active = False
+
+        if session:
+            if session.dnd_mode == "on":
+                dnd_active = True
+                logger.info("DND mode 'on' active, blocking email")
+            elif session.dnd_mode == "fixed":
+                if session.dnd_until and datetime.now(timezone.utc) < session.dnd_until:
+                    dnd_active = True
+                    logger.info(f"DND mode 'fixed' active until {session.dnd_until}")
+                else:
+                    # Fixed mode expired, auto-switch to "off"
+                    if session.dnd_until and datetime.now(timezone.utc) >= session.dnd_until:
+                        logger.info(f"Fixed DND mode expired, switching to 'off'")
+                        session.dnd_mode = "off"
+                        session.dnd_until = None
+                        state_manager.save_session(session)
+            elif session.dnd_mode == "auto":
+                # Read presence
+                presence_file = Path.home() / ".claude-remote-control" / "presence.json"
+                presence = "online"  # default
+                if presence_file.exists():
+                    try:
+                        with open(presence_file) as f:
+                            data = json.load(f)
+                            presence = data.get("mode", "online")
+                    except Exception as e:
+                        logger.warning(f"Failed to read presence file: {e}")
+                dnd_active = (presence == "online")
+                logger.info(f"DND mode 'auto': presence={presence}, dnd_active={dnd_active}")
+        else:
+            logger.warning(f"Session {session_id} not found, assuming DND off")
+
+        if dnd_active:
+            logger.info("DND mode active, not sending email")
+            print("Do-not-disturb mode active, not sending email notification", file=sys.stderr)
+            # Save request but exit without sending email
+            state_manager.save_request(request)
+            # Exit without approve/deny, let terminal handle
+            sys.exit(0)
+        else:
+            logger.info("DND mode not active, proceeding with email notification")
+
         # === Batch mechanism ===
         # Save request to pending directory first
         pending_dir = Path.home() / ".claude-remote-control" / "pending" / session_id
