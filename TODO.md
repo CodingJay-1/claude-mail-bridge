@@ -112,7 +112,30 @@
   - 涉及：skills、hooks、MCP tool docstrings、邮件内容、CLI 输出等
   - 面向用户的输出也英化
 
-- [x] 小bug
+- [x] **Subject 空格缺失 Bug 修复**
+  - 问题：邮件 Subject 中 "Permission request" 等文字折行后空格被吞掉
+  - 原因：Python EmailMessage 默认使用 email.policy.default（utf8=False），遇到非 ASCII 就走 RFC 2047 编码导致折行吞空格
+  - 修复：改用 email.policy.SMTPUTF8 或设置 utf8=True，让 Subject 以 UTF-8 原文发送
+
+### v0.3.6 完整性验证与优化 (2026-02-21)
+
+- [x] **Teammates 完整逻辑人工检查**
+  - CLI 命令流程（add/remove/list）验证通过
+  - MCP 工具流程（add_to_teammates/remove_from_teammates/get_teammates_list）验证通过
+  - 邮件发送流程（mail_teammates 用邮箱/alias）验证通过
+  - 唯一性校验（email 重复、alias 重复）验证通过
+  - 配置持久化（添加/删除后配置文件正确更新）验证通过
+- [x] **远程模式 AskUserQuestion 拦截** - 双层防护方案实现完成
+  - 设计文档：`docs/plans/2026-02-18-remote-ask-user-question-design.md`
+  - Layer 1: Skill 指导 - `claude-remote-control-init/SKILL.md` 已更新，指导 AI 在 away 模式下使用邮件工具
+  - Layer 2: PreToolUse Hook - `hooks/ask_user_question_guard.py` 已创建，拦截 AskUserQuestion 工具
+  - 验证通过：AskUserQuestion 可被 PreToolUse hook 拦截
+- [x] **权限管理回归 Claude Code 原生设置** - 移除项目内白名单机制
+  - 移除 `whitelist.py`（只读操作的快速通道，非安全机制）
+  - 更新文档说明如何使用 Claude Code 原生 permission (`~/.claude/settings.json` 中的 autoApproveTools)
+  - 提供 `setup-permission.py` 快速配置脚本，自动添加低风险操作的 setting
+  - 快速配置脚本默认不安装，用户通过 CLI 选择安装
+- [x] **小bug修复**
   - 问题：subject = f"🔒 [CRC] [{machine_name}] [tmux: {tmux_session}] Permission request #{request.id}" 最终收到的邮件是 “🔒 [CRC] [jay@141] [tmux: skills] Permissionrequest #perm_37bd31eb
 ” 空格缺失问题
   - cursor 的回复：Python 的 EmailMessage 默认用 email.policy.default（utf8=False），遇到非 ASCII 就走 RFC 2047 编码导致折行吞空格。可以改用 email.policy.SMTPUTF8 或者手动设置 utf8=True，让 Subject 直接以 UTF-8 原文发送，不做 RFC 2047 编码：
@@ -120,13 +143,6 @@
 ---
 
 ## 待完成（高优先级）
-
-- [ ] **Teammates 完整逻辑人工检查**
-  - CLI 命令流程（add/remove/list）
-  - MCP 工具流程（add_to_teammates/remove_from_teammates/get_teammates_list）
-  - 邮件发送流程（mail_teammates 用邮箱/alias）
-  - 唯一性校验（email 重复、alias 重复）
-  - 配置持久化（添加/删除后配置文件正确更新）
 
 - [ ] **Skills 和 Prompts 持续优化**
   - 后续继续推敲所有 skills 和 prompts
@@ -138,28 +154,10 @@
   - 编写批量测试脚本 `test_all_samples.py`
   - 基于数据驱动开发，而非假设驱动开发（详见 `docs/lessons-learned.md`）
 
-- [ ] **远程模式 AskUserQuestion 拦截** - 双层防护方案
-  - 设计文档：`docs/plans/2026-02-18-remote-ask-user-question-design.md`
-  - Layer 1: Skill 指导 - 更新 `claude-remote-control-init/SKILL.md`，指导 AI 在 away 模式下使用邮件工具
-  - Layer 2: PreToolUse Hook - 创建 `ask_user_question_guard.py`，拦截 AskUserQuestion 工具
-  - 需要验证：AskUserQuestion 是否可被 PreToolUse hook 拦截
-  - 案例参考：🔒 [CRC] [jay@141] [tmux: skills]权限请求#perm_8aac7e3e 这封邮件，当时确实触发了permission request
-  - 案例参考2: 🔒 [CRC] [jay@141] [tmux: skills]权限请求#perm_93649a11 ,触发了askuserquestion（现在的系统无法回应） 找到了！
-
 - [ ] **勿扰模式 MCP 工具** - 让 AI 可以设置勿扰模式
   - 提供 MCP 工具让 AI 控制 do-not-disturb 模式
-  - 勿扰模式只控制 permission request（自动批准/拒绝）
+  - 勿扰模式只控制 permission request（不做任何响应，不做任何批准）
   - session start 和 stop 不受勿扰模式影响
-  - 可配置勿扰模式下的默认行为（approve all / deny all）
-
-- [ ] **权限管理回归 Claude Code 原生设置** - 移除项目内白名单机制
-  - 现有 whitelist.py 是只读操作的快速通道，不是安全机制
-  - 让用户在 `~/.claude/settings.json` 中配置 autoApproveTools
-  - 删除或废弃项目内的白名单管理代码
-  - 更新文档说明如何使用 Claude Code 原生 permission
-  - 提供快速配置脚本（如 `setup-permission.py`），自动添加低风险操作的 setting
-  - 快速配置脚本默认不安装，用户通过 CLI 选择安装
-
 
 ---
 
