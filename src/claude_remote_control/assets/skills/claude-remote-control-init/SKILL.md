@@ -32,6 +32,8 @@ mcp__presence_system__set_presence(mode="online")  # Set to online
 
 **Note**: Only set user status when you are certain of the actual state, such as:
 - User explicitly states they are leaving or returning
+  - Examples (English): "I'm leaving", "I'm back", "I'm here", "I'm at the terminal"
+  - Examples (中文): "我要走了", "我回来了", "我在", "我在电脑前"
 - Received `[Remote System : Wakeup]` message
 - System explicitly notifies of user status change
 
