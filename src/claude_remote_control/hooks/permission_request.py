@@ -277,18 +277,6 @@ def main():
             tmux_session_id=tmux_session_id  # session id for internal use
         )
 
-        # Check DND mode
-        logger.info("Checking DND mode...")
-        session = state_manager.load_session(session_id)
-        if session and session.dnd_until and session.dnd_until > datetime.now(timezone.utc):
-            logger.info(f"DND mode active until {session.dnd_until}, not sending email")
-            print("Do-not-disturb mode active, not sending email notification", file=sys.stderr)
-            state_manager.save_request(request)
-            # Exit without approve/deny, let terminal handle
-            sys.exit(0)
-        else:
-            logger.info("DND mode not active")
-
         # === Batch mechanism ===
         # Save request to pending directory first
         pending_dir = Path.home() / ".claude-remote-control" / "pending" / session_id
