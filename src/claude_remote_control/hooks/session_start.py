@@ -96,12 +96,6 @@ def main():
             started_at=datetime.now(timezone.utc)
         )
 
-        # Check DND mode
-        if session.dnd_until and session.dnd_until > datetime.now(timezone.utc):
-            print("Do-not-disturb mode active, skipping email notification", file=sys.stderr)
-            state_manager.save_session(session)
-            sys.exit(0)
-
         # Send notification email
         body = f"""[CRC] Session started #{session_id}
 
