@@ -157,20 +157,12 @@ The system automatically generates emails with this format:
 - Permission requests are handled automatically by the system, AI does not need to intervene
 - When encountering permission suspension, just wait for automatic system recovery
 
-## DND (Do-Not-Disturb) Mode
+## DND Mode
 
-Use the `set_dnd_mode` MCP tool to control do-not-disturb behavior for permission requests.
+`mcp__presence_system__set_dnd_mode` - Control permission request behavior:
+- **off**: Email notification (default)
+- **on**: Silent block
+- **fixed**: Silent block with duration, then auto-off
+- **auto**: Silent when online, email when away
 
-### Available Modes
-
-- **off**: Permission requests send email notification (default)
-- **on**: Permission hook does nothing (silent block)
-- **fixed**: Silent block for specified duration, then auto-switch to "off"
-- **auto**: Follow presence - silent when online, email when away
-
-### Usage Constraint
-
-⚠️ **CRITICAL:** The `set_dnd_mode` tool:
-- **MUST** only be invoked when the user explicitly specifies it
-- **MUST NOT** be invoked based on AI's guess or assumption
-- User must clearly state "enable DND mode" or similar to trigger this tool
+⚠️ **CRITICAL**: ONLY invoke when user explicitly specifies. Never guess.
