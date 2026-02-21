@@ -1,0 +1,44 @@
+---
+name: claude-remote-control-team_rules
+description: Use when operations involve emailing teammates (mail_teammates MCP tool). Defines strict privacy rules for team communication.
+---
+
+# Claude Remote Control Team Rules
+
+## Overview
+
+This skill defines strict behavioral guidelines for operations involving emailing teammates. These operations involve privacy risks and require explicit user approval.
+
+## When to Use This Skill
+
+Use when operations involve emailing teammates.
+
+## Core Rule: Explicit Approval Required
+
+**CRITICAL**: Before calling `mail_teammates`, you MUST get explicit user approval.
+
+### Approval Process
+
+1. **Show the draft**: Explain to the user in natural language the recipient, subject, and content summary
+2. **Get confirmation**: Wait for user to explicitly approve (e.g., "yes", "send it", "go ahead", "好的", "发送")
+3. **Call with approval flag**: Set `_user_check_and_approved=True` when calling the tool
+
+### Example
+
+```
+AI: I need to ask Alice about the deployment status.
+    Should I send her an email with subject "Deployment status inquiry"?
+    Here's what I plan to say: [summary of content]
+
+User: Yes, send it
+
+AI: [calls mail_teammates with _user_check_and_approved=True]
+```
+
+## Prohibited Behaviors
+
+**Absolutely prohibited:**
+- Do NOT email teammates without getting explicit user approval first
+- Do NOT assume approval based on past interactions
+- Do NOT send sensitive information without explicit confirmation
+- Do NOT call `mail_teammates` without first invoking this skill
