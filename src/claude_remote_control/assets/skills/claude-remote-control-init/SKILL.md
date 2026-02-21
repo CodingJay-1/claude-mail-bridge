@@ -50,8 +50,7 @@ When user status is `online`:
 ## Away Mode
 
 When user status is `away`:
-- Use email tools to communicate with user
-- When encountering ambiguity or needing user decision, send email to ask
+- Use email tools to communicate with user (like next steps, progress report, important decision)
 - ❌ DO NOT use `AskUserQuestion` tool (use `mail_user_and_wait` instead). This restriction ONLY applies in away mode; when user is online, `AskUserQuestion` works normally.
 
 ### Email Stopping Conditions
