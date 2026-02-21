@@ -504,16 +504,6 @@ def status():
     click.echo(f"Pending requests: {pending_requests}")
 
 
-@main.command()
-@click.argument('duration', required=False)
-def dnd(duration: str):
-    """Enable do-not-disturb mode. Use 'off' to disable."""
-    if duration == 'off':
-        click.echo("Do-not-disturb mode disabled")
-    else:
-        click.echo(f"Do-not-disturb mode enabled for {duration}")
-
-
 @main.group()
 def presence():
     """Manage user presence status (online/away)."""
