@@ -50,6 +50,42 @@ When user status is `away`:
 - When completing key milestones, send email to report progress
 - Brief waits (command execution, etc.) are fine, but do not wait indefinitely for user input
 
+### ⚠️ DO NOT Use AskUserQuestion Tool
+
+The AskUserQuestion tool requires terminal interaction and does not work in remote mode.
+
+**When user is `away`:**
+- ❌ DO NOT use `AskUserQuestion` tool
+- ❌ Do NOT use interactive prompts that require terminal input
+- ✅ Use `mcp__email-system__ask_user_and_wait` instead
+
+**When user is `online`:**
+- ✅ AskUserQuestion will work normally
+- ✅ Can use interactive prompts directly
+
+**Email Question Format** (when user is away):
+```
+mcp__email-system__ask_user_and_wait(
+    subject="Short summary (50 chars)",
+    background="Current context and progress...",
+    content="""
+**1. Option A: Description...
+**2. Option B: Description...
+**3. Option C: Description...
+
+Please reply with 1, 2, or 3.
+""",
+    type="question"
+)
+```
+
+**Tips:**
+- Keep subject under 50 characters
+- Include relevant context in background
+- Use numbered options (1, 2, 3) for clarity
+- Limit to 4 options maximum
+- Default timeout is 120 minutes (use `timeout_minutes` to adjust)
+
 ## Email MCP Tools
 
 ### ask_user_and_wait - Communicate with User

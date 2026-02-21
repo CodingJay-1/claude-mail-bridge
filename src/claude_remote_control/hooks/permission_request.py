@@ -143,6 +143,61 @@ def main():
     logger.info(f"Parsed args: {json.dumps(args, indent=2)}")
     logger.info(f"Session ID: {session_id}")
 
+    # ==================== Handle AskUserQuestion ====================
+    if tool == "AskUserQuestion":
+        logger.info("AskUserQuestion tool detected, checking user presence...")
+
+        # Read presence status
+        presence_file = Path.home() / ".claude-remote-control" / "presence.json"
+        presence = "online"  # default
+
+        if presence_file.exists():
+            try:
+                with open(presence_file) as f:
+                    data = json.load(f)
+                    presence = data.get("mode", "online")
+            except Exception as e:
+                logger.warning(f"Failed to read presence file: {e}")
+
+        logger.info(f"User presence: {presence}")
+
+        if presence == "away":
+            # Block the tool and return error message
+            logger.info("User is away, blocking AskUserQuestion")
+            print("User is away. Do NOT use AskUserQuestion tool.", file=sys.stderr)
+            print("Use mcp__email-system__ask_user_and_wait instead.", file=sys.stderr)
+
+            # Return deny decision (exit code 1 = deny)
+            decision = {
+                "hookSpecificOutput": {
+                    "hookEventName": "PermissionRequest",
+                    "decision": {
+                        "behavior": "deny"
+                    }
+                }
+            }
+            output = (json.dumps(decision) + "\n").encode('utf-8')
+            os.write(1, output)
+            sys.exit(1)
+        else:
+            # User is online, allow AskUserQuestion without email
+            logger.info("User is online, allowing AskUserQuestion")
+            print("User is online. AskUserQuestion will proceed.", file=sys.stderr)
+
+            # Return allow decision (exit code 0 = allow)
+            decision = {
+                "hookSpecificOutput": {
+                    "hookEventName": "PermissionRequest",
+                    "decision": {
+                        "behavior": "allow"
+                    }
+                }
+            }
+            output = (json.dumps(decision) + "\n").encode('utf-8')
+            os.write(1, output)
+            sys.exit(0)
+    # ================================================================
+
     # Check whitelist first
     logger.info("Checking whitelist...")
     if is_whitelisted(tool, args):
