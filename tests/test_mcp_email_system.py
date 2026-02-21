@@ -89,6 +89,8 @@ def test_mail_teammates_init_not_invoked():
     with pytest.raises(RuntimeError) as exc_info:
         asyncio.run(wrapped_func(
             _init_skill_invoked=False,
+            _team_rules_skill_invoked=True,
+            _user_check_and_approved=True,
             to="test@example.com",
             subject="Test subject",
             background="Test background",
@@ -136,6 +138,8 @@ def test_mail_teammates_with_init_skill_invoked_true():
                         # Should succeed (not raise RuntimeError about init skill)
                         result = asyncio.run(wrapped_func(
                             _init_skill_invoked=True,
+                            _team_rules_skill_invoked=True,
+                            _user_check_and_approved=True,
                             to="teammate@example.com",
                             subject="Test subject",
                             background="Test background",
@@ -146,3 +150,45 @@ def test_mail_teammates_with_init_skill_invoked_true():
                         # Should return success message, not raise RuntimeError
                         assert "Email sent to" in result
                         assert "teammate@example.com" in result
+
+
+@pytest.mark.asyncio
+async def test_mail_teammates_requires_team_rules_skill():
+    """Test that mail_teammates requires _team_rules_skill_invoked=True"""
+    from claude_remote_control.assets.mcps.email_system.mcp import mail_teammates
+
+    # Access the wrapped function
+    wrapped_func = mail_teammates.fn
+
+    with pytest.raises(RuntimeError, match="REQUIRES /claude-remote-control-team_rules"):
+        await wrapped_func(
+            _init_skill_invoked=True,
+            _team_rules_skill_invoked=False,
+            _user_check_and_approved=False,
+            to="test@example.com",
+            subject="Test",
+            background="Test background",
+            content="Test content",
+            type="question"
+        )
+
+
+@pytest.mark.asyncio
+async def test_mail_teammates_requires_user_approval():
+    """Test that mail_teammates requires _user_check_and_approved=True"""
+    from claude_remote_control.assets.mcps.email_system.mcp import mail_teammates
+
+    # Access the wrapped function
+    wrapped_func = mail_teammates.fn
+
+    with pytest.raises(RuntimeError, match="explicit user approval"):
+        await wrapped_func(
+            _init_skill_invoked=True,
+            _team_rules_skill_invoked=True,
+            _user_check_and_approved=False,
+            to="test@example.com",
+            subject="Test",
+            background="Test background",
+            content="Test content",
+            type="question"
+        )

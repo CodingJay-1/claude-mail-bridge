@@ -324,6 +324,8 @@ async def _send_teammates_email(
 @mcp.tool
 async def mail_teammates(
     _init_skill_invoked: bool,
+    _team_rules_skill_invoked: bool,
+    _user_check_and_approved: bool,
     to: str,
     subject: str,
     background: str,
@@ -336,6 +338,8 @@ async def mail_teammates(
 
     ⚠️ REQUIRED PARAMETERS (all must be provided in every call):
     - _init_skill_invoked: True if init skill was invoked ⚠️ REQUIRED
+    - _team_rules_skill_invoked: True if team_rules skill was invoked ⚠️ REQUIRED
+    - _user_check_and_approved: True if user checked and approved ⚠️ REQUIRED
     - to: Team member's email or alias ⚠️ REQUIRED
     - subject: Short summary for email subject ⚠️ REQUIRED
     - background: Context and progress status ⚠️ REQUIRED
@@ -344,6 +348,8 @@ async def mail_teammates(
 
     Args:
         _init_skill_invoked: True if /claude-remote-control-init was invoked ⚠️ REQUIRED
+        _team_rules_skill_invoked: True if /claude-remote-control-team_rules was invoked ⚠️ REQUIRED
+        _user_check_and_approved: True if user checked and approved in natural language ⚠️ REQUIRED
         to: Team member's email or alias ⚠️ REQUIRED
         subject: Short summary for email subject ⚠️ REQUIRED
         background: Context and progress status ⚠️ REQUIRED
@@ -358,9 +364,13 @@ async def mail_teammates(
         RuntimeError: Not in tmux or not configured, or init skill not invoked
 
     ⚠️ CRITICAL: This tool REQUIRES /claude-remote-control-init to be invoked first.
-    ⚠️ ALL 5 parameters (_init_skill_invoked, to, subject, background, content, type) are REQUIRED in every call."""
+    ⚠️ ALL 7 parameters (_init_skill_invoked, _team_rules_skill_invoked, _user_check_and_approved, to, subject, background, content, type) are REQUIRED in every call."""
     if not _init_skill_invoked:
         raise RuntimeError("This tool REQUIRES /claude-remote-control-init to be invoked first.")
+    if not _team_rules_skill_invoked:
+        raise RuntimeError("This tool REQUIRES /claude-remote-control-team_rules to be invoked first.")
+    if not _user_check_and_approved:
+        raise RuntimeError("This tool requires explicit user approval before sending email to teammates.")
     return await _send_teammates_email(to, subject, background, content, type)
 
 
