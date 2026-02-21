@@ -26,7 +26,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
 from claude_remote_control.config import load_config, get_config_path
 from claude_remote_control.state import PermissionRequest, StateManager
-from claude_remote_control.whitelist import is_whitelisted
+from claude_remote_control.danger import is_dangerous_command
 from claude_remote_control.email_service import EmailSender
 from claude_remote_control.tmux_controller import TmuxController
 from claude_remote_control.constants import (
@@ -199,26 +199,6 @@ def main():
             os.write(1, output)
             sys.exit(0)
     # ================================================================
-
-    # Check whitelist first
-    logger.info("Checking whitelist...")
-    if is_whitelisted(tool, args):
-        logger.info(f"Tool '{tool}' is whitelisted, auto-approving")
-        # Correct output format for PermissionRequest hook
-        # Reference: https://code.claude.com/docs/en/hooks
-        decision = {
-            "hookSpecificOutput": {
-                "hookEventName": "PermissionRequest",
-                "decision": {
-                    "behavior": "allow"
-                }
-            }
-        }
-        output = (json.dumps(decision) + "\n").encode('utf-8')
-        os.write(1, output)
-        sys.exit(0)
-    else:
-        logger.info(f"Tool '{tool}' is NOT whitelisted")
 
     # Check if configured
     logger.info("Checking configuration...")
