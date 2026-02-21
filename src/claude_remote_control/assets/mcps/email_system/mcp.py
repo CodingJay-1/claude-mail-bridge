@@ -252,7 +252,7 @@ async def _send_teammates_email(
     # Validate environment
     if not os.environ.get("TMUX"):
         raise RuntimeError(
-            "ask_teammates can only be used in tmux sessions. "
+            "mail_teammates can only be used in tmux sessions. "
             "Please start Claude Code in a tmux session to use remote control features."
         )
 
@@ -297,7 +297,7 @@ async def _send_teammates_email(
 
 
 @mcp.tool
-async def ask_teammates(
+async def mail_teammates(
     to: str,
     subject: str,
     background: str,

@@ -39,8 +39,7 @@ Claude Remote Control 是一个为 Claude Code 提供远程控制能力的系统
 │  ┌──────────────────────────────────────────────────────────┐   │
 │  │ MCP Tools (主动接口)                                  │   │
 │  │ • mail_user_and_wait()      ← 阻塞等待           │   │
-│  │ • ask_teammates_and_wait()  ← 团队成员等待    │   │
-│  │ • ask_teammates()          ← 非阻塞               │   │
+│  │ • mail_teammates()          ← 非阻塞               │   │
 │  │ • get_presence() / set_presence()                      │   │
 │  │ • add/remove/get_teammates()                        │   │
 │  └──────────────────────────────────────────────────────────┘   │
@@ -182,9 +181,7 @@ send-keys        (非阻塞时)      [Remote System]...
 | 工具 | 类型 | 说明 |
 |------|------|------|
 | `mail_user_and_wait()` | 异步阻塞 | 发送邮件给用户，等待回复 |
-| `ask_teammates_and_wait()` | 异步阻塞 | 发送邮件给团队成员，等待回复 |
-| `ask_teammates()` | 异步非阻塞 | 发送邮件给团队成员，立即返回 ticket_id |
-| `check_teammates_mail()` | 异步读取 | 读取当前 session 的团队成员回复 |
+| `mail_teammates()` | 异步非阻塞 | 发送邮件给团队成员，立即返回 ticket_id |
 
 **异步设计**：
 - 使用 `asyncio.sleep()` 而非 `time.sleep()`
@@ -464,7 +461,7 @@ daemon 解析多个命令
 ### 团队成员邮件处理
 
 ```
-AI 调用 ask_teammates(to, question)
+AI 调用 mail_teammates(to, question)
     ↓
 发送邮件: 🙏 [External CRC] [machine] [tmux: session] Question#ticket_xxx
     ↓

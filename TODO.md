@@ -89,7 +89,7 @@
 ### v0.3.5 Teammates 简化与 Alias 支持 (2026-02-20)
 
 - [x] **Teammates Mail-Only 模式** - 大幅简化 teammates 功能
-  - 删除 ask_teammates_and_wait 和 check_teammates_mail
+  - 删除 mail_teammates_and_wait 和 check_teammates_mail
   - 删除 daemon 回复处理逻辑
   - 删除 teammates_conversation.py
   - 删除 teammates-reply skill
@@ -124,7 +124,7 @@
 - [ ] **Teammates 完整逻辑人工检查**
   - CLI 命令流程（add/remove/list）
   - MCP 工具流程（add_to_teammates/remove_from_teammates/get_teammates_list）
-  - 邮件发送流程（ask_teammates 用邮箱/alias）
+  - 邮件发送流程（mail_teammates 用邮箱/alias）
   - 唯一性校验（email 重复、alias 重复）
   - 配置持久化（添加/删除后配置文件正确更新）
 

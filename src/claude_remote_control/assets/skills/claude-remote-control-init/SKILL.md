@@ -88,7 +88,7 @@ Use this tool to ask questions or report progress to user.
 - User explicitly asks to communicate via email
 - Receiving `[Remote System : Wakeup]` message
 
-### ask_teammates - Communicate with Teammates
+### mail_teammates - Communicate with Teammates
 
 Use this tool when the user explicitly specifies a teammate's email/alias and message content.
 
