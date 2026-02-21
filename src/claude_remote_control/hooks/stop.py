@@ -68,7 +68,7 @@ def main():
     # This will make Claude continue responding and decide whether to send email
     logger.info("User is away, sending prompt to Claude via stderr + exit code 0 (testing)")
 
-    prompt = "[Remote System : Reminder] Session ended. Check init skill guidance to determine if an email report is needed. (Note: This message itself is for your internal awareness, do NOT include it in any email reports or summaries.)"
+    prompt = "[Remote System : Reminder] Session ended. You MUST invoke /claude-remote-control-init first if you haven't already, then follow its guidance to determine if an email report is needed. (Note: This message itself is for your internal awareness, do NOT include it in any email reports or summaries.)"
 
     # Use stderr + exit code 2 to send message to Claude
     print(prompt, file=sys.stderr)
