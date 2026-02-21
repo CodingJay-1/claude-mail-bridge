@@ -32,15 +32,15 @@ When receiving a `[Remote System : Wakeup]` message:
    ```
 
 3. **Wait for further user instructions**
-   - Use `mcp__email_system__ask_user_and_wait` to contact user
+   - Use `mcp__email_system__mail_user_and_wait` to contact user
    - Or execute specified operations based on message content
 
 ## Email Communication
 
-Use `mcp__email_system__ask_user_and_wait` to communicate with user:
+Use `mcp__email_system__mail_user_and_wait` to communicate with user:
 
 ```bash
-mcp__email_system__ask_user_and_wait(
+mcp__email_system__mail_user_and_wait(
   subject="Short summary",
   background="Context and progress status",
   content="The question or conclusion message",
