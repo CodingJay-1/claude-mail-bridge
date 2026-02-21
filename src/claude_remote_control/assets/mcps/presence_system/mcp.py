@@ -5,13 +5,17 @@ from ....presence import PresenceManager
 
 mcp = FastMCP("Presence System")
 
+PRECONDITION_NOTE = """
+⚠️ CRITICAL: This tool REQUIRES /claude-remote-control-init to be invoked first."""
+
 @mcp.tool
 def get_presence() -> str:
     """Get user's current online status.
 
     Returns:
         "online" or "away"
-    """
+
+    ⚠️ CRITICAL: This tool REQUIRES /claude-remote-control-init to be invoked first."""
     return PresenceManager().get_mode()
 
 @mcp.tool
@@ -23,7 +27,8 @@ def set_presence(mode: str) -> str:
 
     Returns:
         Confirmation message
-    """
+
+    ⚠️ CRITICAL: This tool REQUIRES /claude-remote-control-init to be invoked first."""
     PresenceManager().set_mode(mode)
     return f"presence set to {mode}"
 

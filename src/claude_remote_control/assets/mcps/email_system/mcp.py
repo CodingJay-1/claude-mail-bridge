@@ -12,6 +12,9 @@ from ....tmux_controller import TmuxController
 
 mcp = FastMCP("Email System")
 
+PRECONDITION_NOTE = """
+⚠️ CRITICAL: This tool REQUIRES /claude-remote-control-init to be invoked first."""
+
 
 def _generate_ticket_id() -> str:
     """Generate a unique ticket ID for email threads."""
@@ -206,7 +209,8 @@ async def ask_user_and_wait(
         ValueError: If type is not "question" or "conclusion"
         RuntimeError: Not in tmux environment or not configured
         TimeoutError: No reply received within timeout
-    """
+
+    ⚠️ CRITICAL: This tool REQUIRES /claude-remote-control-init to be invoked first."""
     return await _send_email_and_wait(subject, background, content, type, timeout_minutes)
 
 
@@ -307,7 +311,8 @@ async def ask_teammates(
     Raises:
         ValueError: If type is invalid or email/alias not in teammates_mail_list
         RuntimeError: Not in tmux or not configured
-    """
+
+    ⚠️ CRITICAL: This tool REQUIRES /claude-remote-control-init to be invoked first."""
     return await _send_teammates_email(to, subject, background, content, type)
 
 
