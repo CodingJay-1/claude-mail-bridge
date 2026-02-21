@@ -75,6 +75,9 @@ def setup():
     click.echo("\n[Receiver Email] - Your personal email to receive requests and send commands")
     receiver_email = click.prompt("Receiver email address", type=str)
 
+    click.echo("\n[Your Alias] - A friendly name/alias for yourself (shown when sending emails to teammates, optional)")
+    receiver_alias = click.prompt("Your alias", type=str, default="")
+
     click.echo("\n[Machine Name] - A friendly name to identify this machine in email subjects")
     import socket
     default_name = socket.gethostname().split('.')[0]
@@ -91,6 +94,7 @@ def setup():
             password=password
         ),
         receiver_email=receiver_email,
+        receiver_alias=receiver_alias,
         machine_name=machine_name
     )
 
