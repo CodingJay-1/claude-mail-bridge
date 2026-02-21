@@ -365,7 +365,7 @@ async def mail_teammates(
         ValueError: If type is invalid or email/alias not in teammates_mail_list
         RuntimeError: Not in tmux or not configured, or init/team_rules skill not invoked, or user approval not obtained
 
-    ⚠️ CRITICAL: This tool REQUIRES /claude-remote-control-init to be invoked first.
+    ⚠️ CRITICAL: This tool REQUIRES /claude-remote-control-init and /claude-remote-control-team_rules to be invoked first.
     ⚠️ ALL 7 parameters (_init_skill_invoked, _team_rules_skill_invoked, _user_check_and_approved, to, subject, background, content, type) are REQUIRED in every call."""
     if not _init_skill_invoked:
         raise RuntimeError("This tool REQUIRES /claude-remote-control-init to be invoked first.")
