@@ -379,11 +379,11 @@ class TestRemoveFromTeammatesInitSkill:
 
             # Should raise RuntimeError when _init_skill_invoked=False
             with pytest.raises(RuntimeError, match="This tool REQUIRES /claude-remote-control-init to be invoked first."):
-                wrapped_func(
+                asyncio.run(wrapped_func(
                     _init_skill_invoked=False,
                     identifier="test@example.com",
                     caller_email="user@example.com"
-                )
+                ))
 
     @patch('claude_remote_control.assets.mcps.team_system.mcp.get_config_path')
     def test_remove_from_teammates_with_init_skill_invoked(self, mock_path):
