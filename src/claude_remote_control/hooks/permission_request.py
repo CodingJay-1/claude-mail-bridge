@@ -164,16 +164,18 @@ def main():
         if presence == "away":
             # Block the tool and return error message
             logger.info("User is away, blocking AskUserQuestion")
-            print("User is away. Do NOT use AskUserQuestion tool.", file=sys.stderr)
-            print("Use mcp__email_system__ask_user_and_wait instead.", file=sys.stderr)
 
-            # Return deny decision (exit code 2 = deny + stderr message)
-            # Note: Use exit code 2 to send message to Claude via stderr (same as stop.py)
+            # Write message to stderr (file descriptor 2) directly
+            os.write(2, b"User is away. Do NOT use AskUserQuestion tool.\n")
+            os.write(2, b"Use mcp__email_system__ask_user_and_wait instead.\n")
+
+            # Return deny decision with message
             decision = {
                 "hookSpecificOutput": {
                     "hookEventName": "PermissionRequest",
                     "decision": {
-                        "behavior": "deny"
+                        "behavior": "deny",
+                        "message": "User is away. Use mcp__email_system__ask_user_and_wait instead."
                     }
                 }
             }
