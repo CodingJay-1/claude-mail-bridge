@@ -9,8 +9,7 @@
 - **双向控制**：回复邮件向 Claude 发送新命令
 - **状态查询**：通过邮件查询当前会话状态
 - **勿扰模式**：暂停邮件通知，终端手动处理
-- **智能白名单**：安全命令自动批准，无需邮件审批
-- **终端+邮件并行**：既可以在终端审批，也可以邮件审批，终端优先级更高
+- **危险命令检测**：检测危险命令并在邮件主题中添加警告标记
 
 ## 环境要求
 
@@ -70,14 +69,12 @@ claude
 ```
 1. Claude 执行安全命令（Read, Glob, git status 等）
    → 自动批准，无需邮件
-
 2. Claude 执行危险命令（Write, Bash rm, git push 等）
    → 发送审批邮件
    → 你在终端看到 [y/n/a] 提示
    → 你可以选择：
       a) 在终端按 y/n 手动审批
       b) 回复邮件 "approve" 或 "deny"
-
 3. Claude 完成任务
    → 发送完成邮件（包含终端输出）
    → 你可以回复邮件发送新命令
@@ -101,26 +98,20 @@ claude
 4. `status` - 状态查询
 5. 其他 - 作为命令注入
 
-### 白名单自动批准
+### 危险命令检测
 
-以下操作会自动批准，不发送邮件：
+**危险命令警告**：
+- 当检测到危险命令时，权限请求邮件主题会包含 "Note: ⚠️ High Risk" 标记
 
-**工具类**：
-- Read（读文件）
-- Glob（搜索文件）
-- Grep（搜索内容）
-- Task（子任务）
+**检测到的危险模式**：
+- `rm -rf /` - 从根目录递归强制删除
+- `rm -rf ~` - 从家目录递归强制删除
+- `> /dev/` - 重定向输出到 `/dev/` 设备
+- `mkfs` - 文件系统格式化命令
+- `dd if=` - 磁盘写入命令
 
-**命令类**：
-- `git status / diff / log / branch`
-- `ls / tree / cat / head / tail`
-- `pytest / npm test / make test`
-- `pip list / npm list`
-
-**需要邮件审批**：
-- Edit / Write（修改文件）
-- Bash 中的写操作（`rm`, `mv`, `git push` 等）
-- npm install / pip install
+**安全命令**：
+- 仍然会通过正常的审批流程处理，只是邮件中没有警告标记
 
 ### CLI 命令
 
@@ -155,9 +146,6 @@ claude-remote-control dnd off
 ```bash
 # 开启 1 小时勿扰
 claude-remote-control dnd 1h
-
-# 关闭勿扰
-claude-remote-control dnd off
 ```
 
 ## 配置文件
@@ -171,16 +159,16 @@ claude-remote-control dnd off
     "smtp_port": 465,
     "imap_host": "imap.qq.com",
     "imap_port": 993,
-    "user": "system@qq.com",
+    "user": "your@qq.com",
     "password": "授权码"
   },
   "receiver_email": "your-personal@email.com",
-  "poll_interval": 30
+  "poll_interval": 60
 }
 ```
 
 **字段说明**：
-- `email`: 系统邮箱配置（程序持有，用于发送请求和接收回复）
+- `email`：系统邮箱配置（程序持有，用于发送请求和接收回复）
   - `smtp_host`: SMTP 服务器地址
   - `smtp_port`: SMTP 端口（SSL 通常为 465）
   - `imap_host`: IMAP 服务器地址
@@ -232,11 +220,48 @@ claude-remote-control dnd off
 ~/.claude-remote-control/
 ├── config.json           # 配置文件（权限 600）
 ├── daemon.log            # 守护进程日志
-├── sessions/             # 会话状态
+├── sessions/             # 会话状态文件
 │   └── session_xxx.json
-└── requests/             # 权限请求
+└── requests/             # 权限请求文件
     └── perm_xxx.json
 ```
+
+### 配置文件格式
+
+```json
+{
+  "email": {
+    "smtp_host": "smtp.qq.com",
+    "smtp_port": 465,
+    "imap_host": "imap.qq.com",
+    "imap_port": 993,
+    "user": "your@qq.com",
+    "password": "authorization_code"
+  },
+  "receiver_email": "your@qq.com",
+  "poll_interval": 60
+}
+```
+
+### 支持的邮箱提供商
+
+- QQ Mail (smtp.qq.com:465, imap.qq.com:993)
+- Gmail (smtp.gmail.com:465, imap.gmail.com:993)
+- 自定义 SMTP/IMAP 服务器
+
+### 依赖项
+
+- Python 3.9+
+- click >= 8.0 (CLI 框架)
+- 标准库：smtplib, imaplib, json, logging, subprocess
+
+### 已知限制
+
+1. **前台模式仅**：守护进程当前仅在前台运行（后台守护进程化计划中）
+2. **Unix Socket IPC**：停止命令的 IPC 尚未实现
+3. **单用户**：设计为单用户系统
+4. **无附件支持**：邮件回复不支持附件
+5. **纯文本仅**：邮件正文必须是纯文本（HTML 忽略）
 
 ## 安全考虑
 
@@ -244,12 +269,13 @@ claude-remote-control dnd off
 
 1. **配置文件权限 600**：防止其他用户读取授权码
 2. **发件人验证**：只接受 `trusted_senders` 中邮箱的回复
-3. **严格过滤请求**：
+3. **请求验证**：
    - 请求必须处于 `pending` 状态
    - 请求未过期（2 小时有效期）
    - 屏幕 hash 匹配（确保终端仍在等待审批）
 4. **SSL/TLS 加密**：SMTP/IMAP 使用加密连接
-5. **白名单机制**：安全命令自动批准，无需人工干预
+5. **输入净化**：邮件解析时的输入清理
+6. **危险命令检测**：自动检测危险命令模式
 
 ### 安全最佳实践
 
@@ -357,6 +383,7 @@ Restart=on-failure
 
 [Install]
 WantedBy=multi-user.target
+```
 
 # 启动服务
 sudo systemctl daemon-reload
@@ -369,31 +396,36 @@ sudo systemctl start claude-remote
 nohup claude-remote-control start > /dev/null 2>&1 &
 ```
 
-### 5. 白名单太宽松/太严格？
+### 5. 白名单功能已移除
 
-**自定义白名单**：
+从 v0.4.0 开始，项目级白名单机制已移除，改用 Claude Code 原生的 `autoApproveTools` 配置。
 
-编辑 `src/claude_remote_control/whitelist.py`：
+**需要配置自动批准**：
+- 编辑 `~/.claude/settings.json` 添加 `autoApproveTools`：
 
-```python
-# 添加新的白名单命令
-WHITELISTED_COMMANDS = [
-    r'^git\s+status\b',
-    r'^your-custom-command\b',  # 添加自定义命令
-    # ...
-]
-
-# 添加危险命令
-DANGEROUS_COMMANDS = [
-    r'rm\s+-rf\s+/',
-    r'your-dangerous-pattern',  # 添加危险模式
-]
+```json
+{
+  "autoApproveTools": [
+    "Read",
+    "Glob",
+    "Grep"
+  ]
+}
 ```
 
-重新安装：
-```bash
-pip install -e . --force-reinstall
-```
+**可自动批准的工具**：
+- `Read` - 读文件
+- `Glob` - 文件模式匹配
+- `Grep` - 搜索文件内容
+- `Task` - 子任务
+
+**仍然需要审批的**：
+- `Write` - 写文件
+- `Edit` - 编辑文件
+- `Bash` - Shell 命令
+- 任何匹配危险模式的命令
+
+**详细迁移指南**：请参阅 [Migration Guide](docs/migration-to-v0.4.0.md) 了解如何从旧的白名单配置迁移到新的 `autoApproveTools` 配置。
 
 ## 故障排除
 
@@ -433,14 +465,10 @@ claude-remote-control
 
 ## 许可证
 
-MIT License
+MIT License - see [LICENSE](LICENSE) for details.
 
-## 贡献
+## 致谢
 
-欢迎提交 Issue 和 Pull Request！
-
-开发文档请参阅 [DEVELOPMENT.md](DEVELOPMENT.md)。
-
-## 联系方式
-
-如有问题或建议，请提交 [GitHub Issue](https://github.com/your-repo/claude-remote-control/issues)。
+- Inspired by [claude-code-remote](https://github.com/anthropics/claude-code-remote)
+- Built with Python's standard library (smtplib, imaplib)
+- CLI powered by [Click](https://click.palletsprojects.com/)
