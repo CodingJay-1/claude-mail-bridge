@@ -143,62 +143,6 @@ def main():
     logger.info(f"Parsed args: {json.dumps(args, indent=2)}")
     logger.info(f"Session ID: {session_id}")
 
-    # ==================== Handle AskUserQuestion ====================
-    if tool == "AskUserQuestion":
-        logger.info("AskUserQuestion tool detected, checking user presence...")
-
-        # Read presence status
-        presence_file = Path.home() / ".claude-remote-control" / "presence.json"
-        presence = "online"  # default
-
-        if presence_file.exists():
-            try:
-                with open(presence_file) as f:
-                    data = json.load(f)
-                    presence = data.get("mode", "online")
-            except Exception as e:
-                logger.warning(f"Failed to read presence file: {e}")
-
-        logger.info(f"User presence: {presence}")
-
-        if presence == "away":
-            # Block the tool and return error message
-            logger.info("User is away, blocking AskUserQuestion")
-
-            # Write message to stderr (file descriptor 2) directly
-            os.write(2, b"[Remote System : Warning] User is away. Do NOT use AskUserQuestion tool. Use mcp__email_system__mail_user_and_wait instead.\n")
-
-            # Return deny decision with message
-            decision = {
-                "hookSpecificOutput": {
-                    "hookEventName": "PermissionRequest",
-                    "decision": {
-                        "behavior": "deny",
-                        "message": "User is away. Use mcp__email_system__mail_user_and_wait instead."
-                    }
-                }
-            }
-            output = (json.dumps(decision) + "\n").encode('utf-8')
-            os.write(1, output)
-            sys.exit(2)
-        else:
-            # User is online, allow AskUserQuestion without email
-            logger.info("User is online, allowing AskUserQuestion")
-            print("User is online. AskUserQuestion will proceed.", file=sys.stderr)
-
-            # Return allow decision (exit code 0 = allow)
-            decision = {
-                "hookSpecificOutput": {
-                    "hookEventName": "PermissionRequest",
-                    "decision": {
-                        "behavior": "allow"
-                    }
-                }
-            }
-            output = (json.dumps(decision) + "\n").encode('utf-8')
-            os.write(1, output)
-            sys.exit(0)
-    # ================================================================
 
     # Check if configured
     logger.info("Checking configuration...")

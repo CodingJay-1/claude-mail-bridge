@@ -9,7 +9,7 @@ from ....config import load_config, get_config_path
 mcp = FastMCP("Team System")
 
 PRECONDITION_NOTE = """
-⚠️ CRITICAL: This tool REQUIRES /claude-remote-control-init to be invoked first."""
+⚠️ CRITICAL: This tool REQUIRES /claude-remote-control-init and /claude-remote-control-team_rules to be invoked first."""
 
 
 def _validate_caller(caller_email: str, config) -> bool:
@@ -184,18 +184,21 @@ async def add_to_teammates(
     email: str,
     alias: Optional[str] = None,
     caller_email: Optional[str] = None,
-    _init_skill_invoked: bool = False
+    _init_skill_invoked: bool = False,
+    _team_rules_skill_invoked: bool = False
 ) -> str:
     """Add teammate to team members list.
 
     ⚠️ REQUIRED PARAMETERS:
         _init_skill_invoked: bool - MUST be True when called from FastMCP
+        _team_rules_skill_invoked: bool - MUST be True when called from FastMCP
 
     Args:
         email: Email address
         alias: Friendly name/alias (optional)
         caller_email: Caller email (for permission validation)
         _init_skill_invoked: Flag indicating if init skill was invoked
+        _team_rules_skill_invoked: Flag indicating if team_rules skill was invoked
 
     Returns:
         Success message
@@ -203,11 +206,13 @@ async def add_to_teammates(
     Raises:
         PermissionError: Unauthorized caller
         ValueError: Email or alias already exists
-        RuntimeError: If _init_skill_invoked is False
+        RuntimeError: If _init_skill_invoked or _team_rules_skill_invoked is False
 
-    ⚠️ CRITICAL: This tool REQUIRES /claude-remote-control-init to be invoked first."""
+    ⚠️ CRITICAL: This tool REQUIRES /claude-remote-control-init and /claude-remote-control-team_rules to be invoked first."""
     if not _init_skill_invoked:
         raise RuntimeError("This tool REQUIRES /claude-remote-control-init to be invoked first.")
+    if not _team_rules_skill_invoked:
+        raise RuntimeError("This tool REQUIRES /claude-remote-control-team_rules to be invoked first.")
     return await _add_to_teammates(email, alias, caller_email)
 
 
@@ -215,17 +220,20 @@ async def add_to_teammates(
 async def remove_from_teammates(
     identifier: str,
     caller_email: Optional[str] = None,
-    _init_skill_invoked: bool = False
+    _init_skill_invoked: bool = False,
+    _team_rules_skill_invoked: bool = False
 ) -> str:
     """Remove teammate from team members list (supports email or alias).
 
     ⚠️ REQUIRED PARAMETERS:
         _init_skill_invoked: bool - MUST be True when called from FastMCP
+        _team_rules_skill_invoked: bool - MUST be True when called from FastMCP
 
     Args:
         identifier: Email address or alias
         caller_email: Caller email (for permission validation)
         _init_skill_invoked: Flag indicating if init skill was invoked
+        _team_rules_skill_invoked: Flag indicating if team_rules skill was invoked
 
     Returns:
         Success message
@@ -233,37 +241,44 @@ async def remove_from_teammates(
     Raises:
         PermissionError: Unauthorized caller
         ValueError: Not found
-        RuntimeError: If _init_skill_invoked is False
+        RuntimeError: If _init_skill_invoked or _team_rules_skill_invoked is False
 
-    ⚠️ CRITICAL: This tool REQUIRES /claude-remote-control-init to be invoked first."""
+    ⚠️ CRITICAL: This tool REQUIRES /claude-remote-control-init and /claude-remote-control-team_rules to be invoked first."""
     if not _init_skill_invoked:
         raise RuntimeError("This tool REQUIRES /claude-remote-control-init to be invoked first.")
+    if not _team_rules_skill_invoked:
+        raise RuntimeError("This tool REQUIRES /claude-remote-control-team_rules to be invoked first.")
     return await _remove_from_teammates(identifier, caller_email)
 
 
 @mcp.tool
 async def get_teammates_list(
     caller_email: Optional[str] = None,
-    _init_skill_invoked: bool = False
+    _init_skill_invoked: bool = False,
+    _team_rules_skill_invoked: bool = False
 ) -> list[dict]:
     """Get current team members list.
 
     ⚠️ REQUIRED PARAMETERS:
         _init_skill_invoked: bool - MUST be True when called from FastMCP
+        _team_rules_skill_invoked: bool - MUST be True when called from FastMCP
 
     Args:
         caller_email: Caller email (for permission validation)
         _init_skill_invoked: Flag indicating if init skill was invoked
+        _team_rules_skill_invoked: Flag indicating if team_rules skill was invoked
 
     Returns:
         Teammates list, each item contains email and alias
 
     Raises:
-        RuntimeError: If _init_skill_invoked is False
+        RuntimeError: If _init_skill_invoked or _team_rules_skill_invoked is False
 
-    ⚠️ CRITICAL: This tool REQUIRES /claude-remote-control-init to be invoked first."""
+    ⚠️ CRITICAL: This tool REQUIRES /claude-remote-control-init and /claude-remote-control-team_rules to be invoked first."""
     if not _init_skill_invoked:
         raise RuntimeError("This tool REQUIRES /claude-remote-control-init to be invoked first.")
+    if not _team_rules_skill_invoked:
+        raise RuntimeError("This tool REQUIRES /claude-remote-control-team_rules to be invoked first.")
     return await _get_teammates_list(caller_email)
 
 

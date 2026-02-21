@@ -158,6 +158,9 @@
   - 编写批量测试脚本 `test_all_samples.py`
   - 基于数据驱动开发，而非假设驱动开发（详见 `docs/lessons-learned.md`）
 
+- [ ] **邮件附件功能**
+  - 在mail teammate 和 mail user里面添加一个参数，用来添加附件
+  - 对 附件做出 文件总大小 和 文件类型限制
 
 
 ---
