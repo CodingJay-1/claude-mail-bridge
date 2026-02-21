@@ -88,7 +88,7 @@ For more details, use /claude-remote-control-init or /claude-remote-control-wake
     # Check if daemon is configured
     config_path = get_config_path()
     if not config_path.exists():
-        print("Warning: claude-remote-control not configured. Run 'claude-remote-control' to setup.", file=sys.stderr)
+        print("[Remote System : Warning] claude-remote-control not configured. Run 'claude-remote-control' to setup.", file=sys.stderr)
         sys.exit(0)
 
     try:
@@ -152,7 +152,7 @@ Reply "mail me" to communicate with Claude via email
         print(f"Session {session_id} started, notification sent", file=sys.stderr)
 
     except Exception as e:
-        print(f"Warning: Failed to send session notification: {e}", file=sys.stderr)
+        print(f"[Remote System : Warning] Failed to send session notification: {e}", file=sys.stderr)
 
     # V2: Output behavior guidelines
     guidelines = """# Claude Remote Control Installed

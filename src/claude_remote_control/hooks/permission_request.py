@@ -380,7 +380,7 @@ def main():
 
     except Exception as e:
         logger.error(f"Failed to process permission request: {e}", exc_info=True)
-        print(f"Warning: Failed to process permission request: {e}", file=sys.stderr)
+        print(f"[Remote System : Warning] Failed to process permission request: {e}", file=sys.stderr)
 
     # Exit 0 to show terminal prompt (don't auto-approve/deny)
     logger.info("Exiting hook (exit code 0)")
