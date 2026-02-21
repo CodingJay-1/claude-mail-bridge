@@ -23,6 +23,7 @@ from claude_remote_control.email_service import EmailSender
 from claude_remote_control.tmux_controller import TmuxController
 from claude_remote_control.constants import BATCH_TIME_WINDOW_SECONDS, BATCH_SENDER_WAIT_SECONDS
 from claude_remote_control.paths import BATCH_SENDER_LOG, ensure_dirs
+from claude_remote_control.danger import is_dangerous_command
 
 # Ensure directories exist
 ensure_dirs()
@@ -168,7 +169,17 @@ Reply mail me to deny and communicate with Claude via email
 """
 
     machine_name = config.machine_name or "unknown"
-    subject = f"🔒 [CRC] [{machine_name}] [tmux: {tmux_session}] Permission request #{request_id}"
+    # Check if this is a dangerous command
+    is_dangerous = False
+    if tool == "Bash":
+        command = request_data.get("command", "")
+        is_dangerous = is_dangerous_command(command)
+        logger.info(f"Command dangerous check: {is_dangerous}")
+
+    if is_dangerous:
+        subject = f"🔒 [CRC] [{machine_name}] [tmux: {tmux_session}] Permission request #{request_id} Note: ⚠️ High Risk"
+    else:
+        subject = f"🔒 [CRC] [{machine_name}] [tmux: {tmux_session}] Permission request #{request_id}"
 
     logger.info(f"Sending single email with subject: {subject}")
     msg_id = sender.send_email(
@@ -245,7 +256,22 @@ Reply no → Deny all
 """
 
     machine_name = config.machine_name or "unknown"
-    subject = f"🔒 [CRC] [{machine_name}] [tmux: {tmux_session}] Batch permission request #{batch_id} ({count} items)"
+    # Check if any request in the batch is dangerous
+    is_dangerous = False
+    for req in requests:
+        req_data = req.get("request", {})
+        tool = req_data.get("tool", "")
+        if tool == "Bash":
+            command = req_data.get("command", "")
+            if is_dangerous_command(command):
+                is_dangerous = True
+                break
+    logger.info(f"Batch dangerous check: {is_dangerous}")
+
+    if is_dangerous:
+        subject = f"🔒 [CRC] [{machine_name}] [tmux: {tmux_session}] Batch permission request #{batch_id} ({count} items) Note: ⚠️ High Risk"
+    else:
+        subject = f"🔒 [CRC] [{machine_name}] [tmux: {tmux_session}] Batch permission request #{batch_id} ({count} items)"
 
     logger.info(f"Sending batch email with subject: {subject}")
     msg_id = sender.send_email(
