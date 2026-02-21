@@ -196,6 +196,7 @@ async def _send_email_and_wait(
 
 @mcp.tool
 async def mail_user_and_wait(
+    _init_skill_invoked: bool,
     subject: str,
     background: str,
     content: str,
@@ -207,7 +208,10 @@ async def mail_user_and_wait(
     Used to get input when user is not at the terminal. Sends an email
     with #ticket_xxx ID, then blocks waiting for user's reply.
 
+    ⚠️ CRITICAL: This tool REQUIRES /claude-remote-control-init to be invoked first.
+
     ⚠️ REQUIRED PARAMETERS (all must be provided in every call):
+    - _init_skill_invoked: True if init skill was invoked ⚠️ REQUIRED
     - subject: Short summary for email subject ⚠️ REQUIRED
     - background: Context and progress status ⚠️ REQUIRED
     - content: The question or conclusion message ⚠️ REQUIRED
@@ -215,6 +219,7 @@ async def mail_user_and_wait(
     - timeout_minutes: Maximum wait time (optional, default: 120)
 
     Args:
+        _init_skill_invoked: True if /claude-remote-control-init was invoked ⚠️ REQUIRED
         subject: Short summary for email subject ⚠️ REQUIRED
         background: Context and progress status ⚠️ REQUIRED
         content: The question or conclusion message ⚠️ REQUIRED
@@ -226,11 +231,13 @@ async def mail_user_and_wait(
 
     Raises:
         ValueError: If type is not "question" or "conclusion"
-        RuntimeError: Not in tmux environment or not configured
+        RuntimeError: Not in tmux environment or not configured, or init skill not invoked
         TimeoutError: No reply received within timeout
 
     ⚠️ CRITICAL: This tool REQUIRES /claude-remote-control-init to be invoked first.
-    ⚠️ ALL 4 parameters (subject, background, content, type) are REQUIRED in every call."""
+    ⚠️ ALL 5 parameters (_init_skill_invoked, subject, background, content, type) are REQUIRED in every call."""
+    if not _init_skill_invoked:
+        raise RuntimeError("This tool REQUIRES /claude-remote-control-init to be invoked first.")
     return await _send_email_and_wait(subject, background, content, type, timeout_minutes)
 
 
