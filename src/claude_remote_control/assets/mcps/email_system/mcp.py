@@ -51,16 +51,25 @@ class _EmailFormatter:
         type_label = "Question" if type == "question" else "Conclusion"
         return f"{emoji} {prefix} [{self.machine_name}] [tmux: {self.tmux_session}] {type_emoji}{type_label} #{ticket_id}# ({subject})"
 
-    def format_body(self, background: str, content: str, type: str) -> str:
+    def format_body(
+        self,
+        background: str,
+        content: str,
+        type: str,
+        sender_alias: str | None = None,
+        sender_email: str | None = None
+    ) -> str:
         """Format email body with emoji prefixes.
 
         Args:
             background: Context and progress status for the email
             content: The question or conclusion message
             type: Must be "question" or "conclusion"
+            sender_alias: Optional alias of the sender (for teammate emails)
+            sender_email: Optional email of the sender (for teammate emails)
 
         Returns:
-            Formatted body string with Background and Question/Conclusion sections
+            Formatted body string with From (if provided), Background, and Question/Conclusion sections
         """
         type_emoji = "❓" if type == "question" else "🏁"
         type_label = "Question" if type == "question" else "Conclusion"
@@ -71,7 +80,15 @@ class _EmailFormatter:
             else "This is a notification email. Reply is not necessary, but your response will be automatically forwarded to Claude."
         )
 
-        return f"""📝 Background
+        # Build From section if sender info is provided
+        from_section = ""
+        if sender_alias:
+            if sender_email:
+                from_section = f"📤 From: {sender_alias} ({sender_email})\n\n"
+            else:
+                from_section = f"📤 From: {sender_alias}\n\n"
+
+        return f"""{from_section}📝 Background
 {background}
 
 {type_emoji} {type_label}
@@ -287,7 +304,13 @@ async def _send_teammates_email(
     )
 
     subject = formatter.format_subject(ticket_id, subject, type, is_teammate=True)
-    body = formatter.format_body(background, content, type)
+    body = formatter.format_body(
+        background,
+        content,
+        type,
+        sender_alias=config.receiver_alias or None,
+        sender_email=config.receiver_email or None
+    )
 
     # Send email
     sender = EmailSender(config.email)
