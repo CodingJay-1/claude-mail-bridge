@@ -181,7 +181,7 @@ send-keys        (非阻塞时)      [Remote System]...
 | 工具 | 类型 | 说明 |
 |------|------|------|
 | `mail_user_and_wait()` | 异步阻塞 | 发送邮件给用户，等待回复 |
-| `mail_teammates()` | 异步非阻塞 | 发送邮件给团队成员，立即返回 ticket_id |
+| `mail_teammates()` | 异步非阻塞 | 发送邮件给团队成员，立即返回发送成功消息 |
 
 **异步设计**：
 - 使用 `asyncio.sleep()` 而非 `time.sleep()`
@@ -463,33 +463,11 @@ daemon 解析多个命令
 ```
 AI 调用 mail_teammates(to, question)
     ↓
-发送邮件: 🙏 [External CRC] [machine] [tmux: session] Question#ticket_xxx
+发送邮件: 🙏 [CRC Teammates] [machine] [tmux: session] Question#ticket_xxx
     ↓
-保存对话: teammates_conversations/ticket_xxx.json
+邮件末尾说明: "This is a notification email. Reply is not necessary"
     ↓
-返回 ticket_id
-    ↓
-[非阻塞模式] AI 继续工作
-    ↓
-团队成员回复邮件
-    ↓
-daemon 收到回复
-    ↓
-验证发件人在 teammates_mail_list
-    ↓
-验证 In-Reply-To 匹配
-    ↓
-检查是否已回复（单次限制）
-    ↓
-更新对话: replied_at = now
-    ↓
-[仅非阻塞] 注入 "check mail" 消息到会话
-    ↓
-AI 调用 check_teammates_mail()
-    ↓
-返回回复列表: [{ticket_id, sender, content, reply_time}, ...]
-    ↓
-将邮件标记为 seen
+返回发送成功消息
 ```
 
 ### mail me 唤醒机制
