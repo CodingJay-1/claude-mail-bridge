@@ -139,6 +139,10 @@
   - 问题：subject = f"🔒 [CRC] [{machine_name}] [tmux: {tmux_session}] Permission request #{request.id}" 最终收到的邮件是 “🔒 [CRC] [jay@141] [tmux: skills] Permissionrequest #perm_37bd31eb
 ” 空格缺失问题
   - cursor 的回复：Python 的 EmailMessage 默认用 email.policy.default（utf8=False），遇到非 ASCII 就走 RFC 2047 编码导致折行吞空格。可以改用 email.policy.SMTPUTF8 或者手动设置 utf8=True，让 Subject 直接以 UTF-8 原文发送，不做 RFC 2047 编码：
+- [x] **勿扰模式 MCP 工具** - 让 AI 可以设置勿扰模式
+  - 提供 MCP 工具让 AI 控制 do-not-disturb 模式
+  - 勿扰模式只控制 permission request（不做任何响应，不做任何批准）
+  - session start 和 stop 不受勿扰模式影响
 
 ---
 
@@ -154,10 +158,7 @@
   - 编写批量测试脚本 `test_all_samples.py`
   - 基于数据驱动开发，而非假设驱动开发（详见 `docs/lessons-learned.md`）
 
-- [ ] **勿扰模式 MCP 工具** - 让 AI 可以设置勿扰模式
-  - 提供 MCP 工具让 AI 控制 do-not-disturb 模式
-  - 勿扰模式只控制 permission request（不做任何响应，不做任何批准）
-  - session start 和 stop 不受勿扰模式影响
+
 
 ---
 
