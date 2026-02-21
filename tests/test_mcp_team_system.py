@@ -297,3 +297,168 @@ def test_team_system_is_local_call():
 
     with patch('os.environ.get', return_value=None):
         assert _is_local_call() is False
+
+
+class TestAddToTeammatesInitSkill:
+    """Test add_to_teammates function with and without init skill invoked."""
+
+    @patch('claude_remote_control.assets.mcps.team_system.mcp.get_config_path')
+    def test_add_to_teammates_no_init_skill_invoked(self, mock_path):
+        """Test that add_to_teammates raises RuntimeError when _init_skill_invoked is False."""
+        mock_path.return_value.exists.return_value = True
+
+        with patch('claude_remote_control.assets.mcps.team_system.mcp.load_config') as mock_config:
+            mock_config.return_value = Mock()
+            mock_config.return_value.is_teammate_email_exists.return_value = False
+            mock_config.return_value.is_teammate_alias_exists.return_value = False
+            mock_config.return_value.teammates_mail_list = []
+            mock_config.return_value.receiver_email = "user@example.com"
+
+            from claude_remote_control.assets.mcps.team_system.mcp import add_to_teammates
+
+            # Access the underlying function from the FastMCP FunctionTool
+            wrapped_func = add_to_teammates.fn
+
+            # Should raise RuntimeError when _init_skill_invoked=False
+            with pytest.raises(RuntimeError, match="This tool REQUIRES /claude-remote-control-init to be invoked first."):
+                asyncio.run(wrapped_func(
+                    _init_skill_invoked=False,
+                    email="test@example.com",
+                    alias="Test",
+                    caller_email="user@example.com"
+                ))
+
+    @patch('claude_remote_control.assets.mcps.team_system.mcp.get_config_path')
+    def test_add_to_teammates_with_init_skill_invoked(self, mock_path):
+        """Test that add_to_teammates works correctly when _init_skill_invoked is True."""
+        mock_path.return_value.exists.return_value = True
+
+        with patch('claude_remote_control.assets.mcps.team_system.mcp.load_config') as mock_config:
+            config = Mock()
+            config.is_teammate_email_exists.return_value = False
+            config.is_teammate_alias_exists.return_value = False
+            config.teammates_mail_list = []
+            config.receiver_email = "user@example.com"
+            mock_config.return_value = config
+
+            with patch('claude_remote_control.assets.mcps.team_system.mcp._save_config') as mock_save:
+                from claude_remote_control.assets.mcps.team_system.mcp import add_to_teammates
+
+                # Access the underlying function from the FastMCP FunctionTool
+                wrapped_func = add_to_teammates.fn
+
+                # Should work when _init_skill_invoked=True
+                result = asyncio.run(wrapped_func(
+                    _init_skill_invoked=True,
+                    email="test@example.com",
+                    alias="Test",
+                    caller_email="user@example.com"
+                ))
+
+                assert "added" in result.lower()
+                assert "test@example.com" in result.lower()
+                assert "Test" in result
+
+
+class TestRemoveFromTeammatesInitSkill:
+    """Test remove_from_teammates function with and without init skill invoked."""
+
+    @patch('claude_remote_control.assets.mcps.team_system.mcp.get_config_path')
+    def test_remove_from_teammates_no_init_skill_invoked(self, mock_path):
+        """Test that remove_from_teammates raises RuntimeError when _init_skill_invoked is False."""
+        mock_path.return_value.exists.return_value = True
+
+        with patch('claude_remote_control.assets.mcps.team_system.mcp.load_config') as mock_config:
+            mock_config.return_value = Mock()
+            mock_config.return_value.receiver_email = "user@example.com"
+
+            from claude_remote_control.assets.mcps.team_system.mcp import remove_from_teammates
+
+            # Access the underlying function from the FastMCP FunctionTool
+            wrapped_func = remove_from_teammates.fn
+
+            # Should raise RuntimeError when _init_skill_invoked=False
+            with pytest.raises(RuntimeError, match="This tool REQUIRES /claude-remote-control-init to be invoked first."):
+                wrapped_func(
+                    _init_skill_invoked=False,
+                    identifier="test@example.com",
+                    caller_email="user@example.com"
+                )
+
+    @patch('claude_remote_control.assets.mcps.team_system.mcp.get_config_path')
+    def test_remove_from_teammates_with_init_skill_invoked(self, mock_path):
+        """Test that remove_from_teammates works correctly when _init_skill_invoked is True."""
+        mock_path.return_value.exists.return_value = True
+
+        with patch('claude_remote_control.assets.mcps.team_system.mcp.load_config') as mock_config:
+            config = Mock()
+            config.receiver_email = "user@example.com"
+            config.teammates_mail_list = ["test@example.com"]
+            mock_config.return_value = config
+
+            with patch('claude_remote_control.assets.mcps.team_system.mcp._save_config') as mock_save:
+                from claude_remote_control.assets.mcps.team_system.mcp import remove_from_teammates
+
+                # Access the underlying function from the FastMCP FunctionTool
+                wrapped_func = remove_from_teammates.fn
+
+                # Should work when _init_skill_invoked=True
+                result = asyncio.run(wrapped_func(
+                    _init_skill_invoked=True,
+                    identifier="test@example.com",
+                    caller_email="user@example.com"
+                ))
+
+                assert "removed" in result.lower()
+                assert "test@example.com" in result.lower()
+
+
+class TestGetTeammatesListInitSkill:
+    """Test get_teammates_list function with and without init skill invoked."""
+
+    @patch('claude_remote_control.assets.mcps.team_system.mcp.get_config_path')
+    def test_get_teammates_list_no_init_skill_invoked(self, mock_path):
+        """Test that get_teammates_list raises RuntimeError when _init_skill_invoked is False."""
+        mock_path.return_value.exists.return_value = True
+
+        with patch('claude_remote_control.assets.mcps.team_system.mcp.load_config') as mock_config:
+            mock_config.return_value = Mock()
+            mock_config.return_value.receiver_email = "user@example.com"
+
+            from claude_remote_control.assets.mcps.team_system.mcp import get_teammates_list
+
+            # Access the underlying function from the FastMCP FunctionTool
+            wrapped_func = get_teammates_list.fn
+
+            # Should raise RuntimeError when _init_skill_invoked=False
+            with pytest.raises(RuntimeError, match="This tool REQUIRES /claude-remote-control-init to be invoked first."):
+                asyncio.run(wrapped_func(
+                    _init_skill_invoked=False,
+                    caller_email="user@example.com"
+                ))
+
+    @patch('claude_remote_control.assets.mcps.team_system.mcp.get_config_path')
+    def test_get_teammates_list_with_init_skill_invoked(self, mock_path):
+        """Test that get_teammates_list works correctly when _init_skill_invoked is True."""
+        mock_path.return_value.exists.return_value = True
+
+        with patch('claude_remote_control.assets.mcps.team_system.mcp.load_config') as mock_config:
+            config = Mock()
+            config.receiver_email = "user@example.com"
+            config.teammates_mail_list = ["alice@example.com", "bob@example.com"]
+            mock_config.return_value = config
+
+            from claude_remote_control.assets.mcps.team_system.mcp import get_teammates_list
+
+            # Access the underlying function from the FastMCP FunctionTool
+            wrapped_func = get_teammates_list.fn
+
+            # Should work when _init_skill_invoked=True
+            result = asyncio.run(wrapped_func(
+                _init_skill_invoked=True,
+                caller_email="user@example.com"
+            ))
+
+            assert len(result) == 2
+            assert result[0]["email"] == "alice@example.com"
+            assert result[1]["email"] == "bob@example.com"

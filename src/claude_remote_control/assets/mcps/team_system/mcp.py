@@ -183,14 +183,19 @@ def _save_config(config_path: Path, config):
 async def add_to_teammates(
     email: str,
     alias: Optional[str] = None,
-    caller_email: Optional[str] = None
+    caller_email: Optional[str] = None,
+    _init_skill_invoked: bool = False
 ) -> str:
     """Add teammate to team members list.
+
+    ⚠️ REQUIRED PARAMETERS:
+        _init_skill_invoked: bool - MUST be True when called from FastMCP
 
     Args:
         email: Email address
         alias: Friendly name/alias (optional)
         caller_email: Caller email (for permission validation)
+        _init_skill_invoked: Flag indicating if init skill was invoked
 
     Returns:
         Success message
@@ -198,8 +203,11 @@ async def add_to_teammates(
     Raises:
         PermissionError: Unauthorized caller
         ValueError: Email or alias already exists
+        RuntimeError: If _init_skill_invoked is False
 
     ⚠️ CRITICAL: This tool REQUIRES /claude-remote-control-init to be invoked first."""
+    if not _init_skill_invoked:
+        raise RuntimeError("This tool REQUIRES /claude-remote-control-init to be invoked first.")
     return await _add_to_teammates(email, alias, caller_email)
 
 
