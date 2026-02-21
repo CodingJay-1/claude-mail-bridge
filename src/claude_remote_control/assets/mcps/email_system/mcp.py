@@ -334,7 +334,9 @@ async def mail_teammates(
 ) -> str:
     """Send email to team member (non-blocking).
 
-    ⚠️ CRITICAL: This tool REQUIRES /claude-remote-control-init to be invoked first.
+    ⚠️ CRITICAL: This tool REQUIRES /claude-remote-control-init and /claude-remote-control-team_rules to be invoked first.
+    ⚠️ PRIVACY WARNING: Emailing teammates can leak sensitive information.
+    You MUST get EXPLICIT user approval before calling this tool.
 
     ⚠️ REQUIRED PARAMETERS (all must be provided in every call):
     - _init_skill_invoked: True if init skill was invoked ⚠️ REQUIRED
@@ -361,7 +363,7 @@ async def mail_teammates(
 
     Raises:
         ValueError: If type is invalid or email/alias not in teammates_mail_list
-        RuntimeError: Not in tmux or not configured, or init skill not invoked
+        RuntimeError: Not in tmux or not configured, or init/team_rules skill not invoked, or user approval not obtained
 
     ⚠️ CRITICAL: This tool REQUIRES /claude-remote-control-init to be invoked first.
     ⚠️ ALL 7 parameters (_init_skill_invoked, _team_rules_skill_invoked, _user_check_and_approved, to, subject, background, content, type) are REQUIRED in every call."""
@@ -370,7 +372,11 @@ async def mail_teammates(
     if not _team_rules_skill_invoked:
         raise RuntimeError("This tool REQUIRES /claude-remote-control-team_rules to be invoked first.")
     if not _user_check_and_approved:
-        raise RuntimeError("This tool requires explicit user approval before sending email to teammates.")
+        raise RuntimeError(
+            "You must get explicit user approval before emailing teammates. "
+            "Confirm with the user in natural language the recipient, subject, and content summary. "
+            "Then set _user_check_and_approved=True."
+        )
     return await _send_teammates_email(to, subject, background, content, type)
 
 
