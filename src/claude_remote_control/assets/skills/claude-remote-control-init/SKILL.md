@@ -52,7 +52,7 @@ When user status is `online`:
 When user status is `away`:
 - Use email tools to communicate with user
 - When encountering ambiguity or needing user decision, send email to ask
-- ❌ DO NOT use `AskUserQuestion` tool (use `ask_user_and_wait` instead)
+- ❌ DO NOT use `AskUserQuestion` tool (use `ask_user_and_wait` instead). This restriction ONLY applies in away mode; when user is online, `AskUserQuestion` works normally.
 
 ### Email Stopping Conditions
 
