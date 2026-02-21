@@ -399,27 +399,18 @@ class Daemon:
             logger.error(f"No tmux session for request {request.id}")
             return False, "Cannot find corresponding tmux session"
 
-        # Determine keyword to search
-        # Note: 'always' should match "Yes, and don't ask again" option
-        keyword_map = {
-            'yes': 'Yes',
-            'no': 'No',
-            'always': 'Yes, and don\'t ask again'
-        }
-        keyword = keyword_map.get(action, 'Yes')
-
         try:
             # Capture screen
             screen_content = self.tmux.capture_pane(tmux_session_id, lines=200)
 
-            # Find option number
-            option_num = self._find_option_number(screen_content, keyword)
+            # Find option number (action is 'yes', 'no', or 'always')
+            option_num = self._find_option_number(screen_content, action)
             if not option_num:
-                logger.warning(f"Cannot find '{keyword}' option for request {request.id}")
-                return False, f"Cannot find '{keyword}' option in terminal (may already be processed or session ended)"
+                logger.warning(f"Cannot find '{action}' option for request {request.id}")
+                return False, f"Cannot find '{action}' option in terminal (may already be processed or session ended)"
 
             # Send keystroke
-            logger.info(f"Sending option {option_num} ({keyword}) for request {request.id}")
+            logger.info(f"Sending option {option_num} ({action}) for request {request.id}")
             self.tmux.send_keys(tmux_session_id, option_num, enter=False)
 
             # Update request status
@@ -738,32 +729,44 @@ If you need to continue communication, please reply to the latest session or per
         return None
 
     def _find_option_number(self, screen_content: str, keyword: str) -> Optional[str]:
-        """Find the number corresponding to a keyword in screen content.
+        """Find the option number by keyword matching.
 
         Args:
             screen_content: The captured screen content
-            keyword: The keyword to search for (e.g., "Yes", "No", "Yes, and don't ask again")
+            keyword: The action to search for (e.g., "yes", "no", "always")
 
         Returns:
             The option number as a string (e.g., '1', '2'), or None if not found
 
-        Example:
-            screen_content contains "1. Yes" → returns '1'
-            screen_content contains "2. No" → returns '2'
-            screen_content contains "1 Yes" → returns '1'
+        Matching rules:
+        - yes → matches option line containing "yes"
+        - no → matches option line containing "no"
+        - always → matches option line containing both "yes" AND ("don't ask" or "allow")
         """
-        # Try multiple patterns to match different formats
-        patterns = [
-            rf'(\d+)\.\s*{keyword}',      # "1. Yes"
-            rf'(\d+)\s+{keyword}',         # "1 Yes" or "1  Yes"
-            rf'\((\d+)\)\s*{keyword}',     # "(1) Yes"
-            rf'(\d+)\)\s*{keyword}',       # "1) Yes"
-        ]
+        # Extract all option lines (e.g., "1. Yes", "2) No", "(3) Yes, and don't ask again")
+        option_lines = re.findall(r'^\s*(\d+)[\.\)]\s*(.+)$', screen_content, re.MULTILINE)
 
-        for pattern in patterns:
-            match = re.search(pattern, screen_content, re.IGNORECASE)
-            if match:
-                return match.group(1)
+        for num, text in option_lines:
+            text_lower = text.lower()
+
+            if keyword == 'yes':
+                if 'yes' in text_lower:
+                    return num
+
+            elif keyword == 'no':
+                if 'no' in text_lower:
+                    return num
+
+            elif keyword == 'always':
+                # always requires both "yes" AND ("don't ask" or "allow")
+                has_yes = 'yes' in text_lower
+                has_always_indicator = (
+                    "don't ask" in text_lower or
+                    "dont ask" in text_lower or
+                    'allow' in text_lower
+                )
+                if has_yes and has_always_indicator:
+                    return num
 
         return None
 
