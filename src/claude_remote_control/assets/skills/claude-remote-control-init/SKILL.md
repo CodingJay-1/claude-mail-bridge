@@ -9,6 +9,15 @@ description: Use when Claude Remote Control is installed (presence.json exists).
 
 This skill defines the basic behavior guidelines for Claude Remote Control plugin. When the plugin configuration is detected, AI should follow these guidelines for remote collaboration.
 
+## Quick Start
+
+Key MCP tools for remote control:
+1. Read user presence: mcp__presence_system__get_presence
+2. Set user presence: mcp__presence_system__set_presence
+3. Control DND mode: mcp__presence_system__set_dnd_mode
+4. Communicate with user: mcp__email_system__mail_user_and_wait
+5. Communicate with teammates: mcp__email_system__mail_teammates
+
 ## Status Detection
 
 ### Reading User Status
@@ -147,3 +156,21 @@ The system automatically generates emails with this format:
 **Note**:
 - Permission requests are handled automatically by the system, AI does not need to intervene
 - When encountering permission suspension, just wait for automatic system recovery
+
+## DND (Do-Not-Disturb) Mode
+
+Use the `set_dnd_mode` MCP tool to control do-not-disturb behavior for permission requests.
+
+### Available Modes
+
+- **off**: Permission requests send email notification (default)
+- **on**: Permission hook does nothing (silent block)
+- **fixed**: Silent block for specified duration, then auto-switch to "off"
+- **auto**: Follow presence - silent when online, email when away
+
+### Usage Constraint
+
+⚠️ **CRITICAL:** The `set_dnd_mode` tool:
+- **MUST** only be invoked when the user explicitly specifies it
+- **MUST NOT** be invoked based on AI's guess or assumption
+- User must clearly state "enable DND mode" or similar to trigger this tool
