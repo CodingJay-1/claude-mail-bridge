@@ -10,6 +10,8 @@ from email.utils import make_msgid
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Optional
+from pathlib import Path
+import mimetypes
 import time
 import uuid
 
@@ -40,12 +42,23 @@ class EmailSender:
         to: str,
         subject: str,
         body: str,
-        in_reply_to: Optional[str] = None
+        in_reply_to: Optional[str] = None,
+        attachments: Optional[list[str]] = None
     ) -> str:
         """Send an email and return the Message-ID.
 
         We generate our own Message-ID to avoid relying on IMAP Sent folder sync.
         QQ Mail sometimes has delays or issues with IMAP sync.
+
+        Args:
+            to: Recipient email address
+            subject: Email subject
+            body: Email body text
+            in_reply_to: Message-ID to reply to (for threading)
+            attachments: Optional list of file paths to attach
+
+        Returns:
+            Message-ID of sent email
         """
         # Use custom policy: RFC 2047 encoding without line folding
         # This prevents space loss when mail clients parse folded subject lines
@@ -53,7 +66,6 @@ class EmailSender:
         msg['From'] = self.config.user
         msg['To'] = to
         msg['Subject'] = subject
-        msg.set_content(body)
 
         # Generate our own Message-ID using UUID
         # Format: <uuid@domain>
@@ -63,6 +75,38 @@ class EmailSender:
         if in_reply_to:
             msg['In-Reply-To'] = in_reply_to
             msg['References'] = in_reply_to
+
+        # Handle attachments
+        if attachments:
+            # Create multipart message with body and attachments
+            msg.set_content(body)
+
+            for attachment_path in attachments:
+                path = Path(attachment_path)
+                if not path.exists():
+                    continue
+
+                # Detect MIME type
+                mime_type, encoding = mimetypes.guess_type(str(path))
+                if mime_type is None:
+                    mime_type = 'application/octet-stream'
+                maintype, subtype = mime_type.split('/', 1)
+
+                # Read file content
+                with open(path, 'rb') as f:
+                    file_data = f.read()
+
+                # Add attachment
+                filename = path.name
+                msg.add_attachment(
+                    file_data,
+                    maintype=maintype,
+                    subtype=subtype,
+                    filename=filename
+                )
+        else:
+            # No attachments - simple text email
+            msg.set_content(body)
 
         context = ssl.create_default_context()
         with smtplib.SMTP_SSL(

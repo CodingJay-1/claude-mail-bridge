@@ -669,3 +669,132 @@ class TestAskTeammates:
                 background="BG",
                 content="Content"
             )
+
+
+class TestEmailSenderAttachments:
+    """Tests for EmailSender attachment support."""
+
+    def test_send_email_with_single_attachment(self):
+        """Test EmailSender sends email with a single attachment."""
+        from claude_remote_control.email_service import EmailSender, EmailConfig
+        import tempfile
+
+        config = EmailConfig(
+            smtp_host="smtp.test.com",
+            smtp_port=465,
+            imap_host="imap.test.com",
+            imap_port=993,
+            user="test@test.com",
+            password="password"
+        )
+
+        # Create a temporary file to attach
+        with tempfile.NamedTemporaryFile(suffix=".txt", delete=False, mode='w') as f:
+            f.write("test attachment content")
+            temp_path = f.name
+
+        try:
+            with patch('smtplib.SMTP_SSL') as mock_smtp:
+                mock_instance = MagicMock()
+                mock_smtp.return_value.__enter__.return_value = mock_instance
+
+                sender = EmailSender(config)
+                sender.send_email(
+                    to="recipient@test.com",
+                    subject="Test with attachment",
+                    body="Test body",
+                    attachments=[temp_path]
+                )
+
+                # Verify send_message was called
+                assert mock_instance.send_message.called
+
+                # Get the message that was sent
+                call_args = mock_instance.send_message.call_args
+                msg = call_args[0][0]
+
+                # Verify it's a multipart message
+                assert msg.is_multipart()
+        finally:
+            Path(temp_path).unlink()
+
+    def test_send_email_with_multiple_attachments(self):
+        """Test EmailSender sends email with multiple attachments."""
+        from claude_remote_control.email_service import EmailSender, EmailConfig
+        import tempfile
+
+        config = EmailConfig(
+            smtp_host="smtp.test.com",
+            smtp_port=465,
+            imap_host="imap.test.com",
+            imap_port=993,
+            user="test@test.com",
+            password="password"
+        )
+
+        # Create multiple temporary files
+        temp_files = []
+        try:
+            for ext in [".txt", ".json"]:
+                with tempfile.NamedTemporaryFile(suffix=ext, delete=False, mode='w') as f:
+                    f.write(f"content for {ext}")
+                    temp_files.append(f.name)
+
+            with patch('smtplib.SMTP_SSL') as mock_smtp:
+                mock_instance = MagicMock()
+                mock_smtp.return_value.__enter__.return_value = mock_instance
+
+                sender = EmailSender(config)
+                sender.send_email(
+                    to="recipient@test.com",
+                    subject="Test with attachments",
+                    body="Test body",
+                    attachments=temp_files
+                )
+
+                # Get the message that was sent
+                call_args = mock_instance.send_message.call_args
+                msg = call_args[0][0]
+
+                # Verify it's multipart
+                assert msg.is_multipart()
+
+                # Count attachments (parts that are not the main body)
+                parts = list(msg.iter_parts())
+                # Should have at least 3 parts: body + 2 attachments
+                assert len(parts) >= 3
+        finally:
+            for f in temp_files:
+                Path(f).unlink()
+
+    def test_send_email_without_attachments_unchanged(self):
+        """Test that emails without attachments work as before."""
+        from claude_remote_control.email_service import EmailSender, EmailConfig
+
+        config = EmailConfig(
+            smtp_host="smtp.test.com",
+            smtp_port=465,
+            imap_host="imap.test.com",
+            imap_port=993,
+            user="test@test.com",
+            password="password"
+        )
+
+        with patch('smtplib.SMTP_SSL') as mock_smtp:
+            mock_instance = MagicMock()
+            mock_smtp.return_value.__enter__.return_value = mock_instance
+
+            sender = EmailSender(config)
+            msg_id = sender.send_email(
+                to="test@test.com",
+                subject="Test Subject",
+                body="Test Body"
+            )
+
+            assert mock_instance.send_message.called
+            assert isinstance(msg_id, str)
+
+            # Get the message - should NOT be multipart (no attachments)
+            call_args = mock_instance.send_message.call_args
+            msg = call_args[0][0]
+            assert not msg.is_multipart()
