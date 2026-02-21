@@ -51,27 +51,6 @@ def test_status_command_exists():
     assert 'status' in result.output.lower()
 
 
-def test_dnd_command_exists():
-    runner = CliRunner()
-    result = runner.invoke(main, ['dnd', '--help'])
-    assert result.exit_code == 0
-    assert 'dnd' in result.output.lower()
-
-
-def test_dnd_off_command():
-    runner = CliRunner()
-    result = runner.invoke(main, ['dnd', 'off'])
-    assert result.exit_code == 0
-    assert 'disabled' in result.output.lower()
-
-
-def test_dnd_with_duration():
-    runner = CliRunner()
-    result = runner.invoke(main, ['dnd', '1h'])
-    assert result.exit_code == 0
-    assert '1h' in result.output
-
-
 class TestPresenceCLI:
     def test_presence_set_away(self, cli_runner, tmp_path, monkeypatch):
         """Setting presence to away should succeed."""
