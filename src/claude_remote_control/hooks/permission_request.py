@@ -167,7 +167,8 @@ def main():
             print("User is away. Do NOT use AskUserQuestion tool.", file=sys.stderr)
             print("Use mcp__email-system__ask_user_and_wait instead.", file=sys.stderr)
 
-            # Return deny decision (exit code 1 = deny)
+            # Return deny decision (exit code 2 = deny + stderr message)
+            # Note: Use exit code 2 to send message to Claude via stderr (same as stop.py)
             decision = {
                 "hookSpecificOutput": {
                     "hookEventName": "PermissionRequest",
@@ -178,7 +179,7 @@ def main():
             }
             output = (json.dumps(decision) + "\n").encode('utf-8')
             os.write(1, output)
-            sys.exit(1)
+            sys.exit(2)
         else:
             # User is online, allow AskUserQuestion without email
             logger.info("User is online, allowing AskUserQuestion")
