@@ -9,6 +9,7 @@ from ....config import load_config, get_config_path
 from ....email_service import EmailSender, EmailReceiver
 from ....email_parser import parse_reply_content
 from ....tmux_controller import TmuxController
+from ....attachment_validator import validate_attachments
 
 mcp = FastMCP("Email System")
 
@@ -98,7 +99,8 @@ async def _send_email_and_wait(
     background: str,
     content: str,
     type: str,
-    timeout_minutes: int = 120
+    timeout_minutes: int = 120,
+    attachments: list[str] = []
 ) -> str:
     """Send email and wait for reply.
 
@@ -108,15 +110,23 @@ async def _send_email_and_wait(
         content: The question or conclusion message
         type: Must be "question" or "conclusion"
         timeout_minutes: Maximum wait time
+        attachments: List of file paths to attach
 
     Returns:
         User's reply content
 
     Raises:
-        ValueError: If type is invalid
+        ValueError: If type is invalid or attachment validation fails
         RuntimeError: If not in tmux or config missing
         TimeoutError: If no reply within timeout
     """
+    # Validate attachments first (before any other processing)
+    if attachments:
+        errors = validate_attachments(attachments)
+        if errors:
+            error_details = "; ".join(f"{e.path}: {e.reason}" for e in errors)
+            raise ValueError(f"Attachment validation failed: {error_details}")
+
     # Validate type
     if type not in ("question", "conclusion"):
         raise ValueError('type must be "question" or "conclusion"')
@@ -156,7 +166,8 @@ async def _send_email_and_wait(
     sender.send_email(
         to=config.receiver_email,
         subject=subject,
-        body=body
+        body=body,
+        attachments=attachments
     )
 
     # Wait for reply with adaptive polling
@@ -201,7 +212,8 @@ async def mail_user_and_wait(
     background: str,
     content: str,
     type: str,
-    timeout_minutes: int = 120
+    timeout_minutes: int = 120,
+    attachments: list[str] = []
 ) -> str:
     """Send email to user and wait for reply.
 
@@ -217,6 +229,7 @@ async def mail_user_and_wait(
     - content: The question or conclusion message ⚠️ REQUIRED
     - type: Must be "question" or "conclusion" ⚠️ REQUIRED
     - timeout_minutes: Maximum wait time (optional, default: 120)
+    - attachments: List of file paths to attach (optional)
 
     Args:
         _init_skill_invoked: True if /claude-remote-control-init was invoked ⚠️ REQUIRED
@@ -225,12 +238,13 @@ async def mail_user_and_wait(
         content: The question or conclusion message ⚠️ REQUIRED
         type: Must be "question" or "conclusion" ⚠️ REQUIRED
         timeout_minutes: Maximum wait time in minutes (optional)
+        attachments: List of file paths to attach (optional)
 
     Returns:
         User's reply content
 
     Raises:
-        ValueError: If type is not "question" or "conclusion"
+        ValueError: If type is not "question" or "conclusion", or attachment validation fails
         RuntimeError: Not in tmux environment or not configured, or init skill not invoked
         TimeoutError: No reply received within timeout
 
@@ -238,7 +252,7 @@ async def mail_user_and_wait(
     ⚠️ ALL 5 parameters (_init_skill_invoked, subject, background, content, type) are REQUIRED in every call."""
     if not _init_skill_invoked:
         raise RuntimeError("This tool REQUIRES /claude-remote-control-init to be invoked first.")
-    return await _send_email_and_wait(subject, background, content, type, timeout_minutes)
+    return await _send_email_and_wait(subject, background, content, type, timeout_minutes, attachments)
 
 
 async def _send_teammates_email(
@@ -246,7 +260,8 @@ async def _send_teammates_email(
     subject: str,
     background: str,
     content: str,
-    type: str
+    type: str,
+    attachments: list[str] = []
 ) -> str:
     """Send email to teammate (non-blocking).
 
@@ -256,14 +271,22 @@ async def _send_teammates_email(
         background: Context and progress status
         content: The question or conclusion message
         type: Must be "question" or "conclusion"
+        attachments: List of file paths to attach
 
     Returns:
         Success message
 
     Raises:
-        ValueError: If type is invalid or email/alias not in teammates list
+        ValueError: If type is invalid, email/alias not in teammates list, or attachment validation fails
         RuntimeError: Not in tmux or config missing
     """
+    # Validate attachments first (before any other processing)
+    if attachments:
+        errors = validate_attachments(attachments)
+        if errors:
+            error_details = "; ".join(f"{e.path}: {e.reason}" for e in errors)
+            raise ValueError(f"Attachment validation failed: {error_details}")
+
     # Validate type
     if type not in ("question", "conclusion"):
         raise ValueError('type must be "question" or "conclusion"')
@@ -316,7 +339,7 @@ async def _send_teammates_email(
 
     # Send email
     sender = EmailSender(config.email)
-    sender.send_email(to=resolved_email, subject=subject, body=body)
+    sender.send_email(to=resolved_email, subject=subject, body=body, attachments=attachments)
 
     return f"Email sent to {to} ({resolved_email})"
 
@@ -330,7 +353,8 @@ async def mail_teammates(
     subject: str,
     background: str,
     content: str,
-    type: str
+    type: str,
+    attachments: list[str] = []
 ) -> str:
     """Send email to team member (non-blocking).
 
@@ -347,6 +371,7 @@ async def mail_teammates(
     - background: Context and progress status ⚠️ REQUIRED
     - content: The question or conclusion message ⚠️ REQUIRED
     - type: Must be "question" or "conclusion" ⚠️ REQUIRED
+    - attachments: List of file paths to attach (optional)
 
     Args:
         _init_skill_invoked: True if /claude-remote-control-init was invoked ⚠️ REQUIRED
@@ -357,12 +382,13 @@ async def mail_teammates(
         background: Context and progress status ⚠️ REQUIRED
         content: The question or conclusion message ⚠️ REQUIRED
         type: Must be "question" or "conclusion" ⚠️ REQUIRED
+        attachments: List of file paths to attach (optional)
 
     Returns:
         Send result
 
     Raises:
-        ValueError: If type is invalid or email/alias not in teammates_mail_list
+        ValueError: If type is invalid, email/alias not in teammates_mail_list, or attachment validation fails
         RuntimeError: Not in tmux or not configured, or init/team_rules skill not invoked, or user approval not obtained
 
     ⚠️ CRITICAL: This tool REQUIRES /claude-remote-control-init and /claude-remote-control-team_rules to be invoked first.
@@ -377,7 +403,7 @@ async def mail_teammates(
             "Confirm with the user in natural language the recipient, subject, and content summary. "
             "Then set _user_check_and_approved=True."
         )
-    return await _send_teammates_email(to, subject, background, content, type)
+    return await _send_teammates_email(to, subject, background, content, type, attachments)
 
 
 if __name__ == "__main__":

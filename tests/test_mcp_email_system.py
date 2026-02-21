@@ -192,3 +192,168 @@ async def test_mail_teammates_requires_user_approval():
             content="Test content",
             type="question"
         )
+
+
+def test_mail_user_and_wait_with_valid_attachment():
+    """Test mail_user_and_wait with valid attachment."""
+    import tempfile
+    from pathlib import Path
+    from claude_remote_control.config import Config, EmailConfig
+    from claude_remote_control.assets.mcps.email_system.mcp import mail_user_and_wait
+
+    wrapped_func = mail_user_and_wait.fn
+
+    # Create a temporary file
+    with tempfile.NamedTemporaryFile(suffix=".txt", delete=False, mode='w') as f:
+        f.write("test content")
+        temp_path = f.name
+
+    try:
+        with patch('claude_remote_control.assets.mcps.email_system.mcp.os.environ.get') as mock_env:
+            mock_env.return_value = "1"
+
+            with patch('claude_remote_control.assets.mcps.email_system.mcp.get_config_path') as mock_path:
+                mock_path.return_value.exists.return_value = True
+
+                with patch('claude_remote_control.assets.mcps.email_system.mcp.load_config') as mock_config:
+                    config = Config(
+                        email=EmailConfig(
+                            smtp_host="smtp.example.com",
+                            smtp_port=587,
+                            imap_host="imap.example.com",
+                            imap_port=993,
+                            user="user@example.com",
+                            password="testpass"
+                        ),
+                        receiver_email="receiver@example.com",
+                        machine_name="test-machine"
+                    )
+                    mock_config.return_value = config
+
+                    with patch('claude_remote_control.assets.mcps.email_system.mcp.TmuxController'):
+                        with patch('claude_remote_control.assets.mcps.email_system.mcp.EmailSender') as mock_sender:
+                            mock_sender.return_value.send_email.return_value = "<msg_id@test.com>"
+
+                            with patch('claude_remote_control.assets.mcps.email_system.mcp.EmailReceiver') as mock_receiver:
+                                mock_receiver.return_value.fetch_unread_replies = AsyncMock(return_value=[])
+
+                                # Should timeout (no reply), but not raise validation error
+                                with pytest.raises(TimeoutError):
+                                    asyncio.run(wrapped_func(
+                                        _init_skill_invoked=True,
+                                        subject="Test",
+                                        background="Test",
+                                        content="Test",
+                                        type="question",
+                                        timeout_minutes=0,
+                                        attachments=[temp_path]
+                                    ))
+
+                                # Verify send_email was called with attachments
+                                call_args = mock_sender.return_value.send_email.call_args
+                                assert call_args[1]['attachments'] == [temp_path]
+    finally:
+        Path(temp_path).unlink()
+
+
+def test_mail_user_and_wait_with_invalid_attachment_raises_value_error():
+    """Test mail_user_and_wait with invalid attachment raises ValueError."""
+    from claude_remote_control.config import Config, EmailConfig
+    from claude_remote_control.assets.mcps.email_system.mcp import mail_user_and_wait
+
+    wrapped_func = mail_user_and_wait.fn
+
+    with patch('claude_remote_control.assets.mcps.email_system.mcp.os.environ.get') as mock_env:
+        mock_env.return_value = "1"
+
+        with patch('claude_remote_control.assets.mcps.email_system.mcp.get_config_path') as mock_path:
+            mock_path.return_value.exists.return_value = True
+
+            with patch('claude_remote_control.assets.mcps.email_system.mcp.load_config') as mock_config:
+                config = Config(
+                    email=EmailConfig(
+                        smtp_host="smtp.example.com",
+                        smtp_port=587,
+                        imap_host="imap.example.com",
+                        imap_port=993,
+                        user="user@example.com",
+                        password="testpass"
+                    ),
+                    receiver_email="receiver@example.com"
+                )
+                mock_config.return_value = config
+
+                with patch('claude_remote_control.assets.mcps.email_system.mcp.TmuxController'):
+                    # Non-existent file should raise ValueError
+                    with pytest.raises(ValueError) as exc_info:
+                        asyncio.run(wrapped_func(
+                            _init_skill_invoked=True,
+                            subject="Test",
+                            background="Test",
+                            content="Test",
+                            type="question",
+                            timeout_minutes=0,
+                            attachments=["/nonexistent/file.txt"]
+                        ))
+
+                    assert "validation failed" in str(exc_info.value).lower()
+
+
+def test_mail_teammates_with_valid_attachment():
+    """Test mail_teammates with valid attachment."""
+    import tempfile
+    from pathlib import Path
+    from claude_remote_control.config import Config, EmailConfig
+    from claude_remote_control.assets.mcps.email_system.mcp import mail_teammates
+
+    wrapped_func = mail_teammates.fn
+
+    with tempfile.NamedTemporaryFile(suffix=".txt", delete=False, mode='w') as f:
+        f.write("test content")
+        temp_path = f.name
+
+    try:
+        with patch('claude_remote_control.assets.mcps.email_system.mcp.os.environ.get') as mock_env:
+            mock_env.return_value = "1"
+
+            with patch('claude_remote_control.assets.mcps.email_system.mcp.get_config_path') as mock_path:
+                mock_path.return_value.exists.return_value = True
+
+                with patch('claude_remote_control.assets.mcps.email_system.mcp.load_config') as mock_config:
+                    config = Config(
+                        email=EmailConfig(
+                            smtp_host="smtp.example.com",
+                            smtp_port=587,
+                            imap_host="imap.example.com",
+                            imap_port=993,
+                            user="user@example.com",
+                            password="testpass"
+                        ),
+                        receiver_email="receiver@example.com",
+                        receiver_alias="Test User",
+                        teammates_mail_list=[{"email": "teammate@example.com", "alias": "Teammate"}]
+                    )
+                    mock_config.return_value = config
+
+                    with patch('claude_remote_control.assets.mcps.email_system.mcp.TmuxController'):
+                        with patch('claude_remote_control.assets.mcps.email_system.mcp.EmailSender') as mock_sender:
+                            mock_sender.return_value.send_email.return_value = "<msg_id@test.com>"
+
+                            result = asyncio.run(wrapped_func(
+                                _init_skill_invoked=True,
+                                _team_rules_skill_invoked=True,
+                                _user_check_and_approved=True,
+                                to="teammate@example.com",
+                                subject="Test",
+                                background="Test",
+                                content="Test",
+                                type="question",
+                                attachments=[temp_path]
+                            ))
+
+                            # Verify send_email was called with attachments
+                            call_args = mock_sender.return_value.send_email.call_args
+                            assert call_args[1]['attachments'] == [temp_path]
+                            assert "Email sent" in result
+    finally:
+        Path(temp_path).unlink()
