@@ -197,8 +197,8 @@ class TestDaemonPeekMode:
 class TestDaemonMailMe:
     """Tests for mail me handshake protocol."""
 
-    def test_handle_mail_me_injects_no_and_wakeup(self, tmp_path, mock_imap):
-        """Test that mail me injects No option and wake-up message."""
+    def test_handle_mail_me_injects_escape_and_wakeup(self, tmp_path, mock_imap):
+        """Test that mail me injects Escape key and wake-up message."""
         from claude_remote_control.daemon import Daemon
         from claude_remote_control.config import Config, EmailConfig
         from claude_remote_control.state import StateManager, PermissionRequest
@@ -236,8 +236,8 @@ class TestDaemonMailMe:
             with patch.object(daemon.tmux, 'send_keys') as mock_send:
                 daemon._handle_mail_me("perm_abc123")
 
-                # Should send '2' (No option)
-                assert any('2' in str(call) for call in mock_send.call_args_list)
+                # Should send Escape key
+                assert any('Escape' in str(call) for call in mock_send.call_args_list)
 
     def test_handle_mail_me_injects_wakeup_message(self, tmp_path, mock_imap):
         """Test that mail me injects wake-up message after No."""

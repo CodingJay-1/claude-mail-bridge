@@ -588,14 +588,9 @@ class Daemon:
                             reason = "expired" if request.is_expired() else request.status
                             logger.info(f"Permission {entity_id} is {reason}, will auto-dismiss")
 
-                # Dismiss the prompt - try No first, then Esc as fallback
-                option_num = self._find_option_number(screen_content, "No")
-                if option_num:
-                    logger.info(f"Found 'No' at option {option_num}, sending to {tmux_session_id}")
-                    self.tmux.send_keys(tmux_session_id, option_num, enter=False)
-                else:
-                    logger.info("No option not found, sending Escape key")
-                    self.tmux.send_keys(tmux_session_id, "Escape", enter=False)
+                # Dismiss the prompt with Escape key
+                logger.info("Dismissing permission prompt with Escape key")
+                self.tmux.send_keys(tmux_session_id, "Escape", enter=False)
 
                 # Wait for REPL to recover
                 time.sleep(MAIL_ME_RECOVERY_SECONDS)
