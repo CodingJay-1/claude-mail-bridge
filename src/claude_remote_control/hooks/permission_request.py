@@ -218,6 +218,13 @@ def main():
         logger.info("Initializing state manager...")
         state_manager = StateManager(Path.home() / ".claude-remote-control")
 
+        # Check if this is a dangerous command
+        is_dangerous = False
+        if tool == "Bash":
+            command = args.get("command", "")
+            is_dangerous = is_dangerous_command(command)
+            logger.info(f"Command dangerous check: {is_dangerous}")
+
         logger.info("Initializing tmux controller...")
         tmux = TmuxController()
 
