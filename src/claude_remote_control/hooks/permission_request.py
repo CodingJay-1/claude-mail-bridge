@@ -166,8 +166,7 @@ def main():
             logger.info("User is away, blocking AskUserQuestion")
 
             # Write message to stderr (file descriptor 2) directly
-            os.write(2, b"User is away. Do NOT use AskUserQuestion tool.\n")
-            os.write(2, b"Use mcp__email_system__ask_user_and_wait instead.\n")
+            os.write(2, b"[Remote System : Warning] User is away. Do NOT use AskUserQuestion tool. Use mcp__email_system__ask_user_and_wait instead.\n")
 
             # Return deny decision with message
             decision = {

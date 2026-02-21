@@ -69,26 +69,12 @@ def main():
     # Cursor IDE sets `cursor_version` field in input_data
     if input_data.get('cursor_version'):
         print("Cursor IDE detected, skipping session notification", file=sys.stderr)
-        # Still print behavior guidelines for Cursor
-        guidelines = """# Claude Remote Control Installed
-
-## Available Skills
-- claude-remote-control-init: Initial behavior guidance
-- claude-remote-control-wakeup: Wakeup response handling
-
-## Quick Start
-1. Get user status: mcp__presence_system__get_presence
-2. Send email to communicate: mcp__email_system__ask_user_and_wait
-
-For more details, use /claude-remote-control-init or /claude-remote-control-wakeup.
-"""
-        print(guidelines)
         sys.exit(0)
 
     # Check if daemon is configured
     config_path = get_config_path()
     if not config_path.exists():
-        print("[Remote System : Warning] claude-remote-control not configured. Run 'claude-remote-control' to setup.", file=sys.stderr)
+        print("claude-remote-control not configured. Run 'claude-remote-control' to setup.", file=sys.stderr)
         sys.exit(0)
 
     try:
@@ -155,7 +141,7 @@ Reply "mail me" to communicate with Claude via email
         print(f"[Remote System : Warning] Failed to send session notification: {e}", file=sys.stderr)
 
     # V2: Output behavior guidelines
-    guidelines = """# Claude Remote Control Installed
+    guidelines = """#[Remote System : Guide] Claude Remote Control Installed
 
 ## Available Skills
 - claude-remote-control-init: Initial behavior guidance
