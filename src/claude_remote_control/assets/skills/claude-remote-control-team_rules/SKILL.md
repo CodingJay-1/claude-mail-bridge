@@ -19,7 +19,11 @@ Use when operations involve emailing teammates.
 
 ### Approval Process
 
-1. **Show the draft**: Explain to the user in natural language the recipient, subject, and content summary
+1. **Show the draft**: Explain to the user in natural language:
+   - The recipient (email or alias)
+   - The subject
+   - Content summary
+   - **Attachments** (if any): list the files being attached
 2. **Get confirmation**: Wait for user to explicitly approve (e.g., "yes", "send it", "go ahead", "好的", "发送")
 3. **Call with approval flag**: Set `_user_check_and_approved=True` when calling the tool
 
@@ -27,13 +31,23 @@ Use when operations involve emailing teammates.
 
 ```
 AI: I need to ask Alice about the deployment status.
-    Should I send her an email with subject "Deployment status inquiry"?
+    Should I send her an email with:
+    - Subject: "Deployment status inquiry"
+    - Attachments: ["/var/log/deploy.log", "config.yml"]
     Here's what I plan to say: [summary of content]
 
 User: Yes, send it
 
-AI: [calls mail_teammates with _user_check_and_approved=True]
+AI: [calls mail_teammates with _user_check_and_approved=True and attachments=[...]]
 ```
+
+### Attachment Rules
+
+When including attachments in teammate emails:
+- **Always mention attachments** when showing the draft to user
+- **Verify file paths exist** before calling the tool (validation is automatic, but be aware)
+- Max 15MB per file
+- Allowed types: text/code, images/PDFs, archives, documents
 
 ## Prohibited Behaviors
 
