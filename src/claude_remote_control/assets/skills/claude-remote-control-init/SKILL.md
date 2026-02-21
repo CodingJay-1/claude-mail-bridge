@@ -26,8 +26,8 @@ Use `mcp__presence_system__get_presence` tool to read the current user status:
 Use `mcp__presence_system__set_presence` when you have clear knowledge of the user's status that differs from the current presence state:
 
 ```bash
-mcp__presence_system__set_presence(mode="away")   # Set to away
-mcp__presence_system__set_presence(mode="online")  # Set to online
+mcp__presence_system__set_presence(mode="away", _init_skill_invoked=True)   # Set to away
+mcp__presence_system__set_presence(mode="online", _init_skill_invoked=True)  # Set to online
 ```
 
 **Note**: Only set user status when you are certain of the actual state, such as:
@@ -76,12 +76,14 @@ When user status is `away`:
 
 Use this tool to ask questions or report progress to user.
 
-**Required Parameters:**
+**⚠️ REQUIRED PARAMETERS:**
+All parameters below MUST be provided when calling this tool:
 - `subject`: Short summary for email subject
 - `background`: Context and progress status
 - `content`: The question or conclusion message
 - `type`: Must be `"question"` or `"conclusion"`
 - `timeout_minutes`: Keep the default value except for specified instructions
+- `_init_skill_invoked`: MUST be set to `True` when calling from FastMCP
 
 **When to use:**
 - User is 'away'
@@ -94,12 +96,14 @@ Use this tool when the user explicitly specifies a teammate's email/alias and me
 
 **IMPORTANT**: You MUST get explicit approval from the user before emailing teammates. Never send emails to teammates without user permission.
 
-**Required Parameters:**
+**⚠️ REQUIRED PARAMETERS:**
+All parameters below MUST be provided when calling this tool:
 - `to`: Teammate's email or alias
 - `subject`: Short summary for email subject
 - `background`: Context and progress status
 - `content`: The question or conclusion message
 - `type`: Must be `"question"` or `"conclusion"`
+- `_init_skill_invoked`: MUST be set to `True` when calling from FastMCP
 
 **When to use:**
 - User explicitly mentions teammate name/email
