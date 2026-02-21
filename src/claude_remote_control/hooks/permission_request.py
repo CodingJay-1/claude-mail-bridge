@@ -326,7 +326,7 @@ def main():
         if valid_count == 1:
             # Only this request, send email directly
             logger.info("Single request, sending email directly")
-            _send_single_email(request, config, tmux_session, screen_content, tool, args, state_manager)
+            _send_single_email(request, config, tmux_session, screen_content, tool, args, state_manager, is_dangerous)
 
         elif not sending_flag.exists():
             # Multiple requests, try to become the batch sender
@@ -352,7 +352,7 @@ def main():
                     logger.error(f"Failed to spawn batch sender: {e}")
                     # Clean up flag and fallback to single email
                     sending_flag.unlink(missing_ok=True)
-                    _send_single_email(request, config, tmux_session, screen_content, tool, args, state_manager)
+                    _send_single_email(request, config, tmux_session, screen_content, tool, args, state_manager, is_dangerous)
             except FileExistsError:
                 # Another process created it first
                 logger.info(".sending flag already created by another process")
@@ -373,7 +373,7 @@ def main():
     sys.exit(0)
 
 
-def _send_single_email(request, config, tmux_session, screen_content, tool, args, state_manager):
+def _send_single_email(request, config, tmux_session, screen_content, tool, args, state_manager, is_dangerous=False):
     """Send a single permission request email."""
     logger.info("Sending single approval email...")
     sender = EmailSender(config.email)
@@ -423,7 +423,10 @@ Reply mail me to deny and communicate with Claude via email
     logger.info(f"Sending email to: {config.receiver_email}")
 
     machine_name = config.machine_name or "unknown"
-    subject = f"🔒 [CRC] [{machine_name}] [tmux: {tmux_session}] Permission Request #{request.id}"
+    if is_dangerous:
+        subject = f"🔒 [CRC] [{machine_name}] [tmux: {tmux_session}] Permission Request #{request.id} Note: ⚠️ High Risk"
+    else:
+        subject = f"🔒 [CRC] [{machine_name}] [tmux: {tmux_session}] Permission Request #{request.id}"
     logger.info(f"Email subject: {subject}")
 
     msg_id = sender.send_email(
