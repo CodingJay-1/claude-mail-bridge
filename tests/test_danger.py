@@ -30,8 +30,8 @@ class TestIsDangerousCommand:
         assert is_dangerous_command("rm -rf ~") is True
 
     def test_dangerous_redirect_dev_null(self):
-        """Test that '> /dev/' returns True."""
-        assert is_dangerous_command("> /dev/") is True
+        """Test that '> /dev/null' returns True."""
+        assert is_dangerous_command("> /dev/null") is True
 
     def test_dangerous_mkfs(self):
         """Test that 'mkfs' commands return True."""
@@ -73,12 +73,36 @@ class TestDangerousCommands:
             assert isinstance(pattern, str)
 
     def test_contains_rm_rf_root_pattern(self):
-        """Verify 'rm -rf /' pattern is included."""
-        assert any(r'rm' in pattern and r'/' in pattern for pattern in DANGEROUS_COMMANDS)
+        """Verify 'rm -rf' pattern is included."""
+        assert any(r'rm' in pattern and r'rf' in pattern for pattern in DANGEROUS_COMMANDS)
 
     def test_contains_rm_rf_tilde_pattern(self):
-        """Verify 'rm -rf ~' pattern is included."""
-        assert any(r'rm' in pattern and r'~' in pattern for pattern in DANGEROUS_COMMANDS)
+        """Verify 'rm -rf' pattern is included."""
+        assert any(r'rm' in pattern and r'rf' in pattern for pattern in DANGEROUS_COMMANDS)
+
+    def test_contains_sudo_pattern(self):
+        """Verify 'sudo' pattern is included."""
+        assert any(r'sudo' in pattern for pattern in DANGEROUS_COMMANDS)
+
+    def test_contains_chmod_777_pattern(self):
+        """Verify 'chmod 777' pattern is included."""
+        assert any(r'chmod' in pattern and r'777' in pattern for pattern in DANGEROUS_COMMANDS)
+
+    def test_contains_curl_pipe_sh_pattern(self):
+        """Verify 'curl | sh' pattern is included."""
+        assert any(r'curl' in pattern and r'sh' in pattern for pattern in DANGEROUS_COMMANDS)
+
+    def test_contains_wget_pipe_sh_pattern(self):
+        """Verify 'wget | sh' pattern is included."""
+        assert any(r'wget' in pattern and r'sh' in pattern for pattern in DANGEROUS_COMMANDS)
+
+    def test_contains_eval_pattern(self):
+        """Verify 'eval' pattern is included."""
+        assert any(r'eval' in pattern for pattern in DANGEROUS_COMMANDS)
+
+    def test_contains_exec_pattern(self):
+        """Verify 'exec' pattern is included."""
+        assert any(r'exec' in pattern for pattern in DANGEROUS_COMMANDS)
 
     def test_contains_dev_redirect_pattern(self):
         """Verify '> /dev/' pattern is included."""

@@ -13,7 +13,6 @@ from .state import StateManager, Session, PermissionRequest
 from .email_service import EmailSender, EmailReceiver
 from .email_parser import parse_reply_content, extract_command, extract_batch_commands, classify_reply
 from .tmux_controller import TmuxController
-from .security import is_command_safe
 from .constants import (
     BATCH_ACTION_DELAY_SECONDS,
     STALE_SENDING_FLAG_SECONDS,

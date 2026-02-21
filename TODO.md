@@ -26,7 +26,7 @@
 ### v0.2.0 实现 (2026-02-14)
 
 - [x] 已处理邮件标记 SEEN - 在成功解析后调用 `imap.store(num, '+FLAGS', '\\Seen')`
-- [x] 重启 custom 命令 + 黑名单检查 - 安全模块 `security.py` 已实现
+- [x] 重启 custom 命令 + 黑名单检查 - 安全模块 `danger.py` 已实现
   - 危险模式黑名单：`rm -rf`、`sudo`、`chmod 777`、`/dev/null`、`curl|sh`、`wget|sh`、`eval(`、`exec(`
   - 命令长度限制：1000 字符
   - 三层防护：In-Reply-To 验证、发件人验证、processed IDs 去重
