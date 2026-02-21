@@ -605,7 +605,7 @@ class Daemon:
 
             # Inject wake-up message with user's email content
             user_content = f"\n\n--- User's Email ---\n{user_message}" if user_message else ""
-            wakeup_message = f"[Remote System : Wakeup] User requested mail communication.{user_content}\n\nIMPORTANT: The user is NOT at the terminal. YOU MUST USE ask_user_and_wait for further movement."
+            wakeup_message = f"[Remote System : Wakeup] User requested mail communication.{user_content}\n\nIMPORTANT: The user is NOT at the terminal. YOU MUST USE mail_user_and_wait for further movement."
             logger.info(f"Injecting wake-up message to {tmux_session_id}")
             self.tmux.send_keys(tmux_session_id, wakeup_message, enter=True)
 

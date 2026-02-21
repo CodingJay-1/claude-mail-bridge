@@ -152,7 +152,7 @@ Before using any remote control related skills or MCP tools, you MUST first invo
 
 ## Quick Start
 1. Get user status: mcp__presence_system__get_presence
-2. Send email to communicate: mcp__email_system__ask_user_and_wait
+2. Send email to communicate: mcp__email_system__mail_user_and_wait
 
 For more details, use /claude-remote-control-init or /claude-remote-control-wakeup.
 """
