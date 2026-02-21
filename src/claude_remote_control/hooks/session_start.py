@@ -154,7 +154,12 @@ Before using any remote control related skills or MCP tools, you MUST first invo
 1. Get user status: mcp__presence_system__get_presence
 2. Send email to communicate: mcp__email_system__mail_user_and_wait
 
-For more details, use /claude-remote-control-init or /claude-remote-control-wakeup.
+## Related Keywords
+- Go away: "I'm leaving", "I'm going", "我要走了", "我走了", "我先走了"
+- Come back: "I'm back", "I'm here", "I'm at the terminal", "我回来了", "我在", "我在电脑前"
+- mail system: "mail me for future communication", "邮件联系"
+
+If related keywords are detected, you MUST invoke /claude-remote-control-init IMMEDIATELY to load the behavior guidelines.
 """
     print(guidelines)
 
