@@ -32,7 +32,8 @@ class _EmailFormatter:
         ticket_id: str,
         subject: str,
         type: str,
-        is_teammate: bool = False
+        is_teammate: bool = False,
+        sender_alias: str | None = None
     ) -> str:
         """Format email subject with unified format.
 
@@ -41,23 +42,27 @@ class _EmailFormatter:
             subject: Short summary for the email subject
             type: Must be "question" or "conclusion"
             is_teammate: True for teammate emails (🙏), False for user emails (🎫)
+            sender_alias: Optional alias of the sender (for teammate emails)
 
         Returns:
-            Formatted subject string with emoji prefixes
+            Formatted subject string with emoji prefixes and optional sender alias
         """
         emoji = "🙏" if is_teammate else "🎫"
         prefix = "[CRC Teammates]" if is_teammate else "[CRC]"
         type_emoji = "❓" if type == "question" else "🏁"
         type_label = "Question" if type == "question" else "Conclusion"
+
+        # Add sender alias to subject for teammate emails
+        if sender_alias:
+            subject = f"[{sender_alias}] - {subject}"
+
         return f"{emoji} {prefix} [{self.machine_name}] [tmux: {self.tmux_session}] {type_emoji}{type_label} #{ticket_id}# ({subject})"
 
     def format_body(
         self,
         background: str,
         content: str,
-        type: str,
-        sender_alias: str | None = None,
-        sender_email: str | None = None
+        type: str
     ) -> str:
         """Format email body with emoji prefixes.
 
@@ -65,11 +70,9 @@ class _EmailFormatter:
             background: Context and progress status for the email
             content: The question or conclusion message
             type: Must be "question" or "conclusion"
-            sender_alias: Optional alias of the sender (for teammate emails)
-            sender_email: Optional email of the sender (for teammate emails)
 
         Returns:
-            Formatted body string with From (if provided), Background, and Question/Conclusion sections
+            Formatted body string with Background and Question/Conclusion sections
         """
         type_emoji = "❓" if type == "question" else "🏁"
         type_label = "Question" if type == "question" else "Conclusion"
@@ -80,15 +83,7 @@ class _EmailFormatter:
             else "This is a notification email. Reply is not necessary, but your response will be automatically forwarded to Claude."
         )
 
-        # Build From section if sender info is provided
-        from_section = ""
-        if sender_alias:
-            if sender_email:
-                from_section = f"📤 From: {sender_alias} ({sender_email})\n\n"
-            else:
-                from_section = f"📤 From: {sender_alias}\n\n"
-
-        return f"""{from_section}📝 Background
+        return f"""📝 Background
 {background}
 
 {type_emoji} {type_label}
@@ -283,6 +278,12 @@ async def _send_teammates_email(
 
     config = load_config(config_path)
 
+    # Validate that user alias is set
+    if not config.receiver_alias:
+        raise RuntimeError(
+            "Error: User alias not set. Please run 'claude-remote-control setup' to set your alias."
+        )
+
     # Resolve email from identifier (email or alias)
     try:
         resolved_email = config.get_teammate_email(to)
@@ -303,14 +304,8 @@ async def _send_teammates_email(
         tmux_session=tmux.get_current_session() or "unknown"
     )
 
-    subject = formatter.format_subject(ticket_id, subject, type, is_teammate=True)
-    body = formatter.format_body(
-        background,
-        content,
-        type,
-        sender_alias=config.receiver_alias or None,
-        sender_email=config.receiver_email or None
-    )
+    subject = formatter.format_subject(ticket_id, subject, type, is_teammate=True, sender_alias=config.receiver_alias)
+    body = formatter.format_body(background, content, type)
 
     # Send email
     sender = EmailSender(config.email)
