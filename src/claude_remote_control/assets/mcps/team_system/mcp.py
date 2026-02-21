@@ -243,17 +243,27 @@ async def remove_from_teammates(
 
 @mcp.tool
 async def get_teammates_list(
-    caller_email: Optional[str] = None
+    caller_email: Optional[str] = None,
+    _init_skill_invoked: bool = False
 ) -> list[dict]:
     """Get current team members list.
 
+    ⚠️ REQUIRED PARAMETERS:
+        _init_skill_invoked: bool - MUST be True when called from FastMCP
+
     Args:
         caller_email: Caller email (for permission validation)
+        _init_skill_invoked: Flag indicating if init skill was invoked
 
     Returns:
         Teammates list, each item contains email and alias
 
+    Raises:
+        RuntimeError: If _init_skill_invoked is False
+
     ⚠️ CRITICAL: This tool REQUIRES /claude-remote-control-init to be invoked first."""
+    if not _init_skill_invoked:
+        raise RuntimeError("This tool REQUIRES /claude-remote-control-init to be invoked first.")
     return await _get_teammates_list(caller_email)
 
 
