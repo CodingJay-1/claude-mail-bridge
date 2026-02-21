@@ -8,6 +8,9 @@ from ....config import load_config, get_config_path
 
 mcp = FastMCP("Team System")
 
+PRECONDITION_NOTE = """
+⚠️ CRITICAL: This tool REQUIRES /claude-remote-control-init to be invoked first."""
+
 
 def _validate_caller(caller_email: str, config) -> bool:
     """Explicitly validate caller source."""
@@ -194,7 +197,8 @@ async def add_to_teammates(
     Raises:
         PermissionError: Unauthorized caller
         ValueError: Email or alias already exists
-    """
+
+    ⚠️ CRITICAL: This tool REQUIRES /claude-remote-control-init to be invoked first."""
     return await _add_to_teammates(email, alias, caller_email)
 
 
@@ -215,7 +219,8 @@ async def remove_from_teammates(
     Raises:
         PermissionError: Unauthorized caller
         ValueError: Not found
-    """
+
+    ⚠️ CRITICAL: This tool REQUIRES /claude-remote-control-init to be invoked first."""
     return await _remove_from_teammates(identifier, caller_email)
 
 
@@ -230,7 +235,8 @@ async def get_teammates_list(
 
     Returns:
         Teammates list, each item contains email and alias
-    """
+
+    ⚠️ CRITICAL: This tool REQUIRES /claude-remote-control-init to be invoked first."""
     return await _get_teammates_list(caller_email)
 
 

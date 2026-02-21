@@ -53,7 +53,7 @@ When user status is `online`:
 When user status is `away`:
 - Use email tools to communicate with user
 - When encountering ambiguity or needing user decision, send email to ask
-- When completing key milestones, send email to report progress
+- Before stopping, MUST send email to report if any progress has been made since last report
 - Brief waits (command execution, etc.) are fine, but do not wait indefinitely for user input
 - ❌ DO NOT use `AskUserQuestion` tool (use `ask_user_and_wait` instead)
 

@@ -195,12 +195,19 @@ async def ask_user_and_wait(
     Used to get input when user is not at the terminal. Sends an email
     with #ticket_xxx ID, then blocks waiting for user's reply.
 
+    ⚠️ REQUIRED PARAMETERS (all must be provided in every call):
+    - subject: Short summary for email subject ⚠️ REQUIRED
+    - background: Context and progress status ⚠️ REQUIRED
+    - content: The question or conclusion message ⚠️ REQUIRED
+    - type: Must be "question" or "conclusion" ⚠️ REQUIRED
+    - timeout_minutes: Maximum wait time (optional, default: 120)
+
     Args:
-        subject: Short summary for email subject
-        background: Context and progress status
-        content: The question or conclusion message
-        type: Must be "question" or "conclusion"
-        timeout_minutes: Maximum wait time in minutes
+        subject: Short summary for email subject ⚠️ REQUIRED
+        background: Context and progress status ⚠️ REQUIRED
+        content: The question or conclusion message ⚠️ REQUIRED
+        type: Must be "question" or "conclusion" ⚠️ REQUIRED
+        timeout_minutes: Maximum wait time in minutes (optional)
 
     Returns:
         User's reply content
@@ -210,7 +217,8 @@ async def ask_user_and_wait(
         RuntimeError: Not in tmux environment or not configured
         TimeoutError: No reply received within timeout
 
-    ⚠️ CRITICAL: This tool REQUIRES /claude-remote-control-init to be invoked first."""
+    ⚠️ CRITICAL: This tool REQUIRES /claude-remote-control-init to be invoked first.
+    ⚠️ ALL 4 parameters (subject, background, content, type) are REQUIRED in every call."""
     return await _send_email_and_wait(subject, background, content, type, timeout_minutes)
 
 
@@ -298,12 +306,19 @@ async def ask_teammates(
 ) -> str:
     """Send email to team member (non-blocking).
 
+    ⚠️ REQUIRED PARAMETERS (all must be provided in every call):
+    - to: Team member's email or alias ⚠️ REQUIRED
+    - subject: Short summary for email subject ⚠️ REQUIRED
+    - background: Context and progress status ⚠️ REQUIRED
+    - content: The question or conclusion message ⚠️ REQUIRED
+    - type: Must be "question" or "conclusion" ⚠️ REQUIRED
+
     Args:
-        to: Team member's email or alias
-        subject: Short summary for email subject
-        background: Context and progress status
-        content: The question or conclusion message
-        type: Must be "question" or "conclusion"
+        to: Team member's email or alias ⚠️ REQUIRED
+        subject: Short summary for email subject ⚠️ REQUIRED
+        background: Context and progress status ⚠️ REQUIRED
+        content: The question or conclusion message ⚠️ REQUIRED
+        type: Must be "question" or "conclusion" ⚠️ REQUIRED
 
     Returns:
         Send result
@@ -312,7 +327,8 @@ async def ask_teammates(
         ValueError: If type is invalid or email/alias not in teammates_mail_list
         RuntimeError: Not in tmux or not configured
 
-    ⚠️ CRITICAL: This tool REQUIRES /claude-remote-control-init to be invoked first."""
+    ⚠️ CRITICAL: This tool REQUIRES /claude-remote-control-init to be invoked first.
+    ⚠️ ALL 5 parameters (to, subject, background, content, type) are REQUIRED in every call."""
     return await _send_teammates_email(to, subject, background, content, type)
 
 
