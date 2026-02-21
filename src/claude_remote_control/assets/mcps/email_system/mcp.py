@@ -323,6 +323,7 @@ async def _send_teammates_email(
 
 @mcp.tool
 async def mail_teammates(
+    _init_skill_invoked: bool,
     to: str,
     subject: str,
     background: str,
@@ -331,7 +332,10 @@ async def mail_teammates(
 ) -> str:
     """Send email to team member (non-blocking).
 
+    ⚠️ CRITICAL: This tool REQUIRES /claude-remote-control-init to be invoked first.
+
     ⚠️ REQUIRED PARAMETERS (all must be provided in every call):
+    - _init_skill_invoked: True if init skill was invoked ⚠️ REQUIRED
     - to: Team member's email or alias ⚠️ REQUIRED
     - subject: Short summary for email subject ⚠️ REQUIRED
     - background: Context and progress status ⚠️ REQUIRED
@@ -339,6 +343,7 @@ async def mail_teammates(
     - type: Must be "question" or "conclusion" ⚠️ REQUIRED
 
     Args:
+        _init_skill_invoked: True if /claude-remote-control-init was invoked ⚠️ REQUIRED
         to: Team member's email or alias ⚠️ REQUIRED
         subject: Short summary for email subject ⚠️ REQUIRED
         background: Context and progress status ⚠️ REQUIRED
@@ -350,10 +355,12 @@ async def mail_teammates(
 
     Raises:
         ValueError: If type is invalid or email/alias not in teammates_mail_list
-        RuntimeError: Not in tmux or not configured
+        RuntimeError: Not in tmux or not configured, or init skill not invoked
 
     ⚠️ CRITICAL: This tool REQUIRES /claude-remote-control-init to be invoked first.
-    ⚠️ ALL 5 parameters (to, subject, background, content, type) are REQUIRED in every call."""
+    ⚠️ ALL 5 parameters (_init_skill_invoked, to, subject, background, content, type) are REQUIRED in every call."""
+    if not _init_skill_invoked:
+        raise RuntimeError("This tool REQUIRES /claude-remote-control-init to be invoked first.")
     return await _send_teammates_email(to, subject, background, content, type)
 
 
