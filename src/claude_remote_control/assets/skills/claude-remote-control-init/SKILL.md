@@ -53,9 +53,24 @@ When user status is `online`:
 When user status is `away`:
 - Use email tools to communicate with user
 - When encountering ambiguity or needing user decision, send email to ask
-- Before stopping, MUST send email to report if any progress has been made since last report
 - Brief waits (command execution, etc.) are fine, but do not wait indefinitely for user input
 - ❌ DO NOT use `AskUserQuestion` tool (use `ask_user_and_wait` instead)
+
+### Email Stopping Conditions
+
+**Continue sending emails UNTIL one of these conditions is met:**
+
+1. **Explicit stop instruction** - User explicitly indicates they are leaving or stopping
+   - Examples: "stop", "够了", "不用了"
+   - After receiving such instruction, send a final summary email and stop
+
+2. **No response timeout** - User does not respond to a `question` type email within the timeout period
+
+3. **User becomes online** - Presence status changes from `away` to `online`
+   - User can now see output directly in terminal
+   - No further emails needed for current session
+
+**Important:** When receiving a user reply, do NOT assume the session is over unless the reply explicitly indicates stopping. Continue sending emails as needed for ongoing work.
 
 ## Email MCP Tools
 
@@ -68,6 +83,7 @@ Use this tool to ask questions or report progress to user.
 - `background`: Context and progress status
 - `content`: The question or conclusion message
 - `type`: Must be `"question"` or `"conclusion"`
+- `timeout_minutes`: Keep the default value except for specified instructions
 
 **When to use:**
 - User is 'away'
