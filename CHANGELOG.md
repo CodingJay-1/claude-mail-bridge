@@ -7,6 +7,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-02-21
+
+### Breaking Changes
+- Removed project-level whitelist mechanism (`whitelist.py`)
+- Users must now use Claude Code's native `autoApproveTools` configuration
+- Deleted `~/.claude-remote-control/user_whitelist.json` support
+- Removed whitelist check from `permission_request.py` hook - all tools now require approval
+- Removed `is_whitelisted()` function
+
+### Added
+- **Danger command detection module** (`danger.py`): Detects dangerous commands using regex patterns
+  - `rm -rf /` and `rm -rf ~`: Recursive force delete from root/home
+  - `> /dev/`: Redirecting output to `/dev/` devices
+  - `mkfs`: Filesystem formatting commands
+  - `dd if=`: Disk writing commands
+- **Warning marker in emails**: Permission request emails for dangerous commands now include "Note: ⚠️ High Risk" in subject
+- **Migration guide**: `docs/migration-to-v0.4.0.md` for upgrading from whitelist to `autoApproveTools`
+
+### Changed
+- Permission request flow simplified - no longer checks whitelist
+- Email subjects for dangerous commands include "Note: ⚠️ High Risk"
+- Batch emails include danger warning when any batched request is dangerous
+
+### Removed
+- `WHITELISTED_TOOLS` constant - use Claude Code `autoApproveTools` instead
+- `WHITELISTED_COMMANDS` constant
+- `is_whitelisted()` function
+- Whitelist tests (`test_whitelist.py`)
+- `test_whitelist_integration()` from integration tests
+
 ### Fixed
 - Fixed IMAP4_SSL context parameter error for Python 3.12 compatibility
 - Fixed daemon not responding to Ctrl+C (SIGINT) signal
