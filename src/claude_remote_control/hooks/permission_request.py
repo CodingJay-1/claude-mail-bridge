@@ -165,7 +165,7 @@ def main():
             # Block the tool and return error message
             logger.info("User is away, blocking AskUserQuestion")
             print("User is away. Do NOT use AskUserQuestion tool.", file=sys.stderr)
-            print("Use mcp__email-system__ask_user_and_wait instead.", file=sys.stderr)
+            print("Use mcp__email_system__ask_user_and_wait instead.", file=sys.stderr)
 
             # Return deny decision (exit code 2 = deny + stderr message)
             # Note: Use exit code 2 to send message to Claude via stderr (same as stop.py)

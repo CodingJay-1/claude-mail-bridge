@@ -56,10 +56,10 @@ The AskUserQuestion tool requires user interaction at the terminal. In remote mo
 
 ### ✅ Use Email Tool Instead
 
-When you need user selection, use `mcp__email-system__ask_user_and_wait`:
+When you need user selection, use `mcp__email_system__ask_user_and_wait`:
 
 ```bash
-mcp__email-system__ask_user_and_wait(
+mcp__email_system__ask_user_and_wait(
   question="Please select your preferred option (reply with number):",
   context="I'm designing feature XXX...
 
@@ -131,7 +131,7 @@ def main():
                     "hookEventName": "PreToolUse",
                     "decision": {
                         "behavior": "deny",
-                        "message": "User is away. Do NOT use AskUserQuestion. Use mcp__email-system__ask_user_and_wait instead."
+                        "message": "User is away. Do NOT use AskUserQuestion. Use mcp__email_system__ask_user_and_wait instead."
                     }
                 }
             }

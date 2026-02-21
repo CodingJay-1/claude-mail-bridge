@@ -77,8 +77,8 @@ def main():
 - claude-remote-control-wakeup: Wakeup response handling
 
 ## Quick Start
-1. Get user status: mcp__presence-system__get_presence
-2. Send email to communicate: mcp__email-system__ask_user_and_wait
+1. Get user status: mcp__presence_system__get_presence
+2. Send email to communicate: mcp__email_system__ask_user_and_wait
 
 For more details, use /claude-remote-control-init or /claude-remote-control-wakeup.
 """
@@ -162,8 +162,8 @@ Reply "mail me" to communicate with Claude via email
 - claude-remote-control-wakeup: Wakeup response handling
 
 ## Quick Start
-1. Get user status: mcp__presence-system__get_presence
-2. Send email to communicate: mcp__email-system__ask_user_and_wait
+1. Get user status: mcp__presence_system__get_presence
+2. Send email to communicate: mcp__email_system__ask_user_and_wait
 
 For more details, use /claude-remote-control-init or /claude-remote-control-wakeup.
 """

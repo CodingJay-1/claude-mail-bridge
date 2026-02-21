@@ -84,7 +84,7 @@ description: Use when Claude Remote Control is installed (presence.json exists).
 
 ### 读取用户状态
 
-使用 `mcp__presence-system__get_presence` 工具读取当前用户状态：
+使用 `mcp__presence_system__get_presence` 工具读取当前用户状态：
 
 ```bash
 # 返回值
@@ -94,11 +94,11 @@ description: Use when Claude Remote Control is installed (presence.json exists).
 
 ### 设置用户状态
 
-仅在明确知道用户状态时使用 `mcp__presence-system__set_presence`：
+仅在明确知道用户状态时使用 `mcp__presence_system__set_presence`：
 
 ```bash
-mcp__presence-system__set_presence(mode="away")   # 设置为离线
-mcp__presence-system__set_presence(mode="online")  # 设置为在线
+mcp__presence_system__set_presence(mode="away")   # 设置为离线
+mcp__presence_system__set_presence(mode="online")  # 设置为在线
 ```
 
 **注意**：不要随意设置用户状态，只在以下情况使用：
@@ -123,7 +123,7 @@ mcp__presence-system__set_presence(mode="online")  # 设置为在线
 
 ## MCP 工具使用时机
 
-### 使用 mcp__email-system__ask_user_and_wait 的场景
+### 使用 mcp__email_system__ask_user_and_wait 的场景
 
 **需要发邮件询问的情况：**
 1. 遇到逻辑歧义，需要用户决策
@@ -211,11 +211,11 @@ description: Use when AI receives messages starting with `[Remote System : type]
 
 2. **设置用户状态为 away**
    ```bash
-   mcp__presence-system__set_presence(mode="away")
+   mcp__presence_system__set_presence(mode="away")
    ```
 
 3. **等待用户进一步指示**
-   - 使用 `mcp__email-system__ask_user_and_wait` 询问用户
+   - 使用 `mcp__email_system__ask_user_and_wait` 询问用户
    - 或者根据消息内容执行指定操作
 
 ### 示例
@@ -228,17 +228,17 @@ and YOU MUST USE ask_user_and_wait for further movement.
 
 **响应步骤：**
 1. 停止当前操作
-2. `mcp__presence-system__set_presence(mode="away")`
-3. 调用 `mcp__email-system__ask_user_and_wait` 联系用户
+2. `mcp__presence_system__set_presence(mode="away")`
+3. 调用 `mcp__email_system__ask_user_and_wait` 联系用户
 
 ## 邮件对话流程
 
 ### 发起邮件对话
 
-使用 `mcp__email-system__ask_user_and_wait`：
+使用 `mcp__email_system__ask_user_and_wait`：
 
 ```bash
-mcp__email-system__ask_user_and_wait(
+mcp__email_system__ask_user_and_wait(
   question="问题内容",
   context="背景信息（可选）",
   timeout_minutes=60
@@ -261,7 +261,7 @@ mcp__email-system__ask_user_and_wait(
 
 完成关键节点后，可以主动发邮件汇报：
 ```bash
-mcp__email-system__ask_user_and_wait(
+mcp__email_system__ask_user_and_wait(
   question="任务已完成，下一步？",
   context="已完成的任务摘要..."
 )
@@ -805,8 +805,8 @@ guidelines = """
 - claude-remote-control-wakeup: 唤醒响应处理
 
 ## 快速开始
-1. 读取用户状态: mcp__presence-system__get_presence
-2. 发邮件沟通: mcp__email-system__ask_user_and_wait
+1. 读取用户状态: mcp__presence_system__get_presence
+2. 发邮件沟通: mcp__email_system__ask_user_and_wait
 
 更多详情请使用 /claude-remote-control-init 或 /claude-remote-control-wakeup 查看。
 """

@@ -638,7 +638,7 @@ This skill defines the basic behavior guidelines for the Claude Remote Control p
 
 ### Reading User Status
 
-Use the `mcp__presence-system__get_presence` tool to read the current user status:
+Use the `mcp__presence_system__get_presence` tool to read the current user status:
 
 ```bash
 # Return values
@@ -648,11 +648,11 @@ Use the `mcp__presence-system__get_presence` tool to read the current user statu
 
 ### Setting User Status
 
-Only use `mcp__presence-system__set_presence` when explicitly knowing the user status:
+Only use `mcp__presence_system__set_presence` when explicitly knowing the user status:
 
 ```bash
-mcp__presence-system__set_presence(mode="away")   # Set to away
-mcp__presence-system__set_presence(mode="online")  # Set to online
+mcp__presence_system__set_presence(mode="away")   # Set to away
+mcp__presence_system__set_presence(mode="online")  # Set to online
 ```
 
 **Note**: Do not arbitrarily set user status, only use it in the following situations:
@@ -856,11 +856,11 @@ When receiving a `[Remote System : Wakeup]` message:
 
 2. **Set user status to away**
    ```bash
-   mcp__presence-system__set_presence(mode="away")
+   mcp__presence_system__set_presence(mode="away")
    ```
 
 3. **Wait for further user instructions**
-   - Use `mcp__email-system__ask_user_and_wait` to ask user
+   - Use `mcp__email_system__ask_user_and_wait` to ask user
    - Or execute specified operations based on message content
 
 ### Example
@@ -877,17 +877,17 @@ and YOU MUST USE ask_user_and_wait for further movement.
 
 **Response steps:**
 1. Stop current operation
-2. `mcp__presence-system__set_presence(mode="away")`
-3. Call `mcp__email-system__ask_user_and_wait` to contact user
+2. `mcp__presence_system__set_presence(mode="away")`
+3. Call `mcp__email_system__ask_user_and_wait` to contact user
 
 ## Email Communication Flow
 
 ### Initiating Email Communication
 
-Use `mcp__email-system__ask_user_and_wait`:
+Use `mcp__email_system__ask_user_and_wait`:
 
 ```bash
-mcp__email-system__ask_user_and_wait(
+mcp__email_system__ask_user_and_wait(
   title="Short summary",
   background="Context and progress status",
   content="The question or conclusion message",

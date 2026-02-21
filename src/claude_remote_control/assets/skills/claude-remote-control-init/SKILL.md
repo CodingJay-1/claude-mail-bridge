@@ -13,7 +13,7 @@ This skill defines the basic behavior guidelines for Claude Remote Control plugi
 
 ### Reading User Status
 
-Use `mcp__presence-system__get_presence` tool to read the current user status:
+Use `mcp__presence_system__get_presence` tool to read the current user status:
 
 ```bash
 # Return values
@@ -23,11 +23,11 @@ Use `mcp__presence-system__get_presence` tool to read the current user status:
 
 ### Setting User Status
 
-Only use `mcp__presence-system__set_presence` when explicitly knowing the user status:
+Only use `mcp__presence_system__set_presence` when explicitly knowing the user status:
 
 ```bash
-mcp__presence-system__set_presence(mode="away")   # Set to away
-mcp__presence-system__set_presence(mode="online")  # Set to online
+mcp__presence_system__set_presence(mode="away")   # Set to away
+mcp__presence_system__set_presence(mode="online")  # Set to online
 ```
 
 **Note**: Do not arbitrarily set user status, only use it in the following situations:
