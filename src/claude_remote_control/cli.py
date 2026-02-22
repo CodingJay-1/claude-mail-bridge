@@ -222,7 +222,7 @@ def _install_mcps():
             # claude mcp add <name> -- python -m claude_remote_control.assets.mcps.<name>.mcp
             module_name = f"claude_remote_control.assets.mcps.{mcp_dir.name}.mcp"
             result = subprocess.run(
-                ["claude", "mcp", "add", mcp_dir.name, "--", "python", "-m", module_name],
+                ["claude", "mcp", "add", "--scope", "user", mcp_dir.name, "--", "python", "-m", module_name],
                 capture_output=True,
                 text=True,
                 timeout=60
@@ -273,48 +273,28 @@ def _uninstall_mcps():
     if not mcps_dir.exists():
         return 0
 
+    mcp_names = ["presence_system", "email_system", "team_system"]
     removed = 0
-    for mcp_dir in mcps_dir.glob("presence_system"):
+
+    for mcp_name in mcp_names:
+        mcp_dir = mcps_dir / mcp_name
         if mcp_dir.is_dir():
             # Unregister MCP server from Claude Code
             try:
                 result = subprocess.run(
-                    ["claude", "mcp", "remove", mcp_dir.name],
+                    ["claude", "mcp", "remove", "--scope", "user", mcp_name],
                     capture_output=True,
                     text=True,
                     timeout=15
                 )
                 if result.returncode == 0:
-                    click.echo(f"  - {mcp_dir.name} (unregistered)")
+                    click.echo(f"  - {mcp_name} (unregistered)")
                 else:
-                    click.echo(f"  ⚠ {mcp_dir.name} (unregistration failed)")
+                    click.echo(f"  ⚠ {mcp_name} (unregistration failed)")
             except subprocess.TimeoutExpired:
-                click.echo(f"  ⚠ {mcp_dir.name} (unregistration timeout)")
+                click.echo(f"  ⚠ {mcp_name} (unregistration timeout)")
             except Exception as e:
-                click.echo(f"  ⚠ {mcp_dir.name} (unregistration error: {e})")
-
-            # Remove directory
-            shutil.rmtree(mcp_dir)
-            removed += 1
-
-    for mcp_dir in mcps_dir.glob("email_system"):
-        if mcp_dir.is_dir():
-            # Unregister MCP server from Claude Code
-            try:
-                result = subprocess.run(
-                    ["claude", "mcp", "remove", mcp_dir.name],
-                    capture_output=True,
-                    text=True,
-                    timeout=15
-                )
-                if result.returncode == 0:
-                    click.echo(f"  - {mcp_dir.name} (unregistered)")
-                else:
-                    click.echo(f"  ⚠ {mcp_dir.name} (unregistration failed)")
-            except subprocess.TimeoutExpired:
-                click.echo(f"  ⚠ {mcp_dir.name} (unregistration timeout)")
-            except Exception as e:
-                click.echo(f"  ⚠ {mcp_dir.name} (unregistration error: {e})")
+                click.echo(f"  ⚠ {mcp_name} (unregistration error: {e})")
 
             # Remove directory
             shutil.rmtree(mcp_dir)
