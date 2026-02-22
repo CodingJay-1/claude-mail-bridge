@@ -19,6 +19,24 @@ A remote control tool that keeps you connected with Claude Code even when you're
 
 When you're away from your terminal, Claude can report progress and ask for decisions via email. Your email replies are automatically forwarded back to Claude.
 
+
+## Key Features
+
+### 1. Email-Based Remote Control
+Communicate with Claude Code running in your terminal via email from anywhere. Includes session context (project, branch, working directory, start time) and supports file attachments up to 15MB.
+
+### 2. Remote Permission Approval
+Approve Claude Code's permission requests remotely without blocking. The system automatically captures permission prompts, batches multiple requests together, and emails them with terminal context for informed decisions.
+
+### 3. Complete AI Behavior Tuning
+A three-layer system (MCP + Skills + Hooks) that shapes how Claude behaves:
+- **MCP Tools** provide capabilities (presence, email, team management)
+- **Skills** define behavior rules (when to use email, privacy protocols)
+- **Hooks** trigger automatic responses (permission capture, session events)
+
+### 4. Team Collaboration
+Boost team communication efficiency by letting Claude Code coordinate with team members. Ask Claude to summarize project progress, notify the team, or delegate tasks - all with explicit privacy controls.
+
 ## Why CMB?
 
 CMB is designed for specific scenarios where real-time solutions may not be ideal:
@@ -36,7 +54,7 @@ CMB works anywhere you have email access - on a plane, in a subway, or just with
 
 ## Installation
 
-### 1. Install the Package
+### 1. Install Package
 
 ```bash
 pip install claude-mail-bridge
@@ -171,6 +189,7 @@ claude-mail-bridge teammates remove teammate@example.com
 ```
 "Email John and tell him..."
 "Notify the team..."
+"Summarize progress and send to Sarah..."
 ```
 
 ## MCP Tools Reference
@@ -257,6 +276,28 @@ Configuration saved at `~/.claude-mail-bridge/config.json`:
 ## Logs
 
 Log file location: `~/.claude-mail-bridge/logs/daemon.log`
+
+## Tested Platforms
+
+### Email Providers
+
+| Provider | Status | Notes |
+|----------|--------|-------|
+| QQ Mail | ✅ Tested | Fully verified |
+| Gmail | 🔶 Untested | Community feedback needed |
+| 163 Mail | 🔶 Untested | Community feedback needed |
+| 126 Mail | 🔶 Untested | Community feedback needed |
+| Outlook | 🔶 Untested | Community feedback needed |
+
+### Operating Systems
+
+| OS | Status | Notes |
+|----|--------|-------|
+| Linux | ✅ Tested | Primary development platform |
+| macOS | 🔶 Untested | Should work, needs verification |
+| Windows | 🔶 Untested | Needs testing |
+
+Contributions welcome! If you've tested CMB on other platforms, please share your experience.
 
 ## Troubleshooting
 
