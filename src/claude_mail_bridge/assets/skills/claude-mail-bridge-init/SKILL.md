@@ -60,6 +60,7 @@ When user status is `online`:
 
 When user status is `away`:
 - Use email tools to communicate with user (like next steps, progress report, important decision)
+- You MUST use `mail_user_and_wait` to report your movements or thoughts or questions before STOP.
 - ❌ DO NOT use `AskUserQuestion` tool (use `mail_user_and_wait` instead). This restriction ONLY applies in away mode; when user is online, `AskUserQuestion` works normally.
 - Keep email with user until one of the following conditions happen
 
