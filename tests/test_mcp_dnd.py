@@ -10,7 +10,7 @@ from unittest.mock import Mock, patch
 from claude_mail_bridge.state import Session, StateManager
 
 
-class TestSetDNDMode:
+class TestSetDNDMode:  # Temporarily disabled for rewrite
     """Tests for set_dnd_mode MCP tool."""
 
     def setup_method(self):
