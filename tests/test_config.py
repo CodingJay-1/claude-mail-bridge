@@ -34,7 +34,7 @@ def test_get_config_path():
 def test_load_config_from_file():
     """Test loading config from JSON file."""
     config_data = {
-        "crc_email": {
+        "cmb_email": {
             "smtp_host": "smtp.qq.com",
             "smtp_port": 465,
             "imap_host": "imap.qq.com",
@@ -66,7 +66,7 @@ def test_config_teammates_mail_list_from_dict():
     """Test loading teammates_mail_list from dict."""
     from claude_mail_bridge.config import Config
     config_data = {
-        "crc_email": {
+        "cmb_email": {
             "smtp_host": "smtp.example.com",
             "smtp_port": 465,
             "imap_host": "imap.example.com",
@@ -84,7 +84,7 @@ def test_config_teammates_mail_list_default_from_dict():
     """Test that teammates_mail_list defaults to empty list when not in dict."""
     from claude_mail_bridge.config import Config
     config_data = {
-        "crc_email": {
+        "cmb_email": {
             "smtp_host": "smtp.example.com",
             "smtp_port": 465,
             "imap_host": "imap.example.com",
@@ -118,7 +118,7 @@ def test_config_receiver_alias_from_dict():
     """Test loading receiver_alias from dict."""
     from claude_mail_bridge.config import Config
     config_data = {
-        "crc_email": {
+        "cmb_email": {
             "smtp_host": "smtp.example.com",
             "smtp_port": 465,
             "imap_host": "imap.example.com",
@@ -136,7 +136,7 @@ def test_config_receiver_alias_default_from_dict():
     """Test that receiver_alias defaults to empty string when not in dict."""
     from claude_mail_bridge.config import Config
     config_data = {
-        "crc_email": {
+        "cmb_email": {
             "smtp_host": "smtp.example.com",
             "smtp_port": 465,
             "imap_host": "imap.example.com",
@@ -152,7 +152,7 @@ def test_config_receiver_alias_default_from_dict():
 def test_load_config_with_receiver_alias():
     """Test loading config from JSON file with receiver_alias."""
     config_data = {
-        "crc_email": {
+        "cmb_email": {
             "smtp_host": "smtp.qq.com",
             "smtp_port": 465,
             "imap_host": "imap.qq.com",

@@ -11,7 +11,7 @@ from claude_mail_bridge.config import load_config
 def _create_test_config(config_dir: Path) -> Path:
     """Helper to create a test config file."""
     config = {
-        "crc_email": {
+        "cmb_email": {
             "smtp_host": "smtp.example.com",
             "smtp_port": 465,
             "imap_host": "imap.example.com",

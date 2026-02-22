@@ -48,7 +48,7 @@ class Config:
 
     @classmethod
     def from_dict(cls, data: dict) -> "Config":
-        email_data = data["crc_email"]
+        email_data = data["cmb_email"]
         email = EmailConfig(
             smtp_host=email_data["smtp_host"],
             smtp_port=email_data["smtp_port"],
