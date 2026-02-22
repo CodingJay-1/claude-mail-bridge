@@ -14,6 +14,7 @@ from pathlib import Path
 import mimetypes
 import time
 import uuid
+import os
 
 # Custom policy: RFC 2047 encoding with high max_line_length to prevent folding
 # This prevents space loss when mail clients parse folded subject lines
@@ -28,7 +29,21 @@ class EmailConfig:
     imap_host: str
     imap_port: int
     user: str
-    password: str
+
+    @property
+    def password(self) -> str:
+        """Get password from environment variable.
+
+        Raises:
+            ValueError: If CRC_SMTP_PASSWORD environment variable is not set
+        """
+        password = os.environ.get('CRC_SMTP_PASSWORD')
+        if not password:
+            raise ValueError(
+                "CRC_SMTP_PASSWORD environment variable is not set. "
+                "Please set it in your shell: export CRC_SMTP_PASSWORD='your_password'"
+            )
+        return password
 
 
 class EmailSender:

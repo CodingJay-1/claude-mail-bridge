@@ -1,4 +1,5 @@
 """Tests for email services."""
+import os
 import smtplib
 from unittest.mock import MagicMock, patch
 from pathlib import Path
@@ -8,60 +9,60 @@ def test_send_email():
     """Test EmailSender sends email via SMTP."""
     from claude_remote_control.email_service import EmailSender, EmailConfig
 
-    config = EmailConfig(
-        smtp_host="smtp.test.com",
-        smtp_port=465,
-        imap_host="imap.test.com",
-        imap_port=993,
-        user="test@test.com",
-        password="password"
-    )
-
-    with patch('smtplib.SMTP_SSL') as mock_smtp:
-        mock_instance = MagicMock()
-        mock_smtp.return_value.__enter__.return_value = mock_instance
-
-        sender = EmailSender(config)
-        sender.send_email(
-            to="test@test.com",
-            subject="Test Subject",
-            body="Test Body"
+    with patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'testpass'}):
+        config = EmailConfig(
+            smtp_host="smtp.test.com",
+            smtp_port=465,
+            imap_host="imap.test.com",
+            imap_port=993,
+            user="test@test.com"
         )
 
-        assert mock_instance.send_message.called
+        with patch('smtplib.SMTP_SSL') as mock_smtp:
+            mock_instance = MagicMock()
+            mock_smtp.return_value.__enter__.return_value = mock_instance
+
+            sender = EmailSender(config)
+            sender.send_email(
+                to="test@test.com",
+                subject="Test Subject",
+                body="Test Body"
+            )
+
+            assert mock_instance.send_message.called
 
 
 def test_send_email_with_threading():
     """Test EmailSender sends email with reply threading."""
     from claude_remote_control.email_service import EmailSender, EmailConfig
 
-    config = EmailConfig(
-        smtp_host="smtp.test.com",
-        smtp_port=465,
-        imap_host="imap.test.com",
-        imap_port=993,
-        user="test@test.com",
-        password="password"
-    )
-
-    with patch('smtplib.SMTP_SSL') as mock_smtp:
-        mock_instance = MagicMock()
-        mock_smtp.return_value.__enter__.return_value = mock_instance
-
-        sender = EmailSender(config)
-        msg_id = sender.send_email(
-            to="test@test.com",
-            subject="Test Subject",
-            body="Test Body",
-            in_reply_to="<original@test.com>"
+    with patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'testpass'}):
+        config = EmailConfig(
+            smtp_host="smtp.test.com",
+            smtp_port=465,
+            imap_host="imap.test.com",
+            imap_port=993,
+            user="test@test.com"
         )
 
-        # Verify login and send were called
-        assert mock_instance.login.called
-        assert mock_instance.send_message.called
-        # Verify message ID is returned
-        assert isinstance(msg_id, str)
-        assert "@" in msg_id  # Message IDs contain @
+        with patch('smtplib.SMTP_SSL') as mock_smtp:
+            mock_instance = MagicMock()
+            mock_smtp.return_value.__enter__.return_value = mock_instance
+
+            sender = EmailSender(config)
+            msg_id = sender.send_email(
+                to="test@test.com",
+                subject="Test Subject",
+                body="Test Body",
+                in_reply_to="<original@test.com>"
+            )
+
+            # Verify login and send were called
+            assert mock_instance.login.called
+            assert mock_instance.send_message.called
+            # Verify message ID is returned
+            assert isinstance(msg_id, str)
+            assert "@" in msg_id  # Message IDs contain @
 
 
 def test_send_email_utf8_subject_with_emoji():
@@ -77,127 +78,127 @@ def test_send_email_utf8_subject_with_emoji():
     """
     from claude_remote_control.email_service import EmailSender, EmailConfig
 
-    config = EmailConfig(
-        smtp_host="smtp.test.com",
-        smtp_port=465,
-        imap_host="imap.test.com",
-        imap_port=993,
-        user="test@test.com",
-        password="password"
-    )
-
-    with patch('smtplib.SMTP_SSL') as mock_smtp:
-        mock_instance = MagicMock()
-        mock_smtp.return_value.__enter__.return_value = mock_instance
-
-        sender = EmailSender(config)
-
-        # Subject with emoji and spaces (the original bug case)
-        subject = "🔒 [CRC] [jay@141] [tmux: skills] Permission Request #perm_aa80ccba"
-
-        sender.send_email(
-            to="test@test.com",
-            subject=subject,
-            body="Test Body"
+    with patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'testpass'}):
+        config = EmailConfig(
+            smtp_host="smtp.test.com",
+            smtp_port=465,
+            imap_host="imap.test.com",
+            imap_port=993,
+            user="test@test.com"
         )
 
-        assert mock_instance.send_message.called
+        with patch('smtplib.SMTP_SSL') as mock_smtp:
+            mock_instance = MagicMock()
+            mock_smtp.return_value.__enter__.return_value = mock_instance
 
-        # Verify the sent message uses RFC 2047 encoding for non-ASCII
-        sent_msg = mock_instance.send_message.call_args[0][0]
-        raw_msg = sent_msg.as_string()
+            sender = EmailSender(config)
 
-        # Subject line should contain RFC 2047 encoding for emoji
-        subject_lines = []
-        for line in raw_msg.split('\n'):
-            if line.lower().startswith('subject:'):
-                subject_lines.append(line)
+            # Subject with emoji and spaces (the original bug case)
+            subject = "🔒 [CRC] [jay@141] [tmux: skills] Permission Request #perm_aa80ccba"
 
-        # With max_line_length=None, subject should be on single line (no folding)
-        assert len(subject_lines) == 1, "Subject should not be folded"
-        subject_line = subject_lines[0]
+            sender.send_email(
+                to="test@test.com",
+                subject=subject,
+                body="Test Body"
+            )
 
-        # Should contain RFC 2047 encoding for emoji
-        assert '=?utf-8?' in subject_line.lower()
+            assert mock_instance.send_message.called
 
-        # Verify spaces are preserved in the subject
-        # The raw subject line should contain "Permission Request" with space
-        assert ' Permission ' in subject_line or 'Permission Request' in subject
+            # Verify the sent message uses RFC 2047 encoding for non-ASCII
+            sent_msg = mock_instance.send_message.call_args[0][0]
+            raw_msg = sent_msg.as_string()
+
+            # Subject line should contain RFC 2047 encoding for emoji
+            subject_lines = []
+            for line in raw_msg.split('\n'):
+                if line.lower().startswith('subject:'):
+                    subject_lines.append(line)
+
+            # With max_line_length=None, subject should be on single line (no folding)
+            assert len(subject_lines) == 1, "Subject should not be folded"
+            subject_line = subject_lines[0]
+
+            # Should contain RFC 2047 encoding for emoji
+            assert '=?utf-8?' in subject_line.lower()
+
+            # Verify spaces are preserved in the subject
+            # The raw subject line should contain "Permission Request" with space
+            assert ' Permission ' in subject_line or 'Permission Request' in subject
 
 
 def test_fetch_replies():
     """Test EmailReceiver fetches unread replies."""
     from claude_remote_control.email_service import EmailReceiver, EmailConfig
 
-    config = EmailConfig(
-        smtp_host="smtp.test.com",
-        smtp_port=465,
-        imap_host="imap.test.com",
-        imap_port=993,
-        user="test@test.com",
-        password="password"
-    )
+    with patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'testpass'}):
+        config = EmailConfig(
+            smtp_host="smtp.test.com",
+            smtp_port=465,
+            imap_host="imap.test.com",
+            imap_port=993,
+            user="test@test.com"
+        )
 
-    # Patch in the module where IMAP4_SSL is used
-    import sys
-    if sys.version_info >= (3, 12):
-        target = 'claude_remote_control.email_service.imaplib.IMAP4_SSL'
-    else:
-        target = 'claude_remote_control.email_service.imaplib.IMAP4_SSL'
+        # Patch in the module where IMAP4_SSL is used
+        import sys
+        if sys.version_info >= (3, 12):
+            target = 'claude_remote_control.email_service.imaplib.IMAP4_SSL'
+        else:
+            target = 'claude_remote_control.email_service.imaplib.IMAP4_SSL'
 
-    with patch(target) as mock_imap:
-        mock_instance = MagicMock()
-        mock_imap.return_value = mock_instance
+        with patch(target) as mock_imap:
+            mock_instance = MagicMock()
+            mock_imap.return_value = mock_instance
 
-        # Setup mock responses
-        mock_instance.search.return_value = ('OK', [b'1'])
-        mock_instance.fetch.return_value = ('OK', [
-            (b'1 (RFC822 {100}', b'From: test@test.com\nSubject: Re: Test\n\napprove'),
-            b')'
-        ])
+            # Setup mock responses
+            mock_instance.search.return_value = ('OK', [b'1'])
+            mock_instance.fetch.return_value = ('OK', [
+                (b'1 (RFC822 {100}', b'From: test@test.com\nSubject: Re: Test\n\napprove'),
+                b')'
+            ])
 
-        receiver = EmailReceiver(config)
-        replies = receiver.fetch_unread_replies()
+            receiver = EmailReceiver(config)
+            replies = receiver.fetch_unread_replies()
 
-        assert len(replies) >= 0
+            assert len(replies) >= 0
 
 
 def test_decode_header_plain_text():
     """Test EmailReceiver decodes plain header."""
     from claude_remote_control.email_service import EmailReceiver, EmailConfig
 
-    config = EmailConfig(
-        smtp_host="smtp.test.com",
-        smtp_port=465,
-        imap_host="imap.test.com",
-        imap_port=993,
-        user="test@test.com",
-        password="password"
-    )
+    with patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'testpass'}):
+        config = EmailConfig(
+            smtp_host="smtp.test.com",
+            smtp_port=465,
+            imap_host="imap.test.com",
+            imap_port=993,
+            user="test@test.com"
+        )
 
-    receiver = EmailReceiver(config)
+        receiver = EmailReceiver(config)
 
-    result = receiver._decode_header("Plain Text")
-    assert result == "Plain Text"
+        result = receiver._decode_header("Plain Text")
+        assert result == "Plain Text"
 
 
 def test_decode_header_empty():
     """Test EmailReceiver handles empty header."""
     from claude_remote_control.email_service import EmailReceiver, EmailConfig
 
-    config = EmailConfig(
-        smtp_host="smtp.test.com",
-        smtp_port=465,
-        imap_host="imap.test.com",
-        imap_port=993,
-        user="test@test.com",
-        password="password"
-    )
+    with patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'testpass'}):
+        config = EmailConfig(
+            smtp_host="smtp.test.com",
+            smtp_port=465,
+            imap_host="imap.test.com",
+            imap_port=993,
+            user="test@test.com"
+        )
 
-    receiver = EmailReceiver(config)
+        receiver = EmailReceiver(config)
 
-    result = receiver._decode_header("")
-    assert result == ""
+        result = receiver._decode_header("")
+        assert result == ""
 
 
 def test_parse_email_message():
@@ -205,29 +206,29 @@ def test_parse_email_message():
     from claude_remote_control.email_service import EmailReceiver, EmailConfig
     from email.message import EmailMessage
 
-    config = EmailConfig(
-        smtp_host="smtp.test.com",
-        smtp_port=465,
-        imap_host="imap.test.com",
-        imap_port=993,
-        user="test@test.com",
-        password="password"
-    )
+    with patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'testpass'}):
+        config = EmailConfig(
+            smtp_host="smtp.test.com",
+            smtp_port=465,
+            imap_host="imap.test.com",
+            imap_port=993,
+            user="test@test.com"
+        )
 
-    receiver = EmailReceiver(config)
+        receiver = EmailReceiver(config)
 
-    msg = EmailMessage()
-    msg['From'] = 'sender@test.com'
-    msg['Subject'] = 'Test Subject'
-    msg['Message-ID'] = '<msg123@test.com>'
-    msg.set_content('Test body')
+        msg = EmailMessage()
+        msg['From'] = 'sender@test.com'
+        msg['Subject'] = 'Test Subject'
+        msg['Message-ID'] = '<msg123@test.com>'
+        msg.set_content('Test body')
 
-    result = receiver._parse_email(msg)
+        result = receiver._parse_email(msg)
 
-    assert result['from'] == 'sender@test.com'
-    assert result['subject'] == 'Test Subject'
-    assert result['message_id'] == '<msg123@test.com>'
-    assert 'Test body' in result['body']
+        assert result['from'] == 'sender@test.com'
+        assert result['subject'] == 'Test Subject'
+        assert result['message_id'] == '<msg123@test.com>'
+        assert 'Test body' in result['body']
 
 
 def test_get_text_body_plain():
@@ -235,22 +236,22 @@ def test_get_text_body_plain():
     from claude_remote_control.email_service import EmailReceiver, EmailConfig
     from email.message import EmailMessage
 
-    config = EmailConfig(
-        smtp_host="smtp.test.com",
-        smtp_port=465,
-        imap_host="imap.test.com",
-        imap_port=993,
-        user="test@test.com",
-        password="password"
-    )
+    with patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'testpass'}):
+        config = EmailConfig(
+            smtp_host="smtp.test.com",
+            smtp_port=465,
+            imap_host="imap.test.com",
+            imap_port=993,
+            user="test@test.com"
+        )
 
-    receiver = EmailReceiver(config)
+        receiver = EmailReceiver(config)
 
-    msg = EmailMessage()
-    msg.set_content('Plain text body')
+        msg = EmailMessage()
+        msg.set_content('Plain text body')
 
-    result = receiver._get_text_body(msg)
-    assert 'Plain text body' in result
+        result = receiver._get_text_body(msg)
+        assert 'Plain text body' in result
 
 
 import pytest
@@ -332,64 +333,64 @@ class TestEmailReceiverSeenFlag:
         """Test that emails are NOT auto-marked as SEEN (PEEK mode)."""
         from claude_remote_control.email_service import EmailReceiver, EmailConfig
 
-        config = EmailConfig(
-            smtp_host="smtp.example.com",
-            smtp_port=465,
-            imap_host="imap.example.com",
-            imap_port=993,
-            user="test@example.com",
-            password="password"
-        )
+        with patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'testpass'}):
+            config = EmailConfig(
+                smtp_host="smtp.example.com",
+                smtp_port=465,
+                imap_host="imap.example.com",
+                imap_port=993,
+                user="test@example.com"
+            )
 
-        receiver = EmailReceiver(config)
+            receiver = EmailReceiver(config)
 
-        # Mock IMAP connection and responses
-        mock_imap_instance = MagicMock()
-        mock_imap_instance.search.return_value = ('OK', [b'1'])
-        mock_imap_instance.fetch.return_value = ('OK', [(b'1', b'From: sender@example.com\nSubject: Test\nIn-Reply-To: <123@test.com>\nMessage-ID: <msg123@test.com>\n\nyes')])
-        mock_imap_instance.select.return_value = ('OK', [])
-        mock_imap_instance.close.return_value = None
-        mock_imap_instance.logout.return_value = None
+            # Mock IMAP connection and responses
+            mock_imap_instance = MagicMock()
+            mock_imap_instance.search.return_value = ('OK', [b'1'])
+            mock_imap_instance.fetch.return_value = ('OK', [(b'1', b'From: sender@example.com\nSubject: Test\nIn-Reply-To: <123@test.com>\nMessage-ID: <msg123@test.com>\n\nyes')])
+            mock_imap_instance.select.return_value = ('OK', [])
+            mock_imap_instance.close.return_value = None
+            mock_imap_instance.logout.return_value = None
 
-        mock_imap.return_value = mock_imap_instance
+            mock_imap.return_value = mock_imap_instance
 
-        replies = receiver.fetch_unread_replies()
+            replies = receiver.fetch_unread_replies()
 
-        # Verify store was NOT called (PEEK mode - no auto-marking)
-        mock_imap_instance.store.assert_not_called()
-        # Verify message_num is returned for manual marking
-        assert len(replies) == 1
-        assert 'message_num' in replies[0]
+            # Verify store was NOT called (PEEK mode - no auto-marking)
+            mock_imap_instance.store.assert_not_called()
+            # Verify message_num is returned for manual marking
+            assert len(replies) == 1
+            assert 'message_num' in replies[0]
 
     def test_no_seen_flag_on_parse_failure(self, mock_imap):
         """Test that SEEN flag is not set when email parsing fails."""
         from claude_remote_control.email_service import EmailReceiver, EmailConfig
 
-        config = EmailConfig(
-            smtp_host="smtp.example.com",
-            smtp_port=465,
-            imap_host="imap.example.com",
-            imap_port=993,
-            user="test@example.com",
-            password="password"
-        )
+        with patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'testpass'}):
+            config = EmailConfig(
+                smtp_host="smtp.example.com",
+                smtp_port=465,
+                imap_host="imap.example.com",
+                imap_port=993,
+                user="test@example.com"
+            )
 
-        receiver = EmailReceiver(config)
+            receiver = EmailReceiver(config)
 
-        # Mock IMAP - fetch returns invalid data
-        mock_imap_instance = MagicMock()
-        mock_imap_instance.search.return_value = ('OK', [b'1'])
-        mock_imap_instance.fetch.return_value = ('BAD', [])  # Fetch fails
-        mock_imap_instance.select.return_value = ('OK', [])
-        mock_imap_instance.close.return_value = None
-        mock_imap_instance.logout.return_value = None
+            # Mock IMAP - fetch returns invalid data
+            mock_imap_instance = MagicMock()
+            mock_imap_instance.search.return_value = ('OK', [b'1'])
+            mock_imap_instance.fetch.return_value = ('BAD', [])  # Fetch fails
+            mock_imap_instance.select.return_value = ('OK', [])
+            mock_imap_instance.close.return_value = None
+            mock_imap_instance.logout.return_value = None
 
-        mock_imap.return_value = mock_imap_instance
+            mock_imap.return_value = mock_imap_instance
 
-        receiver.fetch_unread_replies()
+            receiver.fetch_unread_replies()
 
-        # Verify store was NOT called
-        mock_imap_instance.store.assert_not_called()
+            # Verify store was NOT called
+            mock_imap_instance.store.assert_not_called()
 
 
 class TestEmailReceiverPeekMode:
@@ -399,90 +400,90 @@ class TestEmailReceiverPeekMode:
         """Test that fetch uses BODY.PEEK[] instead of RFC822."""
         from claude_remote_control.email_service import EmailReceiver, EmailConfig
 
-        config = EmailConfig(
-            smtp_host="smtp.example.com",
-            smtp_port=465,
-            imap_host="imap.example.com",
-            imap_port=993,
-            user="test@example.com",
-            password="password"
-        )
+        with patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'testpass'}):
+            config = EmailConfig(
+                smtp_host="smtp.example.com",
+                smtp_port=465,
+                imap_host="imap.example.com",
+                imap_port=993,
+                user="test@example.com"
+            )
 
-        receiver = EmailReceiver(config)
+            receiver = EmailReceiver(config)
 
-        mock_imap_instance = MagicMock()
-        mock_imap_instance.search.return_value = ('OK', [b'1'])
-        mock_imap_instance.fetch.return_value = ('OK', [(b'1 (BODY[] {100}', b'From: sender@example.com\nSubject: Test\nMessage-ID: <msg123@test.com>\n\nyes')])
-        mock_imap_instance.select.return_value = ('OK', [])
-        mock_imap_instance.close.return_value = None
-        mock_imap_instance.logout.return_value = None
+            mock_imap_instance = MagicMock()
+            mock_imap_instance.search.return_value = ('OK', [b'1'])
+            mock_imap_instance.fetch.return_value = ('OK', [(b'1 (BODY[] {100}', b'From: sender@example.com\nSubject: Test\nMessage-ID: <msg123@test.com>\n\nyes')])
+            mock_imap_instance.select.return_value = ('OK', [])
+            mock_imap_instance.close.return_value = None
+            mock_imap_instance.logout.return_value = None
 
-        mock_imap.return_value = mock_imap_instance
+            mock_imap.return_value = mock_imap_instance
 
-        receiver.fetch_unread_replies()
+            receiver.fetch_unread_replies()
 
-        fetch_call = mock_imap_instance.fetch.call_args
-        assert fetch_call is not None
-        assert 'PEEK' in str(fetch_call[0][1]).upper()
+            fetch_call = mock_imap_instance.fetch.call_args
+            assert fetch_call is not None
+            assert 'PEEK' in str(fetch_call[0][1]).upper()
 
     def test_returns_message_number_for_manual_marking(self, mock_imap):
         """Test that replies include message_num for caller to mark as read."""
         from claude_remote_control.email_service import EmailReceiver, EmailConfig
 
-        config = EmailConfig(
-            smtp_host="smtp.example.com",
-            smtp_port=465,
-            imap_host="imap.example.com",
-            imap_port=993,
-            user="test@example.com",
-            password="password"
-        )
+        with patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'testpass'}):
+            config = EmailConfig(
+                smtp_host="smtp.example.com",
+                smtp_port=465,
+                imap_host="imap.example.com",
+                imap_port=993,
+                user="test@example.com"
+            )
 
-        receiver = EmailReceiver(config)
+            receiver = EmailReceiver(config)
 
-        mock_imap_instance = MagicMock()
-        mock_imap_instance.search.return_value = ('OK', [b'1 2'])
-        mock_imap_instance.fetch.return_value = ('OK', [(b'1 (BODY[] {50}', b'From: test@example.com\nSubject: Test\n\nbody'), b')'])
-        mock_imap_instance.select.return_value = ('OK', [])
-        mock_imap_instance.close.return_value = None
-        mock_imap_instance.logout.return_value = None
+            mock_imap_instance = MagicMock()
+            mock_imap_instance.search.return_value = ('OK', [b'1 2'])
+            mock_imap_instance.fetch.return_value = ('OK', [(b'1 (BODY[] {50}', b'From: test@example.com\nSubject: Test\n\nbody'), b')'])
+            mock_imap_instance.select.return_value = ('OK', [])
+            mock_imap_instance.close.return_value = None
+            mock_imap_instance.logout.return_value = None
 
-        mock_imap.return_value = mock_imap_instance
+            mock_imap.return_value = mock_imap_instance
 
-        replies = receiver.fetch_unread_replies()
+            replies = receiver.fetch_unread_replies()
 
-        assert len(replies) >= 1
-        for reply in replies:
-            assert 'message_num' in reply
-            assert reply['message_num'] is not None
+            assert len(replies) >= 1
+            for reply in replies:
+                assert 'message_num' in reply
+                assert reply['message_num'] is not None
 
     def test_does_not_auto_mark_as_seen(self, mock_imap):
         """Test that fetch_unread_replies does NOT automatically mark emails as SEEN."""
         from claude_remote_control.email_service import EmailReceiver, EmailConfig
 
-        config = EmailConfig(
-            smtp_host="smtp.example.com",
-            smtp_port=465,
-            imap_host="imap.example.com",
-            imap_port=993,
-            user="test@example.com",
-            password="password"
-        )
+        with patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'testpass'}):
+            config = EmailConfig(
+                smtp_host="smtp.example.com",
+                smtp_port=465,
+                imap_host="imap.example.com",
+                imap_port=993,
+                user="test@example.com"
+            )
 
-        receiver = EmailReceiver(config)
+            receiver = EmailReceiver(config)
 
-        mock_imap_instance = MagicMock()
-        mock_imap_instance.search.return_value = ('OK', [b'1'])
-        mock_imap_instance.fetch.return_value = ('OK', [(b'1 (BODY[] {50}', b'From: test@example.com\nSubject: Test\n\nyes'), b')'])
-        mock_imap_instance.select.return_value = ('OK', [])
-        mock_imap_instance.close.return_value = None
-        mock_imap_instance.logout.return_value = None
+            mock_imap_instance = MagicMock()
+            mock_imap_instance.search.return_value = ('OK', [b'1'])
+            mock_imap_instance.fetch.return_value = ('OK', [(b'1 (BODY[] {50}', b'From: test@example.com\nSubject: Test\n\nyes'), b')'])
+            mock_imap_instance.select.return_value = ('OK', [])
+            mock_imap_instance.close.return_value = None
+            mock_imap_instance.logout.return_value = None
 
-        mock_imap.return_value = mock_imap_instance
+            mock_imap.return_value = mock_imap_instance
 
-        receiver.fetch_unread_replies()
+            receiver.fetch_unread_replies()
 
-        mock_imap_instance.store.assert_not_called()
+            mock_imap_instance.store.assert_not_called()
 
 
 class TestAskUserAndWait:
@@ -545,55 +546,55 @@ class TestEmailReceiverMarkAsSeen:
         """Test that mark_as_seen calls IMAP store with correct flags."""
         from claude_remote_control.email_service import EmailReceiver, EmailConfig
 
-        config = EmailConfig(
-            smtp_host="smtp.example.com",
-            smtp_port=465,
-            imap_host="imap.example.com",
-            imap_port=993,
-            user="test@example.com",
-            password="password"
-        )
+        with patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'testpass'}):
+            config = EmailConfig(
+                smtp_host="smtp.example.com",
+                smtp_port=465,
+                imap_host="imap.example.com",
+                imap_port=993,
+                user="test@example.com"
+            )
 
-        receiver = EmailReceiver(config)
+            receiver = EmailReceiver(config)
 
-        mock_imap_instance = MagicMock()
-        mock_imap_instance.select.return_value = ('OK', [])
-        mock_imap_instance.store.return_value = ('OK', [])
-        mock_imap_instance.close.return_value = None
-        mock_imap_instance.logout.return_value = None
+            mock_imap_instance = MagicMock()
+            mock_imap_instance.select.return_value = ('OK', [])
+            mock_imap_instance.store.return_value = ('OK', [])
+            mock_imap_instance.close.return_value = None
+            mock_imap_instance.logout.return_value = None
 
-        mock_imap.return_value = mock_imap_instance
+            mock_imap.return_value = mock_imap_instance
 
-        receiver.mark_as_seen(b'123')
+            receiver.mark_as_seen(b'123')
 
-        mock_imap_instance.store.assert_called_once_with(b'123', '+FLAGS', '\\Seen')
+            mock_imap_instance.store.assert_called_once_with(b'123', '+FLAGS', '\\Seen')
 
     def test_mark_as_seen_handles_multiple_messages(self, mock_imap):
         """Test marking multiple messages as seen."""
         from claude_remote_control.email_service import EmailReceiver, EmailConfig
 
-        config = EmailConfig(
-            smtp_host="smtp.example.com",
-            smtp_port=465,
-            imap_host="imap.example.com",
-            imap_port=993,
-            user="test@example.com",
-            password="password"
-        )
+        with patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'testpass'}):
+            config = EmailConfig(
+                smtp_host="smtp.example.com",
+                smtp_port=465,
+                imap_host="imap.example.com",
+                imap_port=993,
+                user="test@example.com"
+            )
 
-        receiver = EmailReceiver(config)
+            receiver = EmailReceiver(config)
 
-        mock_imap_instance = MagicMock()
-        mock_imap_instance.select.return_value = ('OK', [])
-        mock_imap_instance.store.return_value = ('OK', [])
-        mock_imap_instance.close.return_value = None
-        mock_imap_instance.logout.return_value = None
+            mock_imap_instance = MagicMock()
+            mock_imap_instance.select.return_value = ('OK', [])
+            mock_imap_instance.store.return_value = ('OK', [])
+            mock_imap_instance.close.return_value = None
+            mock_imap_instance.logout.return_value = None
 
-        mock_imap.return_value = mock_imap_instance
+            mock_imap.return_value = mock_imap_instance
 
-        receiver.mark_as_seen([b'1', b'2', b'3'])
+            receiver.mark_as_seen([b'1', b'2', b'3'])
 
-        assert mock_imap_instance.store.call_count == 3
+            assert mock_imap_instance.store.call_count == 3
 
 
 class TestAskTeammates:
@@ -679,122 +680,122 @@ class TestEmailSenderAttachments:
         from claude_remote_control.email_service import EmailSender, EmailConfig
         import tempfile
 
-        config = EmailConfig(
-            smtp_host="smtp.test.com",
-            smtp_port=465,
-            imap_host="imap.test.com",
-            imap_port=993,
-            user="test@test.com",
-            password="password"
-        )
+        with patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'testpass'}):
+            config = EmailConfig(
+                smtp_host="smtp.test.com",
+                smtp_port=465,
+                imap_host="imap.test.com",
+                imap_port=993,
+                user="test@test.com"
+            )
 
-        # Create a temporary file to attach
-        with tempfile.NamedTemporaryFile(suffix=".txt", delete=False, mode='w') as f:
-            f.write("test attachment content")
-            temp_path = f.name
+            # Create a temporary file to attach
+            with tempfile.NamedTemporaryFile(suffix=".txt", delete=False, mode='w') as f:
+                f.write("test attachment content")
+                temp_path = f.name
 
-        try:
-            with patch('smtplib.SMTP_SSL') as mock_smtp:
-                mock_instance = MagicMock()
-                mock_smtp.return_value.__enter__.return_value = mock_instance
+            try:
+                with patch('smtplib.SMTP_SSL') as mock_smtp:
+                    mock_instance = MagicMock()
+                    mock_smtp.return_value.__enter__.return_value = mock_instance
 
-                sender = EmailSender(config)
-                sender.send_email(
-                    to="recipient@test.com",
-                    subject="Test with attachment",
-                    body="Test body",
-                    attachments=[temp_path]
-                )
+                    sender = EmailSender(config)
+                    sender.send_email(
+                        to="recipient@test.com",
+                        subject="Test with attachment",
+                        body="Test body",
+                        attachments=[temp_path]
+                    )
 
-                # Verify send_message was called
-                assert mock_instance.send_message.called
+                    # Verify send_message was called
+                    assert mock_instance.send_message.called
 
-                # Get the message that was sent
-                call_args = mock_instance.send_message.call_args
-                msg = call_args[0][0]
+                    # Get the message that was sent
+                    call_args = mock_instance.send_message.call_args
+                    msg = call_args[0][0]
 
-                # Verify it's a multipart message
-                assert msg.is_multipart()
-        finally:
-            Path(temp_path).unlink()
+                    # Verify it's a multipart message
+                    assert msg.is_multipart()
+            finally:
+                Path(temp_path).unlink()
 
     def test_send_email_with_multiple_attachments(self):
         """Test EmailSender sends email with multiple attachments."""
         from claude_remote_control.email_service import EmailSender, EmailConfig
         import tempfile
 
-        config = EmailConfig(
-            smtp_host="smtp.test.com",
-            smtp_port=465,
-            imap_host="imap.test.com",
-            imap_port=993,
-            user="test@test.com",
-            password="password"
-        )
+        with patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'testpass'}):
+            config = EmailConfig(
+                smtp_host="smtp.test.com",
+                smtp_port=465,
+                imap_host="imap.test.com",
+                imap_port=993,
+                user="test@test.com"
+            )
 
-        # Create multiple temporary files
-        temp_files = []
-        try:
-            for ext in [".txt", ".json"]:
-                with tempfile.NamedTemporaryFile(suffix=ext, delete=False, mode='w') as f:
-                    f.write(f"content for {ext}")
-                    temp_files.append(f.name)
+            # Create multiple temporary files
+            temp_files = []
+            try:
+                for ext in [".txt", ".json"]:
+                    with tempfile.NamedTemporaryFile(suffix=ext, delete=False, mode='w') as f:
+                        f.write(f"content for {ext}")
+                        temp_files.append(f.name)
+
+                with patch('smtplib.SMTP_SSL') as mock_smtp:
+                    mock_instance = MagicMock()
+                    mock_smtp.return_value.__enter__.return_value = mock_instance
+
+                    sender = EmailSender(config)
+                    sender.send_email(
+                        to="recipient@test.com",
+                        subject="Test with attachments",
+                        body="Test body",
+                        attachments=temp_files
+                    )
+
+                    # Get the message that was sent
+                    call_args = mock_instance.send_message.call_args
+                    msg = call_args[0][0]
+
+                    # Verify it's multipart
+                    assert msg.is_multipart()
+
+                    # Count attachments (parts that are not the main body)
+                    parts = list(msg.iter_parts())
+                    # Should have at least 3 parts: body + 2 attachments
+                    assert len(parts) >= 3
+            finally:
+                for f in temp_files:
+                    Path(f).unlink()
+
+    def test_send_email_without_attachments_unchanged(self):
+        """Test that emails without attachments work as before."""
+        from claude_remote_control.email_service import EmailSender, EmailConfig
+
+        with patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'testpass'}):
+            config = EmailConfig(
+                smtp_host="smtp.test.com",
+                smtp_port=465,
+                imap_host="imap.test.com",
+                imap_port=993,
+                user="test@test.com"
+            )
 
             with patch('smtplib.SMTP_SSL') as mock_smtp:
                 mock_instance = MagicMock()
                 mock_smtp.return_value.__enter__.return_value = mock_instance
 
                 sender = EmailSender(config)
-                sender.send_email(
-                    to="recipient@test.com",
-                    subject="Test with attachments",
-                    body="Test body",
-                    attachments=temp_files
+                msg_id = sender.send_email(
+                    to="test@test.com",
+                    subject="Test Subject",
+                    body="Test Body"
                 )
 
-                # Get the message that was sent
+                assert mock_instance.send_message.called
+                assert isinstance(msg_id, str)
+
+                # Get the message - should NOT be multipart (no attachments)
                 call_args = mock_instance.send_message.call_args
                 msg = call_args[0][0]
-
-                # Verify it's multipart
-                assert msg.is_multipart()
-
-                # Count attachments (parts that are not the main body)
-                parts = list(msg.iter_parts())
-                # Should have at least 3 parts: body + 2 attachments
-                assert len(parts) >= 3
-        finally:
-            for f in temp_files:
-                Path(f).unlink()
-
-    def test_send_email_without_attachments_unchanged(self):
-        """Test that emails without attachments work as before."""
-        from claude_remote_control.email_service import EmailSender, EmailConfig
-
-        config = EmailConfig(
-            smtp_host="smtp.test.com",
-            smtp_port=465,
-            imap_host="imap.test.com",
-            imap_port=993,
-            user="test@test.com",
-            password="password"
-        )
-
-        with patch('smtplib.SMTP_SSL') as mock_smtp:
-            mock_instance = MagicMock()
-            mock_smtp.return_value.__enter__.return_value = mock_instance
-
-            sender = EmailSender(config)
-            msg_id = sender.send_email(
-                to="test@test.com",
-                subject="Test Subject",
-                body="Test Body"
-            )
-
-            assert mock_instance.send_message.called
-            assert isinstance(msg_id, str)
-
-            # Get the message - should NOT be multipart (no attachments)
-            call_args = mock_instance.send_message.call_args
-            msg = call_args[0][0]
-            assert not msg.is_multipart()
+                assert not msg.is_multipart()

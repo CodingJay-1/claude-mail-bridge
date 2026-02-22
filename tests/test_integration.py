@@ -1,5 +1,6 @@
 """Integration tests for full workflow."""
 import json
+import os
 import tempfile
 from pathlib import Path
 from datetime import datetime, timezone
@@ -15,110 +16,110 @@ from claude_remote_control.danger import is_dangerous_command
 @pytest.fixture
 def mock_email_config():
     """Fixture providing a mock email configuration for testing."""
-    return EmailConfig(
-        smtp_host="smtp.test.com",
-        smtp_port=465,
-        imap_host="imap.test.com",
-        imap_port=993,
-        user="test@test.com",
-        password="test"
-    )
+    with patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'testpass'}):
+        return EmailConfig(
+            smtp_host="smtp.test.com",
+            smtp_port=465,
+            imap_host="imap.test.com",
+            imap_port=993,
+            user="test@test.com"
+        )
 
 
 def test_full_permission_flow():
     """Test complete permission approval flow."""
     with tempfile.TemporaryDirectory() as tmpdir:
         # Setup
-        config = Config(
-            email=EmailConfig(
-                smtp_host="smtp.test.com",
-                smtp_port=465,
-                imap_host="imap.test.com",
-                imap_port=993,
-                user="test@test.com",
-                password="test"
-            ),
-            receiver_email="user@example.com"
-        )
+        with patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'testpass'}):
+            config = Config(
+                email=EmailConfig(
+                    smtp_host="smtp.test.com",
+                    smtp_port=465,
+                    imap_host="imap.test.com",
+                    imap_port=993,
+                    user="test@test.com"
+                ),
+                receiver_email="user@example.com"
+            )
 
-        state_manager = StateManager(Path(tmpdir))
+            state_manager = StateManager(Path(tmpdir))
 
-        # Create session
-        session = Session(
-            id="session_001",
-            status="active",
-            project="test",
-            branch="main",
-            working_dir="/tmp/test",
-            tmux_session="test-tmux",
-            started_at=datetime.now(timezone.utc)
-        )
-        state_manager.save_session(session)
+            # Create session
+            session = Session(
+                id="session_001",
+                status="active",
+                project="test",
+                branch="main",
+                working_dir="/tmp/test",
+                tmux_session="test-tmux",
+                started_at=datetime.now(timezone.utc)
+            )
+            state_manager.save_session(session)
 
-        # Create permission request
-        request = PermissionRequest(
-            id="perm_001",
-            type="permission",
-            status="pending",
-            session_id="session_001",
-            created_at=datetime.now(timezone.utc),
-            expires_at=datetime.now(timezone.utc),
-            screen_hash="abc123",
-            request={"tool": "Bash", "command": "rm test.txt"}
-        )
-        state_manager.save_request(request)
+            # Create permission request
+            request = PermissionRequest(
+                id="perm_001",
+                type="permission",
+                status="pending",
+                session_id="session_001",
+                created_at=datetime.now(timezone.utc),
+                expires_at=datetime.now(timezone.utc),
+                screen_hash="abc123",
+                request={"tool": "Bash", "command": "rm test.txt"}
+            )
+            state_manager.save_request(request)
 
-        # Verify request can be loaded
-        loaded = state_manager.load_request("perm_001")
-        assert loaded is not None
-        assert loaded.status == "pending"
+            # Verify request can be loaded
+            loaded = state_manager.load_request("perm_001")
+            assert loaded is not None
+            assert loaded.status == "pending"
 
-        # Simulate approval
-        loaded.status = "approved"
-        state_manager.save_request(loaded)
+            # Simulate approval
+            loaded.status = "approved"
+            state_manager.save_request(loaded)
 
-        # Verify
-        approved = state_manager.load_request("perm_001")
-        assert approved.status == "approved"
+            # Verify
+            approved = state_manager.load_request("perm_001")
+            assert approved.status == "approved"
 
 
 def test_daemon_integration_with_state():
     """Test Daemon properly integrates with StateManager."""
     with tempfile.TemporaryDirectory() as tmpdir:
-        config = Config(
-            email=EmailConfig(
-                smtp_host="smtp.test.com",
-                smtp_port=465,
-                imap_host="imap.test.com",
-                imap_port=993,
-                user="test@test.com",
-                password="test"
-            ),
-            receiver_email="user@example.com"
-        )
+        with patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'testpass'}):
+            config = Config(
+                email=EmailConfig(
+                    smtp_host="smtp.test.com",
+                    smtp_port=465,
+                    imap_host="imap.test.com",
+                    imap_port=993,
+                    user="test@test.com"
+                ),
+                receiver_email="user@example.com"
+            )
 
-        daemon = Daemon(config, Path(tmpdir))
+            daemon = Daemon(config, Path(tmpdir))
 
-        # Verify daemon has state manager
-        assert daemon.state_manager is not None
-        assert daemon.state_manager.base_path == Path(tmpdir)
+            # Verify daemon has state manager
+            assert daemon.state_manager is not None
+            assert daemon.state_manager.base_path == Path(tmpdir)
 
-        # Create a session through daemon's state manager
-        session = Session(
-            id="session_002",
-            status="active",
-            project="integration-test",
-            branch="main",
-            working_dir=tmpdir,
-            tmux_session="test-tmux",
-            started_at=datetime.now(timezone.utc)
-        )
-        daemon.state_manager.save_session(session)
+            # Create a session through daemon's state manager
+            session = Session(
+                id="session_002",
+                status="active",
+                project="integration-test",
+                branch="main",
+                working_dir=tmpdir,
+                tmux_session="test-tmux",
+                started_at=datetime.now(timezone.utc)
+            )
+            daemon.state_manager.save_session(session)
 
-        # Verify session can be retrieved
-        loaded = daemon.state_manager.load_session("session_002")
-        assert loaded is not None
-        assert loaded.project == "integration-test"
+            # Verify session can be retrieved
+            loaded = daemon.state_manager.load_session("session_002")
+            assert loaded is not None
+            assert loaded.project == "integration-test"
 
 
 def test_email_config_integration():
@@ -126,48 +127,48 @@ def test_email_config_integration():
     from claude_remote_control.email_service import EmailSender
 
     with tempfile.TemporaryDirectory() as tmpdir:
-        config = Config(
-            email=EmailConfig(
-                smtp_host="smtp.test.com",
-                smtp_port=465,
-                imap_host="imap.test.com",
-                imap_port=993,
-                user="test@test.com",
-                password="test"
-            ),
-            receiver_email="user@example.com"
-        )
+        with patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'testpass'}):
+            config = Config(
+                email=EmailConfig(
+                    smtp_host="smtp.test.com",
+                    smtp_port=465,
+                    imap_host="imap.test.com",
+                    imap_port=993,
+                    user="test@test.com"
+                ),
+                receiver_email="user@example.com"
+            )
 
-        # Create daemon which has EmailSender
-        daemon = Daemon(config, Path(tmpdir))
+            # Create daemon which has EmailSender
+            daemon = Daemon(config, Path(tmpdir))
 
-        # Verify EmailSender is properly initialized
-        assert daemon.email_sender is not None
-        assert daemon.email_sender.config.smtp_host == "smtp.test.com"
-        assert daemon.email_sender.config.user == "test@test.com"
+            # Verify EmailSender is properly initialized
+            assert daemon.email_sender is not None
+            assert daemon.email_sender.config.smtp_host == "smtp.test.com"
+            assert daemon.email_sender.config.user == "test@test.com"
 
 
 def test_config_from_dict_integration():
     """Test Config.from_dict creates proper EmailConfig."""
-    config_data = {
-        "email": {
-            "smtp_host": "smtp.qq.com",
-            "smtp_port": 465,
-            "imap_host": "imap.qq.com",
-            "imap_port": 993,
-            "user": "test@qq.com",
-            "password": "test_auth_code"
-        },
-        "receiver_email": "user@example.com",
-        "poll_interval": 30
-    }
+    with patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'test_auth_code'}):
+        config_data = {
+            "email": {
+                "smtp_host": "smtp.qq.com",
+                "smtp_port": 465,
+                "imap_host": "imap.qq.com",
+                "imap_port": 993,
+                "user": "test@qq.com"
+            },
+            "receiver_email": "user@example.com",
+            "poll_interval": 30
+        }
 
-    config = Config.from_dict(config_data)
+        config = Config.from_dict(config_data)
 
-    assert config.email.smtp_host == "smtp.qq.com"
-    assert config.email.user == "test@qq.com"
-    assert config.receiver_email == "user@example.com"
-    assert config.poll_interval == 30
+        assert config.email.smtp_host == "smtp.qq.com"
+        assert config.email.user == "test@qq.com"
+        assert config.receiver_email == "user@example.com"
+        assert config.poll_interval == 30
 
 
 def test_session_persistence_integration():

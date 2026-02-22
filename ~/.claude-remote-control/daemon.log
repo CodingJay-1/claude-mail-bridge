@@ -1,5 +1,0 @@
-/usr/local/miniconda3/bin/python3.12: No module named claude_remote_control.__main__; 'claude_remote_control' is a package and cannot be directly executed
-Daemon already running (PID: 1815310)
-Use 'claude-remote-control stop' to stop it first.
-Daemon already running (PID: 1817082)
-Use 'claude-remote-control stop' to stop it first.

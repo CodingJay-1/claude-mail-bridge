@@ -2,6 +2,7 @@
 from dataclasses import dataclass, field
 from pathlib import Path
 import json
+import os
 from typing import Union
 
 
@@ -12,7 +13,21 @@ class EmailConfig:
     imap_host: str
     imap_port: int
     user: str
-    password: str
+
+    @property
+    def password(self) -> str:
+        """Get password from environment variable.
+
+        Raises:
+            ValueError: If CRC_SMTP_PASSWORD environment variable is not set
+        """
+        password = os.environ.get('CRC_SMTP_PASSWORD')
+        if not password:
+            raise ValueError(
+                "CRC_SMTP_PASSWORD environment variable is not set. "
+                "Please set it in your shell: export CRC_SMTP_PASSWORD='your_password'"
+            )
+        return password
 
 
 @dataclass
@@ -31,14 +46,14 @@ class Config:
 
     @classmethod
     def from_dict(cls, data: dict) -> "Config":
-        email_data = data["email"]
+        # Support both "crc_email" (new) and "email" (legacy) keys
+        email_data = data.get("crc_email") or data["email"]
         email = EmailConfig(
             smtp_host=email_data["smtp_host"],
             smtp_port=email_data["smtp_port"],
             imap_host=email_data["imap_host"],
             imap_port=email_data["imap_port"],
-            user=email_data["user"],
-            password=email_data["password"]
+            user=email_data["user"]
         )
         return cls(
             email=email,
