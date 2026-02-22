@@ -362,7 +362,7 @@ def _send_single_email(request, config, tmux_session, screen_content, tool, args
 
     expiry_time = request.expires_at.astimezone().strftime('%Y-%m-%d %H:%M:%S')
 
-    body = f"""[CRC] Permission request #{request.id}
+    body = f"""[CMB] Permission request #{request.id}"""
 
 Time: {request.created_at.strftime('%Y-%m-%d %H:%M:%S')}
 Tool: {tool}{chr(10) + tool_details if tool_details else ''}
@@ -385,9 +385,9 @@ Reply mail me to deny and communicate with Claude via email
 
     machine_name = config.machine_name or "unknown"
     if is_dangerous:
-        subject = f"🔒 [CRC] [{machine_name}] [tmux: {tmux_session}] Permission Request #{request.id} Note: ⚠️ High Risk"
+        subject = f"🔒 [CMB] [{machine_name}] [tmux: {tmux_session}] Permission Request #{request.id} Note: ⚠️ High Risk"
     else:
-        subject = f"🔒 [CRC] [{machine_name}] [tmux: {tmux_session}] Permission Request #{request.id}"
+        subject = f"🔒 [CMB] [{machine_name}] [tmux: {tmux_session}] Permission Request #{request.id}"
     logger.info(f"Email subject: {subject}")
 
     msg_id = sender.send_email(

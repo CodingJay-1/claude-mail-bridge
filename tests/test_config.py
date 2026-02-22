@@ -9,7 +9,7 @@ from unittest import mock
 def test_config_teammates_mail_list_default():
     """Test that Config has teammates_mail_list field with default empty list."""
     from claude_mail_bridge.config import Config, EmailConfig
-    with mock.patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'test_password'}):
+    with mock.patch.dict(os.environ, {'CMB_SMTP_PASSWORD': 'test_password'}):
         config = Config(
             email=EmailConfig(
                 smtp_host="smtp.example.com",
@@ -49,7 +49,7 @@ def test_load_config_from_file():
         json.dump(config_data, f)
         f.flush()
         from claude_mail_bridge.config import load_config
-        with mock.patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'test_auth_code'}):
+        with mock.patch.dict(os.environ, {'CMB_SMTP_PASSWORD': 'test_auth_code'}):
             config = load_config(Path(f.name))
 
             assert config.email.smtp_host == "smtp.qq.com"
@@ -75,7 +75,7 @@ def test_config_teammates_mail_list_from_dict():
         },
         "teammates_mail_list": ["alice@example.com", "bob@example.com"]
     }
-    with mock.patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'test_password'}):
+    with mock.patch.dict(os.environ, {'CMB_SMTP_PASSWORD': 'test_password'}):
         config = Config.from_dict(config_data)
         assert config.teammates_mail_list == ["alice@example.com", "bob@example.com"]
 
@@ -92,7 +92,7 @@ def test_config_teammates_mail_list_default_from_dict():
             "user": "test@example.com"
         }
     }
-    with mock.patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'test_password'}):
+    with mock.patch.dict(os.environ, {'CMB_SMTP_PASSWORD': 'test_password'}):
         config = Config.from_dict(config_data)
         assert config.teammates_mail_list == []
 
@@ -100,7 +100,7 @@ def test_config_teammates_mail_list_default_from_dict():
 def test_config_receiver_alias_field():
     """Test that Config has receiver_alias field with default empty string."""
     from claude_mail_bridge.config import Config, EmailConfig
-    with mock.patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'test_password'}):
+    with mock.patch.dict(os.environ, {'CMB_SMTP_PASSWORD': 'test_password'}):
         config = Config(
             email=EmailConfig(
                 smtp_host="smtp.example.com",
@@ -127,7 +127,7 @@ def test_config_receiver_alias_from_dict():
         },
         "receiver_alias": "John Doe"
     }
-    with mock.patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'test_password'}):
+    with mock.patch.dict(os.environ, {'CMB_SMTP_PASSWORD': 'test_password'}):
         config = Config.from_dict(config_data)
         assert config.receiver_alias == "John Doe"
 
@@ -144,7 +144,7 @@ def test_config_receiver_alias_default_from_dict():
             "user": "test@example.com"
         }
     }
-    with mock.patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'test_password'}):
+    with mock.patch.dict(os.environ, {'CMB_SMTP_PASSWORD': 'test_password'}):
         config = Config.from_dict(config_data)
         assert config.receiver_alias == ""
 
@@ -168,7 +168,7 @@ def test_load_config_with_receiver_alias():
         json.dump(config_data, f)
         f.flush()
         from claude_mail_bridge.config import load_config
-        with mock.patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'test_auth_code'}):
+        with mock.patch.dict(os.environ, {'CMB_SMTP_PASSWORD': 'test_auth_code'}):
             config = load_config(Path(f.name))
 
             assert config.email.smtp_host == "smtp.qq.com"
@@ -187,7 +187,7 @@ def test_email_password_from_env():
     from claude_mail_bridge.config import EmailConfig
 
     # Test with env var set
-    with mock.patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'my_secret_password'}):
+    with mock.patch.dict(os.environ, {'CMB_SMTP_PASSWORD': 'my_secret_password'}):
         config = EmailConfig(
             smtp_host="smtp.example.com",
             smtp_port=465,
@@ -204,8 +204,8 @@ def test_email_password_missing_env():
 
     # Test with env var not set
     with mock.patch.dict(os.environ, {}, clear=True):
-        # Remove CRC_SMTP_PASSWORD if it exists
-        os.environ.pop('CRC_SMTP_PASSWORD', None)
+        # Remove CMB_SMTP_PASSWORD if it exists
+        os.environ.pop('CMB_SMTP_PASSWORD', None)
         config = EmailConfig(
             smtp_host="smtp.example.com",
             smtp_port=465,
@@ -217,4 +217,4 @@ def test_email_password_missing_env():
             _ = config.password
             assert False, "Should have raised ValueError"
         except ValueError as e:
-            assert "CRC_SMTP_PASSWORD" in str(e)
+            assert "CMB_SMTP_PASSWORD" in str(e)

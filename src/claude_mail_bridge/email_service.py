@@ -35,13 +35,13 @@ class EmailConfig:
         """Get password from environment variable.
 
         Raises:
-            ValueError: If CRC_SMTP_PASSWORD environment variable is not set
+            ValueError: If CMB_SMTP_PASSWORD environment variable is not set
         """
-        password = os.environ.get('CRC_SMTP_PASSWORD')
+        password = os.environ.get('CMB_SMTP_PASSWORD')
         if not password:
             raise ValueError(
-                "CRC_SMTP_PASSWORD environment variable is not set. "
-                "Please set it in your shell: export CRC_SMTP_PASSWORD='your_password'"
+                "CMB_SMTP_PASSWORD environment variable is not set. "
+                "Please set it in your shell: export CMB_SMTP_PASSWORD='your_password'"
             )
         return password
 
@@ -156,8 +156,8 @@ class EmailSender:
         Returns:
             Message-ID of sent email
         """
-        # Format subject: 🙏 [CRC Teammates] [{machine_id}] [tmux: {tmux_session}] "{title}"
-        subject = f"🙏 [CRC Teammates] [{machine_id}] [tmux: {tmux_session}] \"{title}\""
+        # Format subject: 🙏 [CMB Teammates] [{machine_id}] [tmux: {tmux_session}] "{title}"
+        subject = f"🙏 [CMB Teammates] [{machine_id}] [tmux: {tmux_session}] \"{title}\""
 
         # Format body
         parts = []

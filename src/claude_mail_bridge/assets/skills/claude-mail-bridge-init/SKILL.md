@@ -125,8 +125,8 @@ The system automatically generates emails with this format:
 
 **Subject:**
 ```
-🎫 [CRC] [machine] [tmux: session] ❓ Question #ticket_xxx# (title)
-🎫 [CRC] [machine] [tmux: session] 🏁 Conclusion #ticket_xxx# (title)
+🎫 [CMB] [machine] [tmux: session] ❓ Question #ticket_xxx# (title)
+🎫 [CMB] [machine] [tmux: session] 🏁 Conclusion #ticket_xxx# (title)
 ```
 
 **Body:**

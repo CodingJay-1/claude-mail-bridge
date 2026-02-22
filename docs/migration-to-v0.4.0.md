@@ -63,7 +63,7 @@ You should see the command execute immediately without waiting for email approva
 Dangerous commands are now detected and marked with a warning in permission request emails:
 
 ```
-🔒 [CRC] [machine] [tmux: session] Permission Request #xxx Note: ⚠️ High Risk
+🔒 [CMB] [machine] [tmux: session] Permission Request #xxx Note: ⚠️ High Risk
 ```
 
 ### Detected Dangerous Patterns

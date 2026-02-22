@@ -150,7 +150,7 @@ def send_single_email(
         except ValueError:
             expiry_time = expires_at_str
 
-    body = f"""[CRC] Permission request #{request_id}
+    body = f"""[CMB] Permission request #{request_id}
 
 Time: {request.get("created_at", "")}
 Tool: {tool}{chr(10) + tool_details if tool_details else ''}
@@ -177,9 +177,9 @@ Reply mail me to deny and communicate with Claude via email
         logger.info(f"Command dangerous check: {is_dangerous}")
 
     if is_dangerous:
-        subject = f"🔒 [CRC] [{machine_name}] [tmux: {tmux_session}] Permission request #{request_id} Note: ⚠️ High Risk"
+        subject = f"🔒 [CMB] [{machine_name}] [tmux: {tmux_session}] Permission request #{request_id} Note: ⚠️ High Risk"
     else:
-        subject = f"🔒 [CRC] [{machine_name}] [tmux: {tmux_session}] Permission request #{request_id}"
+        subject = f"🔒 [CMB] [{machine_name}] [tmux: {tmux_session}] Permission request #{request_id}"
 
     logger.info(f"Sending single email with subject: {subject}")
     msg_id = sender.send_email(
@@ -234,7 +234,7 @@ def send_batch_email(
     request_ids = [r.get("id", "") for r in requests]
     batch_id = f"batch_perm_{datetime.now(timezone.utc).strftime('%Y%m%d%H%M%S')}"
 
-    body = f"""[CRC] Batch permission request ({count} items)
+    body = f"""[CMB] Batch permission request ({count} items)
 
 Request ID: {batch_id}
 Includes: {', '.join(request_ids)}
@@ -269,9 +269,9 @@ Reply no → Deny all
     logger.info(f"Batch dangerous check: {is_dangerous}")
 
     if is_dangerous:
-        subject = f"🔒 [CRC] [{machine_name}] [tmux: {tmux_session}] Batch permission request #{batch_id} ({count} items) Note: ⚠️ High Risk"
+        subject = f"🔒 [CMB] [{machine_name}] [tmux: {tmux_session}] Batch permission request #{batch_id} ({count} items) Note: ⚠️ High Risk"
     else:
-        subject = f"🔒 [CRC] [{machine_name}] [tmux: {tmux_session}] Batch permission request #{batch_id} ({count} items)"
+        subject = f"🔒 [CMB] [{machine_name}] [tmux: {tmux_session}] Batch permission request #{batch_id} ({count} items)"
 
     logger.info(f"Sending batch email with subject: {subject}")
     msg_id = sender.send_email(

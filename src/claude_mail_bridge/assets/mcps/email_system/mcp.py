@@ -49,7 +49,7 @@ class _EmailFormatter:
             Formatted subject string with emoji prefixes and optional sender alias
         """
         emoji = "🙏" if is_teammate else "🎫"
-        prefix = "[CRC Teammates]" if is_teammate else "[CRC]"
+        prefix = "[CMB Teammates]" if is_teammate else "[CMB]"
         type_emoji = "❓" if type == "question" else "🏁"
         type_label = "Question" if type == "question" else "Conclusion"
 

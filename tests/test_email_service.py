@@ -9,7 +9,7 @@ def test_send_email():
     """Test EmailSender sends email via SMTP."""
     from claude_mail_bridge.email_service import EmailSender, EmailConfig
 
-    with patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'testpass'}):
+    with patch.dict(os.environ, {'CMB_SMTP_PASSWORD': 'testpass'}):
         config = EmailConfig(
             smtp_host="smtp.test.com",
             smtp_port=465,
@@ -36,7 +36,7 @@ def test_send_email_with_threading():
     """Test EmailSender sends email with reply threading."""
     from claude_mail_bridge.email_service import EmailSender, EmailConfig
 
-    with patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'testpass'}):
+    with patch.dict(os.environ, {'CMB_SMTP_PASSWORD': 'testpass'}):
         config = EmailConfig(
             smtp_host="smtp.test.com",
             smtp_port=465,
@@ -78,7 +78,7 @@ def test_send_email_utf8_subject_with_emoji():
     """
     from claude_mail_bridge.email_service import EmailSender, EmailConfig
 
-    with patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'testpass'}):
+    with patch.dict(os.environ, {'CMB_SMTP_PASSWORD': 'testpass'}):
         config = EmailConfig(
             smtp_host="smtp.test.com",
             smtp_port=465,
@@ -94,7 +94,7 @@ def test_send_email_utf8_subject_with_emoji():
             sender = EmailSender(config)
 
             # Subject with emoji and spaces (the original bug case)
-            subject = "🔒 [CRC] [jay@141] [tmux: skills] Permission Request #perm_aa80ccba"
+            subject = "🔒 [CMB] [jay@141] [tmux: skills] Permission Request #perm_aa80ccba"
 
             sender.send_email(
                 to="test@test.com",
@@ -130,7 +130,7 @@ def test_fetch_replies():
     """Test EmailReceiver fetches unread replies."""
     from claude_mail_bridge.email_service import EmailReceiver, EmailConfig
 
-    with patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'testpass'}):
+    with patch.dict(os.environ, {'CMB_SMTP_PASSWORD': 'testpass'}):
         config = EmailConfig(
             smtp_host="smtp.test.com",
             smtp_port=465,
@@ -167,7 +167,7 @@ def test_decode_header_plain_text():
     """Test EmailReceiver decodes plain header."""
     from claude_mail_bridge.email_service import EmailReceiver, EmailConfig
 
-    with patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'testpass'}):
+    with patch.dict(os.environ, {'CMB_SMTP_PASSWORD': 'testpass'}):
         config = EmailConfig(
             smtp_host="smtp.test.com",
             smtp_port=465,
@@ -186,7 +186,7 @@ def test_decode_header_empty():
     """Test EmailReceiver handles empty header."""
     from claude_mail_bridge.email_service import EmailReceiver, EmailConfig
 
-    with patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'testpass'}):
+    with patch.dict(os.environ, {'CMB_SMTP_PASSWORD': 'testpass'}):
         config = EmailConfig(
             smtp_host="smtp.test.com",
             smtp_port=465,
@@ -206,7 +206,7 @@ def test_parse_email_message():
     from claude_mail_bridge.email_service import EmailReceiver, EmailConfig
     from email.message import EmailMessage
 
-    with patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'testpass'}):
+    with patch.dict(os.environ, {'CMB_SMTP_PASSWORD': 'testpass'}):
         config = EmailConfig(
             smtp_host="smtp.test.com",
             smtp_port=465,
@@ -236,7 +236,7 @@ def test_get_text_body_plain():
     from claude_mail_bridge.email_service import EmailReceiver, EmailConfig
     from email.message import EmailMessage
 
-    with patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'testpass'}):
+    with patch.dict(os.environ, {'CMB_SMTP_PASSWORD': 'testpass'}):
         config = EmailConfig(
             smtp_host="smtp.test.com",
             smtp_port=465,
@@ -268,7 +268,7 @@ class TestEmailFormatter:
             type="question",
             is_teammate=False
         )
-        assert result == "🎫 [CRC] [devbox] [tmux: main] ❓Question #ticket_abc123# (Auth decision)"
+        assert result == "🎫 [CMB] [devbox] [tmux: main] ❓Question #ticket_abc123# (Auth decision)"
 
     def test_format_subject_conclusion_user(self):
         formatter = _EmailFormatter(machine_name="devbox", tmux_session="main")
@@ -278,7 +278,7 @@ class TestEmailFormatter:
             type="conclusion",
             is_teammate=False
         )
-        assert result == "🎫 [CRC] [devbox] [tmux: main] 🏁Conclusion #ticket_abc123# (Task done)"
+        assert result == "🎫 [CMB] [devbox] [tmux: main] 🏁Conclusion #ticket_abc123# (Task done)"
 
     def test_format_subject_question_teammate(self):
         formatter = _EmailFormatter(machine_name="devbox", tmux_session="main")
@@ -288,7 +288,7 @@ class TestEmailFormatter:
             type="question",
             is_teammate=True
         )
-        assert result == "🙏 [CRC Teammates] [devbox] [tmux: main] ❓Question #ticket_abc123# (Review needed)"
+        assert result == "🙏 [CMB Teammates] [devbox] [tmux: main] ❓Question #ticket_abc123# (Review needed)"
 
     def test_format_subject_conclusion_teammate(self):
         formatter = _EmailFormatter(machine_name="devbox", tmux_session="main")
@@ -298,7 +298,7 @@ class TestEmailFormatter:
             type="conclusion",
             is_teammate=True
         )
-        assert result == "🙏 [CRC Teammates] [devbox] [tmux: main] 🏁Conclusion #ticket_abc123# (Sprint done)"
+        assert result == "🙏 [CMB Teammates] [devbox] [tmux: main] 🏁Conclusion #ticket_abc123# (Sprint done)"
 
     def test_format_body_question(self):
         formatter = _EmailFormatter(machine_name="devbox", tmux_session="main")
@@ -333,7 +333,7 @@ class TestEmailReceiverSeenFlag:
         """Test that emails are NOT auto-marked as SEEN (PEEK mode)."""
         from claude_mail_bridge.email_service import EmailReceiver, EmailConfig
 
-        with patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'testpass'}):
+        with patch.dict(os.environ, {'CMB_SMTP_PASSWORD': 'testpass'}):
             config = EmailConfig(
                 smtp_host="smtp.example.com",
                 smtp_port=465,
@@ -366,7 +366,7 @@ class TestEmailReceiverSeenFlag:
         """Test that SEEN flag is not set when email parsing fails."""
         from claude_mail_bridge.email_service import EmailReceiver, EmailConfig
 
-        with patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'testpass'}):
+        with patch.dict(os.environ, {'CMB_SMTP_PASSWORD': 'testpass'}):
             config = EmailConfig(
                 smtp_host="smtp.example.com",
                 smtp_port=465,
@@ -400,7 +400,7 @@ class TestEmailReceiverPeekMode:
         """Test that fetch uses BODY.PEEK[] instead of RFC822."""
         from claude_mail_bridge.email_service import EmailReceiver, EmailConfig
 
-        with patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'testpass'}):
+        with patch.dict(os.environ, {'CMB_SMTP_PASSWORD': 'testpass'}):
             config = EmailConfig(
                 smtp_host="smtp.example.com",
                 smtp_port=465,
@@ -430,7 +430,7 @@ class TestEmailReceiverPeekMode:
         """Test that replies include message_num for caller to mark as read."""
         from claude_mail_bridge.email_service import EmailReceiver, EmailConfig
 
-        with patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'testpass'}):
+        with patch.dict(os.environ, {'CMB_SMTP_PASSWORD': 'testpass'}):
             config = EmailConfig(
                 smtp_host="smtp.example.com",
                 smtp_port=465,
@@ -461,7 +461,7 @@ class TestEmailReceiverPeekMode:
         """Test that fetch_unread_replies does NOT automatically mark emails as SEEN."""
         from claude_mail_bridge.email_service import EmailReceiver, EmailConfig
 
-        with patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'testpass'}):
+        with patch.dict(os.environ, {'CMB_SMTP_PASSWORD': 'testpass'}):
             config = EmailConfig(
                 smtp_host="smtp.example.com",
                 smtp_port=465,
@@ -546,7 +546,7 @@ class TestEmailReceiverMarkAsSeen:
         """Test that mark_as_seen calls IMAP store with correct flags."""
         from claude_mail_bridge.email_service import EmailReceiver, EmailConfig
 
-        with patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'testpass'}):
+        with patch.dict(os.environ, {'CMB_SMTP_PASSWORD': 'testpass'}):
             config = EmailConfig(
                 smtp_host="smtp.example.com",
                 smtp_port=465,
@@ -573,7 +573,7 @@ class TestEmailReceiverMarkAsSeen:
         """Test marking multiple messages as seen."""
         from claude_mail_bridge.email_service import EmailReceiver, EmailConfig
 
-        with patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'testpass'}):
+        with patch.dict(os.environ, {'CMB_SMTP_PASSWORD': 'testpass'}):
             config = EmailConfig(
                 smtp_host="smtp.example.com",
                 smtp_port=465,
@@ -680,7 +680,7 @@ class TestEmailSenderAttachments:
         from claude_mail_bridge.email_service import EmailSender, EmailConfig
         import tempfile
 
-        with patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'testpass'}):
+        with patch.dict(os.environ, {'CMB_SMTP_PASSWORD': 'testpass'}):
             config = EmailConfig(
                 smtp_host="smtp.test.com",
                 smtp_port=465,
@@ -724,7 +724,7 @@ class TestEmailSenderAttachments:
         from claude_mail_bridge.email_service import EmailSender, EmailConfig
         import tempfile
 
-        with patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'testpass'}):
+        with patch.dict(os.environ, {'CMB_SMTP_PASSWORD': 'testpass'}):
             config = EmailConfig(
                 smtp_host="smtp.test.com",
                 smtp_port=465,
@@ -772,7 +772,7 @@ class TestEmailSenderAttachments:
         """Test that emails without attachments work as before."""
         from claude_mail_bridge.email_service import EmailSender, EmailConfig
 
-        with patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'testpass'}):
+        with patch.dict(os.environ, {'CMB_SMTP_PASSWORD': 'testpass'}):
             config = EmailConfig(
                 smtp_host="smtp.test.com",
                 smtp_port=465,

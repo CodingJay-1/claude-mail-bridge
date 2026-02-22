@@ -16,7 +16,7 @@ from claude_mail_bridge.danger import is_dangerous_command
 @pytest.fixture
 def mock_email_config():
     """Fixture providing a mock email configuration for testing."""
-    with patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'testpass'}):
+    with patch.dict(os.environ, {'CMB_SMTP_PASSWORD': 'testpass'}):
         return EmailConfig(
             smtp_host="smtp.test.com",
             smtp_port=465,
@@ -30,7 +30,7 @@ def test_full_permission_flow():
     """Test complete permission approval flow."""
     with tempfile.TemporaryDirectory() as tmpdir:
         # Setup
-        with patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'testpass'}):
+        with patch.dict(os.environ, {'CMB_SMTP_PASSWORD': 'testpass'}):
             config = Config(
                 email=EmailConfig(
                     smtp_host="smtp.test.com",
@@ -86,7 +86,7 @@ def test_full_permission_flow():
 def test_daemon_integration_with_state():
     """Test Daemon properly integrates with StateManager."""
     with tempfile.TemporaryDirectory() as tmpdir:
-        with patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'testpass'}):
+        with patch.dict(os.environ, {'CMB_SMTP_PASSWORD': 'testpass'}):
             config = Config(
                 email=EmailConfig(
                     smtp_host="smtp.test.com",
@@ -127,7 +127,7 @@ def test_email_config_integration():
     from claude_mail_bridge.email_service import EmailSender
 
     with tempfile.TemporaryDirectory() as tmpdir:
-        with patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'testpass'}):
+        with patch.dict(os.environ, {'CMB_SMTP_PASSWORD': 'testpass'}):
             config = Config(
                 email=EmailConfig(
                     smtp_host="smtp.test.com",
@@ -150,7 +150,7 @@ def test_email_config_integration():
 
 def test_config_from_dict_integration():
     """Test Config.from_dict creates proper EmailConfig."""
-    with patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'test_auth_code'}):
+    with patch.dict(os.environ, {'CMB_SMTP_PASSWORD': 'test_auth_code'}):
         config_data = {
             "crc_email": {
                 "smtp_host": "smtp.qq.com",

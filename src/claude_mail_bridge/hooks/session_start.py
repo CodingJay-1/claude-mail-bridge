@@ -97,7 +97,7 @@ def main():
         )
 
         # Send notification email
-        body = f"""[CRC] Session started #{session_id}
+        body = f"""[CMB] Session started #{session_id}"""
 
 Session ID: {session_id}
 Project: {project_name}
@@ -110,7 +110,7 @@ Reply "mail me" to communicate with Claude via email
 """
 
         machine_name = config.machine_name or "unknown"
-        subject = f"🚀 [CRC] [{machine_name}] [tmux: {session.tmux_session}] Session Started #{session_id}"
+        subject = f"🚀 [CMB] [{machine_name}] [tmux: {session.tmux_session}] Session Started #{session_id}"
 
         msg_id = sender.send_email(
             to=config.receiver_email,

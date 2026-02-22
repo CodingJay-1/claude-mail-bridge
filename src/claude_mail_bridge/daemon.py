@@ -630,7 +630,7 @@ class Daemon:
         try:
             machine_name = self.config.machine_name or "unknown"
 
-            body = f"""[CRC] Unrecognized command
+            body = f"""[CMB] Unrecognized command
 
 Your reply: {cleaned[:100]}
 
@@ -645,7 +645,7 @@ Reply mail me - Deny and communicate with Claude via email
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 """
 
-            subject = f"❓ [CRC] [{machine_name}] Command guidance"
+            subject = f"❓ [CMB] [{machine_name}] Command guidance"
 
             self.email_sender.send_email(
                 to=self.config.receiver_email,
@@ -672,7 +672,7 @@ Reply mail me - Deny and communicate with Claude via email
         try:
             machine_name = self.config.machine_name or "unknown"
 
-            body = f"""[CRC] Request invalid
+            body = f"""[CMB] Request invalid"""
 
 Request ID: #{entity_id}
 Status: {reason}
@@ -682,7 +682,7 @@ No need to reply to this email.
 If you need to continue communication, please reply to the latest session or permission request email.
 """
 
-            subject = f"⚠️ [CRC] [{machine_name}] Request invalid #{entity_id}"
+            subject = f"⚠️ [CMB] [{machine_name}] Request invalid #{entity_id}"
 
             self.email_sender.send_email(
                 to=self.config.receiver_email,

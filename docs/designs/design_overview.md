@@ -191,8 +191,8 @@ send-keys        (非阻塞时)      [Remote System]...
 
 **邮件标题格式**：
 
-用户邮件：`🔒 [CRC] [machine] [tmux: session]权限请求#perm_xxx`
-团队成员邮件：`🙏 [External CRC] [machine] [tmux: session] Question#ticket_xxx`
+用户邮件：`🔒 [CMB] [machine] [tmux: session]权限请求#perm_xxx`
+团队成员邮件：`🙏 [External CMB] [machine] [tmux: session] Question#ticket_xxx`
 
 #### team_system（团队管理）
 
@@ -463,7 +463,7 @@ daemon 解析多个命令
 ```
 AI 调用 mail_teammates(to, question)
     ↓
-发送邮件: 🙏 [CRC Teammates] [machine] [tmux: session] Question#ticket_xxx
+发送邮件: 🙏 [CMB Teammates] [machine] [tmux: session] Question#ticket_xxx
     ↓
 邮件末尾说明: "This is a notification email. Reply is not necessary"
     ↓

@@ -9,7 +9,7 @@ from claude_mail_bridge.config import Config, EmailConfig
 
 
 def test_daemon_initialization():
-    with patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'testpass'}):
+    with patch.dict(os.environ, {'CMB_SMTP_PASSWORD': 'testpass'}):
         config = Config(
             email=EmailConfig(
                 smtp_host="smtp.test.com",
@@ -26,7 +26,7 @@ def test_daemon_initialization():
 
 
 def test_daemon_stop_sets_running_false():
-    with patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'testpass'}):
+    with patch.dict(os.environ, {'CMB_SMTP_PASSWORD': 'testpass'}):
         config = Config(
             email=EmailConfig(
                 smtp_host="smtp.test.com",
@@ -46,7 +46,7 @@ def test_daemon_stop_sets_running_false():
 
 
 def test_daemon_has_state_manager():
-    with patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'testpass'}):
+    with patch.dict(os.environ, {'CMB_SMTP_PASSWORD': 'testpass'}):
         config = Config(
             email=EmailConfig(
                 smtp_host="smtp.test.com",
@@ -63,7 +63,7 @@ def test_daemon_has_state_manager():
 
 
 def test_daemon_has_email_sender():
-    with patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'testpass'}):
+    with patch.dict(os.environ, {'CMB_SMTP_PASSWORD': 'testpass'}):
         config = Config(
             email=EmailConfig(
                 smtp_host="smtp.test.com",
@@ -80,7 +80,7 @@ def test_daemon_has_email_sender():
 
 
 def test_daemon_has_email_receiver():
-    with patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'testpass'}):
+    with patch.dict(os.environ, {'CMB_SMTP_PASSWORD': 'testpass'}):
         config = Config(
             email=EmailConfig(
                 smtp_host="smtp.test.com",
@@ -97,7 +97,7 @@ def test_daemon_has_email_receiver():
 
 
 def test_daemon_has_tmux_controller():
-    with patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'testpass'}):
+    with patch.dict(os.environ, {'CMB_SMTP_PASSWORD': 'testpass'}):
         config = Config(
             email=EmailConfig(
                 smtp_host="smtp.test.com",
@@ -147,7 +147,7 @@ class TestDaemonPeekMode:
         from claude_mail_bridge.config import Config, EmailConfig
         from claude_mail_bridge.state import StateManager, PermissionRequest
 
-        with patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'testpass'}):
+        with patch.dict(os.environ, {'CMB_SMTP_PASSWORD': 'testpass'}):
             config = Config(
                 email=EmailConfig(
                     smtp_host="smtp.test.com",
@@ -204,7 +204,7 @@ class TestDaemonMailMe:
         from claude_mail_bridge.config import Config, EmailConfig
         from claude_mail_bridge.state import StateManager, PermissionRequest
 
-        with patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'testpass'}):
+        with patch.dict(os.environ, {'CMB_SMTP_PASSWORD': 'testpass'}):
             config = Config(
                 email=EmailConfig(
                     smtp_host="smtp.test.com",
@@ -246,7 +246,7 @@ class TestDaemonMailMe:
         from claude_mail_bridge.config import Config, EmailConfig
         from claude_mail_bridge.state import StateManager, PermissionRequest
 
-        with patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'testpass'}):
+        with patch.dict(os.environ, {'CMB_SMTP_PASSWORD': 'testpass'}):
             config = Config(
                 email=EmailConfig(
                     smtp_host="smtp.test.com",
@@ -294,7 +294,7 @@ class TestDaemonMailMe:
         from claude_mail_bridge.config import Config, EmailConfig
         from claude_mail_bridge.state import StateManager, Session
 
-        with patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'testpass'}):
+        with patch.dict(os.environ, {'CMB_SMTP_PASSWORD': 'testpass'}):
             config = Config(
                 email=EmailConfig(
                     smtp_host="smtp.test.com", smtp_port=465,
@@ -339,7 +339,7 @@ class TestDaemonMailMe:
         from claude_mail_bridge.config import Config, EmailConfig
         from claude_mail_bridge.state import StateManager, PermissionRequest
 
-        with patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'testpass'}):
+        with patch.dict(os.environ, {'CMB_SMTP_PASSWORD': 'testpass'}):
             config = Config(
                 email=EmailConfig(
                     smtp_host="smtp.test.com", smtp_port=465,
@@ -389,7 +389,7 @@ class TestDaemonPermissionPromptDetection:
         from claude_mail_bridge.daemon import Daemon
         from claude_mail_bridge.config import Config, EmailConfig
 
-        with patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'testpass'}):
+        with patch.dict(os.environ, {'CMB_SMTP_PASSWORD': 'testpass'}):
             config = Config(
                 email=EmailConfig(
                     smtp_host="smtp.test.com", smtp_port=465,
@@ -414,7 +414,7 @@ Claude requests permission to use Bash.
         from claude_mail_bridge.daemon import Daemon
         from claude_mail_bridge.config import Config, EmailConfig
 
-        with patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'testpass'}):
+        with patch.dict(os.environ, {'CMB_SMTP_PASSWORD': 'testpass'}):
             config = Config(
                 email=EmailConfig(
                     smtp_host="smtp.test.com", smtp_port=465,
@@ -438,7 +438,7 @@ Claude requests permission to use Bash.
         from claude_mail_bridge.daemon import Daemon
         from claude_mail_bridge.config import Config, EmailConfig
 
-        with patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'testpass'}):
+        with patch.dict(os.environ, {'CMB_SMTP_PASSWORD': 'testpass'}):
             config = Config(
                 email=EmailConfig(
                     smtp_host="smtp.test.com", smtp_port=465,
@@ -460,7 +460,7 @@ What would you like to do next?"""
         from claude_mail_bridge.daemon import Daemon
         from claude_mail_bridge.config import Config, EmailConfig
 
-        with patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'testpass'}):
+        with patch.dict(os.environ, {'CMB_SMTP_PASSWORD': 'testpass'}):
             config = Config(
                 email=EmailConfig(
                     smtp_host="smtp.test.com", smtp_port=465,
@@ -501,7 +501,7 @@ def test_daemon_config_reload():
             json.dump(initial_config_data, f)
 
         # Load initial config and create daemon
-        with patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'testpass'}):
+        with patch.dict(os.environ, {'CMB_SMTP_PASSWORD': 'testpass'}):
             initial_config = load_config(config_path)
             daemon = Daemon(initial_config, tmppath)
 

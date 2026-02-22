@@ -530,7 +530,7 @@ def test_email(timeout: int):
     # Send test email
     test_id = f"test_{datetime.now().strftime('%Y%m%d_%H%M%S')}"
     machine_name = config.machine_name or "unknown"
-    subject = f"📧 [CRC] [{machine_name}] Test email #{test_id}"
+    subject = f"📧 [CMB] [{machine_name}] Test email #{test_id}"
     body = f"""This is a test email
 
 Test ID: {test_id}
