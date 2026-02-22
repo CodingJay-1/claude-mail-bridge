@@ -1,0 +1,19 @@
+{
+  "crc_email": {
+    "smtp_host": "smtp.qq.com",
+    "smtp_port": 465,
+    "imap_host": "imap.qq.com",
+    "imap_port": 993,
+    "user": "your_email@example.com"
+  },
+  "receiver_email": "your_personal_email@example.com",
+  "receiver_alias": "Your Name",
+  "machine_name": "my-machine",
+  "poll_interval": 30,
+  "teammates_mail_list": [
+    {
+      "email": "teammate@example.com",
+      "alias": "Teammate Name"
+    }
+  ]
+}
