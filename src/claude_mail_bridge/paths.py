@@ -1,9 +1,10 @@
-"""Centralized path management for claude-remote-control."""
+"""Centralized path management for claude-mail-bridge."""
 
 from pathlib import Path
 
 # Base directory
-BASE_DIR = Path.home() / ".claude-remote-control"
+CLAUDE_MAIL_BRIDGE_DIR = Path.home() / ".claude-mail-bridge"
+BASE_DIR = CLAUDE_MAIL_BRIDGE_DIR  # Alias for backward compatibility
 
 # Logs directory
 LOGS_DIR = BASE_DIR / "logs"
