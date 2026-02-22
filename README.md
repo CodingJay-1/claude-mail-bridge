@@ -17,7 +17,7 @@ A remote control tool that keeps you connected with Claude Code even when you're
         └── MCP provides presence & email capabilities
 ```
 
-When you're away from your terminal, Claude can report progress and ask for decisions via email. Your email replies are automatically forwarded back to Claude.
+Email-powered remote control for Claude Code — approve permissions, shape AI behavior, and coordinate your team, all without touching the terminal.
 
 
 ## Key Features
