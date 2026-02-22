@@ -70,13 +70,14 @@ When user status is `away`:
 
 1. **Explicit stop instruction** - User explicitly indicates they are leaving or stopping
    - Examples: "stop", "够了", "不用了"
-   - After receiving such instruction, send a final summary email and stop
+   - After receiving such instruction, send a final summary email (with timeout_minutes = 0, only use in this scenario) and stop
 
 2. **No response timeout** - User does not respond to a `question` type email within the timeout period
+    - No further emails needed for this stop
 
 3. **User becomes online** - Presence status changes from `away` to `online`
    - User can now see output directly in terminal
-   - No further emails needed for current session
+   - No further emails needed for this stop
 
 **Important:** When receiving a user reply, do NOT assume the session is over unless the reply explicitly indicates stopping. Continue sending emails as needed for ongoing work.
 
@@ -144,7 +145,8 @@ The system automatically generates emails with this format:
 
 **Footer:**
 - Question: "Please reply directly to this email. Your response will be automatically forwarded to Claude."
-- Conclusion: "This is a notification email. Reply is not necessary, but your response will be automatically forwarded to Claude."
+- Conclusion (timeout_minutes = 0, wrap-up): "This is a wrap-up email. No Reply to this email."
+- Conclusion (timeout_minutes > 0): "This is a notification email. Reply is not necessary, but your response will be automatically forwarded to Claude."
 
 **Note:** Emoji prefixes (🎫, 📝, ❓, 🏁) are auto-added by system. AI-provided `background` and `content` are encouraged to use emoji and structured format, but not enforced.
 

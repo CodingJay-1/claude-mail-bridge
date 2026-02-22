@@ -63,7 +63,8 @@ class _EmailFormatter:
         self,
         background: str,
         content: str,
-        type: str
+        type: str,
+        timeout_minutes: int = 120
     ) -> str:
         """Format email body with emoji prefixes.
 
@@ -71,6 +72,7 @@ class _EmailFormatter:
             background: Context and progress status for the email
             content: The question or conclusion message
             type: Must be "question" or "conclusion"
+            timeout_minutes: Maximum wait time in minutes. When 0, this is a wrap-up email.
 
         Returns:
             Formatted body string with Background and Question/Conclusion sections
@@ -78,11 +80,15 @@ class _EmailFormatter:
         type_emoji = "❓" if type == "question" else "🏁"
         type_label = "Question" if type == "question" else "Conclusion"
 
-        footer = (
-            "Please reply directly to this email. Your response will be automatically forwarded to Claude."
-            if type == "question"
-            else "This is a notification email. Reply is not necessary, but your response will be automatically forwarded to Claude."
-        )
+        # Determine footer based on type and timeout
+        if type == "question":
+            footer = "Please reply directly to this email. Your response will be automatically forwarded to Claude."
+        elif timeout_minutes == 0:
+            # Wrap-up email (no wait)
+            footer = "This is a wrap-up email. No Reply to this email."
+        else:
+            # Regular conclusion email
+            footer = "This is a notification email. Reply is not necessary, but your response will be automatically forwarded to Claude."
 
         return f"""📝 Background
 {background}
@@ -159,7 +165,7 @@ async def _send_email_and_wait(
     )
 
     subject = formatter.format_subject(ticket_id, subject, type, is_teammate=False)
-    body = formatter.format_body(background, content, type)
+    body = formatter.format_body(background, content, type, timeout_minutes)
 
     # Send email
     sender = EmailSender(config.email)
