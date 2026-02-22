@@ -64,4 +64,142 @@ cd ../claude-mail-bridge
 
 ## 详细的执行计划
 
-见下一部分...
+### 阶段 1: 提交当前状态
+
+```bash
+git add -A
+git commit -m "Pre-rename snapshot"
+```
+
+### 阶段 2: 创建新 worktree
+
+```bash
+git worktree add -b bridge ../claude-mail-bridge
+cd ../claude-mail-bridge
+```
+
+### 阶段 3: 迁移和清理
+
+**保留的文件/目录：**
+```
+src/                      # 源代码
+tests/                    # 测试代码
+pyproject.toml             # 项目配置
+README.md                  # 主文档
+LICENSE                   # 开源协议
+docs/migration-to-v0.4.0.md  # 迁移指南
+docs/designs/design_overview.md  # 架构概览
+```
+
+**删除的文件/目录：**
+```
+TODO.md                           # 内部 TODO
+claude.md                         # 内部笔记
+rebuild.sh                        # 内部构建脚本
+RELEASE_NOTES_v0.4.0.md          # 发布笔记
+docs/bugs/                        # 10 个 bug 记录
+docs/plans/                       # 9 个计划文档
+docs/archive/                      # 29 个历史文档
+build/                            # 构建产物
+dist/                             # 分发包
+```
+
+### 阶段 4: 重命名清单
+
+**pyproject.toml**
+- `name`: `claude-remote-control` → `claude-mail-bridge`
+- `claude-remote-control = "claude_remote_control.cli:main"` → `claude-mail-bridge = "claude_mail_bridge.cli:main"`
+
+**包目录重命名**
+```
+src/claude_remote_control/ → src/claude_mail_bridge/
+```
+
+**Skills 目录重命名**
+```
+assets/skills/claude-remote-control-init/ → assets/skills/claude-mail-bridge-init/
+assets/skills/claude-remote-control-wakeup/ → assets/skills/claude-mail-bridge-wakeup/
+assets/skills/claude-remote-control-team_rules/ → assets/skills/claude-mail-bridge-team_rules/
+```
+
+**所有 Python 文件中的 import**
+- `from claude_remote_control import` → `from claude_mail_bridge import`
+- `import claude_remote_control.*` → `import claude_mail_bridge.*`
+
+**配置相关代码**
+- `paths.py`: `CLAUDE_REMOTE_CONTROL_DIR` → `CLAUDE_MAIL_BRIDGE_DIR`
+- `cli.py`: 所有 `claude-remote-control` → `claude-mail-bridge`
+- `config.py`: 配置目录路径更新
+
+**文档更新**
+- README.md: 所有 `claude-remote-control` → `claude-mail-bridge`，所有 `CRC` → `CMB`
+- .gitignore: 添加 `TODO.md`, `claude.md`, `rebuild.sh`, `docs/bugs/`, `docs/plans/`, `docs/archive/`, `build/`, `dist/`
+
+### 阶段 5: 测试计划
+
+**CLI 基本命令**
+```bash
+claude-mail-bridge setup           # 交互式配置
+claude-mail-bridge start            # 启动 daemon
+claude-mail-bridge stop             # 停止 daemon
+claude-mail-bridge status           # 查看状态
+```
+
+**Setup 和安装**
+```bash
+claude-mail-bridge install-claude-plugin  # 安装插件
+# 验证 hooks 安装
+# 验证 MCP 服务器注册
+# 验证 Skills 安装
+```
+
+**MCP 工具功能**
+```bash
+# 测试 presence system
+claude-mail-bridge presence set online
+claude-mail-bridge presence get
+
+# 测试 MCP 工具（通过 Claude）
+# mcp__presence_system__get_presence
+# mcp__email_system__mail_user_and_wait
+# mcp__team_system__get_teammates_list
+```
+
+**Daemon 通信**
+```bash
+claude-mail-bridge test-email  # 测试邮件发送和接收
+```
+
+### 阶段 6: 提交和推送
+
+```bash
+# 初始化新仓库
+git init
+git add -A
+git commit -m "Initial release: claude-mail-bridge"
+
+# 推送到 GitHub
+git remote add origin git@github.com:your-name/claude-mail-bridge.git
+git push -u origin main
+```
+
+### 阶段 7: 原仓库归档
+
+```bash
+# 回到原仓库
+cd ../claude-remote-control
+
+# 创建归档分支
+git tag -a v0.5.0-final -m "Final release before rename"
+git push origin v0.5.0-final
+```
+
+## 风险和缓解
+
+| 风险 | 影响 | 缓解措施 |
+|------|------|---------|
+| import 错误 | 代码无法运行 | 先重命名包目录，再修改文件 |
+| 遗漏重命名 | 部分代码仍用旧名 | 使用 grep 搜索旧包名 |
+| 测试不通过 | 功能失效 | 每个测试阶段验证再下一步 |
+| git 冲突 | worktree 同步问题 | worktree 共享 .git 对象，冲突可解决 |
+
