@@ -4,8 +4,8 @@ import tempfile
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 from unittest.mock import patch, MagicMock
-from claude_remote_control.daemon import Daemon
-from claude_remote_control.config import Config, EmailConfig
+from claude_mail_bridge.daemon import Daemon
+from claude_mail_bridge.config import Config, EmailConfig
 
 
 def test_daemon_initialization():
@@ -144,8 +144,8 @@ class TestDaemonPeekMode:
 
     def test_daemon_marks_processed_email_as_seen(self, tmp_path, mock_imap):
         """Test that Daemon marks emails as seen only after processing."""
-        from claude_remote_control.config import Config, EmailConfig
-        from claude_remote_control.state import StateManager, PermissionRequest
+        from claude_mail_bridge.config import Config, EmailConfig
+        from claude_mail_bridge.state import StateManager, PermissionRequest
 
         with patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'testpass'}):
             config = Config(
@@ -200,9 +200,9 @@ class TestDaemonMailMe:
 
     def test_handle_mail_me_injects_escape_and_wakeup(self, tmp_path, mock_imap):
         """Test that mail me injects Escape key and wake-up message."""
-        from claude_remote_control.daemon import Daemon
-        from claude_remote_control.config import Config, EmailConfig
-        from claude_remote_control.state import StateManager, PermissionRequest
+        from claude_mail_bridge.daemon import Daemon
+        from claude_mail_bridge.config import Config, EmailConfig
+        from claude_mail_bridge.state import StateManager, PermissionRequest
 
         with patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'testpass'}):
             config = Config(
@@ -242,9 +242,9 @@ class TestDaemonMailMe:
 
     def test_handle_mail_me_injects_wakeup_message(self, tmp_path, mock_imap):
         """Test that mail me injects wake-up message after No."""
-        from claude_remote_control.daemon import Daemon
-        from claude_remote_control.config import Config, EmailConfig
-        from claude_remote_control.state import StateManager, PermissionRequest
+        from claude_mail_bridge.daemon import Daemon
+        from claude_mail_bridge.config import Config, EmailConfig
+        from claude_mail_bridge.state import StateManager, PermissionRequest
 
         with patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'testpass'}):
             config = Config(
@@ -290,9 +290,9 @@ class TestDaemonMailMe:
 
     def test_handle_mail_me_from_session_email(self, tmp_path, mock_imap):
         """Test that mail me works when triggered from session startup email."""
-        from claude_remote_control.daemon import Daemon
-        from claude_remote_control.config import Config, EmailConfig
-        from claude_remote_control.state import StateManager, Session
+        from claude_mail_bridge.daemon import Daemon
+        from claude_mail_bridge.config import Config, EmailConfig
+        from claude_mail_bridge.state import StateManager, Session
 
         with patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'testpass'}):
             config = Config(
@@ -335,9 +335,9 @@ class TestDaemonMailMe:
 
     def test_handle_mail_me_no_permission_prompt_skips_no(self, tmp_path, mock_imap):
         """Test that mail me skips pressing No when not on permission prompt."""
-        from claude_remote_control.daemon import Daemon
-        from claude_remote_control.config import Config, EmailConfig
-        from claude_remote_control.state import StateManager, PermissionRequest
+        from claude_mail_bridge.daemon import Daemon
+        from claude_mail_bridge.config import Config, EmailConfig
+        from claude_mail_bridge.state import StateManager, PermissionRequest
 
         with patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'testpass'}):
             config = Config(
@@ -386,8 +386,8 @@ class TestDaemonPermissionPromptDetection:
 
     def test_detects_permission_prompt_with_claude_requests(self):
         """Test detection of permission prompt with 'Claude requests permission'."""
-        from claude_remote_control.daemon import Daemon
-        from claude_remote_control.config import Config, EmailConfig
+        from claude_mail_bridge.daemon import Daemon
+        from claude_mail_bridge.config import Config, EmailConfig
 
         with patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'testpass'}):
             config = Config(
@@ -411,8 +411,8 @@ Claude requests permission to use Bash.
 
     def test_detects_permission_prompt_with_option_list(self):
         """Test detection of permission prompt with option list format."""
-        from claude_remote_control.daemon import Daemon
-        from claude_remote_control.config import Config, EmailConfig
+        from claude_mail_bridge.daemon import Daemon
+        from claude_mail_bridge.config import Config, EmailConfig
 
         with patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'testpass'}):
             config = Config(
@@ -435,8 +435,8 @@ Claude requests permission to use Bash.
 
     def test_returns_false_for_normal_repl(self):
         """Test that normal REPL output is not detected as permission prompt."""
-        from claude_remote_control.daemon import Daemon
-        from claude_remote_control.config import Config, EmailConfig
+        from claude_mail_bridge.daemon import Daemon
+        from claude_mail_bridge.config import Config, EmailConfig
 
         with patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'testpass'}):
             config = Config(
@@ -457,8 +457,8 @@ What would you like to do next?"""
 
     def test_returns_false_for_empty_screen(self):
         """Test that empty screen is not detected as permission prompt."""
-        from claude_remote_control.daemon import Daemon
-        from claude_remote_control.config import Config, EmailConfig
+        from claude_mail_bridge.daemon import Daemon
+        from claude_mail_bridge.config import Config, EmailConfig
 
         with patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'testpass'}):
             config = Config(
@@ -477,8 +477,8 @@ What would you like to do next?"""
 
 def test_daemon_config_reload():
     """Test that Daemon can reload config file and update teammates_mail_list."""
-    from claude_remote_control.daemon import Daemon
-    from claude_remote_control.config import Config, EmailConfig, load_config
+    from claude_mail_bridge.daemon import Daemon
+    from claude_mail_bridge.config import Config, EmailConfig, load_config
 
     with tempfile.TemporaryDirectory() as tmpdir:
         tmppath = Path(tmpdir)
@@ -516,7 +516,7 @@ def test_daemon_config_reload():
                 json.dump(updated_config_data, f)
 
             # Mock get_config_path to return our test config path, then reload config
-            with patch('claude_remote_control.daemon.get_config_path', return_value=config_path):
+            with patch('claude_mail_bridge.daemon.get_config_path', return_value=config_path):
                 daemon._reload_config()
 
             # Verify bob is now in the list

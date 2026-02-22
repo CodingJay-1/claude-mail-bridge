@@ -1,7 +1,7 @@
 # tests/test_security.py
 """Tests for security module - command validation."""
 import pytest
-from claude_remote_control.danger import is_command_safe, DANGEROUS_COMMANDS as DANGEROUS_PATTERNS, MAX_COMMAND_LENGTH
+from claude_mail_bridge.danger import is_command_safe, DANGEROUS_COMMANDS as DANGEROUS_PATTERNS, MAX_COMMAND_LENGTH
 
 
 class TestIsCommandSafe:

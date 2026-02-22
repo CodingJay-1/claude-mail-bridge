@@ -1,4 +1,4 @@
-from claude_remote_control.email_parser import parse_reply_content, extract_command, extract_batch_commands
+from claude_mail_bridge.email_parser import parse_reply_content, extract_command, extract_batch_commands
 
 
 def test_parse_reply_content_strips_quote():

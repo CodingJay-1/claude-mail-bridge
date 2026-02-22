@@ -7,7 +7,7 @@ import tempfile
 import shutil
 from unittest.mock import Mock, patch
 
-from claude_remote_control.state import Session, StateManager
+from claude_mail_bridge.state import Session, StateManager
 
 
 class TestSetDNDMode:
@@ -23,9 +23,9 @@ class TestSetDNDMode:
         if self.temp_dir.exists():
             shutil.rmtree(self.temp_dir)
 
-    @patch('claude_remote_control.assets.mcps.presence_system.mcp.StateManager')
-    @patch('claude_remote_control.assets.mcps.presence_system.mcp.TmuxController')
-    @patch('claude_remote_control.assets.mcps.presence_system.mcp._get_current_session_id')
+    @patch('claude_mail_bridge.assets.mcps.presence_system.mcp.StateManager')
+    @patch('claude_mail_bridge.assets.mcps.presence_system.mcp.TmuxController')
+    @patch('claude_mail_bridge.assets.mcps.presence_system.mcp._get_current_session_id')
     def test_set_dnd_mode_off(self, mock_get_session_id, mock_tmux, mock_sm):
         """Test setting DND mode to 'off'."""
         # Setup mocks
@@ -44,7 +44,7 @@ class TestSetDNDMode:
         )
         mock_sm.return_value = mock_state_manager
 
-        from claude_remote_control.assets.mcps.presence_system.mcp import set_dnd_mode
+        from claude_mail_bridge.assets.mcps.presence_system.mcp import set_dnd_mode
         wrapped_func = set_dnd_mode.fn
         result = wrapped_func(mode="off", _init_skill_invoked=True)
 
@@ -54,9 +54,9 @@ class TestSetDNDMode:
         assert saved_session.dnd_mode == "off"
         assert saved_session.dnd_until is None
 
-    @patch('claude_remote_control.assets.mcps.presence_system.mcp.StateManager')
-    @patch('claude_remote_control.assets.mcps.presence_system.mcp.TmuxController')
-    @patch('claude_remote_control.assets.mcps.presence_system.mcp._get_current_session_id')
+    @patch('claude_mail_bridge.assets.mcps.presence_system.mcp.StateManager')
+    @patch('claude_mail_bridge.assets.mcps.presence_system.mcp.TmuxController')
+    @patch('claude_mail_bridge.assets.mcps.presence_system.mcp._get_current_session_id')
     def test_set_dnd_mode_on(self, mock_get_session_id, mock_tmux, mock_sm):
         """Test setting DND mode to 'on'."""
         mock_get_session_id.return_value = "session_test"
@@ -74,7 +74,7 @@ class TestSetDNDMode:
         )
         mock_sm.return_value = mock_state_manager
 
-        from claude_remote_control.assets.mcps.presence_system.mcp import set_dnd_mode
+        from claude_mail_bridge.assets.mcps.presence_system.mcp import set_dnd_mode
         wrapped_func = set_dnd_mode.fn
         result = wrapped_func(mode="on", _init_skill_invoked=True)
 
@@ -83,9 +83,9 @@ class TestSetDNDMode:
         assert saved_session.dnd_mode == "on"
         assert saved_session.dnd_until is None
 
-    @patch('claude_remote_control.assets.mcps.presence_system.mcp.StateManager')
-    @patch('claude_remote_control.assets.mcps.presence_system.mcp.TmuxController')
-    @patch('claude_remote_control.assets.mcps.presence_system.mcp._get_current_session_id')
+    @patch('claude_mail_bridge.assets.mcps.presence_system.mcp.StateManager')
+    @patch('claude_mail_bridge.assets.mcps.presence_system.mcp.TmuxController')
+    @patch('claude_mail_bridge.assets.mcps.presence_system.mcp._get_current_session_id')
     def test_set_dnd_mode_fixed(self, mock_get_session_id, mock_tmux, mock_sm):
         """Test setting DND mode to 'fixed' with duration."""
         mock_get_session_id.return_value = "session_test"
@@ -103,7 +103,7 @@ class TestSetDNDMode:
         )
         mock_sm.return_value = mock_state_manager
 
-        from claude_remote_control.assets.mcps.presence_system.mcp import set_dnd_mode
+        from claude_mail_bridge.assets.mcps.presence_system.mcp import set_dnd_mode
         wrapped_func = set_dnd_mode.fn
         result = wrapped_func(mode="fixed", duration_minutes=60, _init_skill_invoked=True)
 
@@ -112,9 +112,9 @@ class TestSetDNDMode:
         assert saved_session.dnd_mode == "fixed"
         assert saved_session.dnd_until is not None
 
-    @patch('claude_remote_control.assets.mcps.presence_system.mcp.StateManager')
-    @patch('claude_remote_control.assets.mcps.presence_system.mcp.TmuxController')
-    @patch('claude_remote_control.assets.mcps.presence_system.mcp._get_current_session_id')
+    @patch('claude_mail_bridge.assets.mcps.presence_system.mcp.StateManager')
+    @patch('claude_mail_bridge.assets.mcps.presence_system.mcp.TmuxController')
+    @patch('claude_mail_bridge.assets.mcps.presence_system.mcp._get_current_session_id')
     def test_set_dnd_mode_auto(self, mock_get_session_id, mock_tmux, mock_sm):
         """Test setting DND mode to 'auto'."""
         mock_get_session_id.return_value = "session_test"
@@ -132,7 +132,7 @@ class TestSetDNDMode:
         )
         mock_sm.return_value = mock_state_manager
 
-        from claude_remote_control.assets.mcps.presence_system.mcp import set_dnd_mode
+        from claude_mail_bridge.assets.mcps.presence_system.mcp import set_dnd_mode
         wrapped_func = set_dnd_mode.fn
         result = wrapped_func(mode="auto", _init_skill_invoked=True)
 
@@ -143,21 +143,21 @@ class TestSetDNDMode:
 
     def test_set_dnd_mode_invalid_mode(self):
         """Test that invalid mode raises ValueError."""
-        from claude_remote_control.assets.mcps.presence_system.mcp import set_dnd_mode
+        from claude_mail_bridge.assets.mcps.presence_system.mcp import set_dnd_mode
         wrapped_func = set_dnd_mode.fn
         with pytest.raises(ValueError, match="Invalid mode"):
             wrapped_func(mode="invalid", _init_skill_invoked=True)
 
     def test_set_dnd_mode_fixed_without_duration(self):
         """Test that 'fixed' mode without duration raises ValueError."""
-        from claude_remote_control.assets.mcps.presence_system.mcp import set_dnd_mode
+        from claude_mail_bridge.assets.mcps.presence_system.mcp import set_dnd_mode
         wrapped_func = set_dnd_mode.fn
         with pytest.raises(ValueError, match="duration_minutes"):
             wrapped_func(mode="fixed", _init_skill_invoked=True)
 
     def test_set_dnd_mode_no_init_skill(self):
         """Test that missing _init_skill_invoked raises RuntimeError."""
-        from claude_remote_control.assets.mcps.presence_system.mcp import set_dnd_mode
+        from claude_mail_bridge.assets.mcps.presence_system.mcp import set_dnd_mode
         wrapped_func = set_dnd_mode.fn
         with pytest.raises(RuntimeError, match="REQUIRES"):
             wrapped_func(mode="off")

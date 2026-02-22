@@ -7,7 +7,7 @@ from datetime import datetime, timezone, timedelta
 import shutil
 import unittest.mock as mock
 
-from claude_remote_control.state import Session, PermissionRequest, StateManager
+from claude_mail_bridge.state import Session, PermissionRequest, StateManager
 
 
 class TestDNDModes:

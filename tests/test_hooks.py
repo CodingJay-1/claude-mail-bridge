@@ -3,7 +3,7 @@
 import pytest
 from unittest.mock import patch, MagicMock
 
-from claude_remote_control.hooks.session_start import main
+from claude_mail_bridge.hooks.session_start import main
 
 
 class TestSessionStartHook:

@@ -1,4 +1,4 @@
-# src/claude_remote_control/danger.py
+# src/claude_mail_bridge/danger.py
 """Dangerous command detection utilities."""
 import logging
 import re

@@ -24,18 +24,18 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
-from claude_remote_control.config import load_config, get_config_path
-from claude_remote_control.state import PermissionRequest, StateManager
-from claude_remote_control.danger import is_dangerous_command
-from claude_remote_control.email_service import EmailSender
-from claude_remote_control.tmux_controller import TmuxController
-from claude_remote_control.constants import (
+from claude_mail_bridge.config import load_config, get_config_path
+from claude_mail_bridge.state import PermissionRequest, StateManager
+from claude_mail_bridge.danger import is_dangerous_command
+from claude_mail_bridge.email_service import EmailSender
+from claude_mail_bridge.tmux_controller import TmuxController
+from claude_mail_bridge.constants import (
     DEBOUNCE_WAIT_SECONDS,
     STALE_FLAG_TIMEOUT_SECONDS,
     BATCH_TIME_WINDOW_SECONDS,
     PERMISSION_EXPIRY_HOURS
 )
-from claude_remote_control.paths import HOOK_LOG, DEBUG_HOOK_INPUT, ensure_dirs
+from claude_mail_bridge.paths import HOOK_LOG, DEBUG_HOOK_INPUT, ensure_dirs
 
 # Ensure directories exist
 ensure_dirs()

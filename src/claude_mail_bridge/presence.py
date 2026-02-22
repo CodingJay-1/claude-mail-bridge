@@ -1,4 +1,4 @@
-# src/claude_remote_control/presence.py
+# src/claude_mail_bridge/presence.py
 """Presence state management for V2 tiered collaboration."""
 import json
 import os

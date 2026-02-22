@@ -4,8 +4,8 @@ from pathlib import Path
 import json
 from click.testing import CliRunner
 from unittest.mock import patch
-from claude_remote_control.cli import main
-from claude_remote_control.config import load_config
+from claude_mail_bridge.cli import main
+from claude_mail_bridge.config import load_config
 
 
 def _create_test_config(config_dir: Path) -> Path:
@@ -33,7 +33,7 @@ def _create_test_config(config_dir: Path) -> Path:
     return config_file
 
 
-@patch('claude_remote_control.config.get_config_path')
+@patch('claude_mail_bridge.config.get_config_path')
 def test_cli_teammates_add(mock_get_config_path):
     """Test adding a teammate via CLI."""
     runner = CliRunner()
@@ -54,7 +54,7 @@ def test_cli_teammates_add(mock_get_config_path):
         assert 'test@example.com' in config.teammates_mail_list
 
 
-@patch('claude_remote_control.config.get_config_path')
+@patch('claude_mail_bridge.config.get_config_path')
 def test_cli_teammates_add_duplicate(mock_get_config_path):
     """Test adding a duplicate teammate."""
     runner = CliRunner()
@@ -80,7 +80,7 @@ def test_cli_teammates_add_duplicate(mock_get_config_path):
         assert config.teammates_mail_list.count('test@example.com') == 1
 
 
-@patch('claude_remote_control.config.get_config_path')
+@patch('claude_mail_bridge.config.get_config_path')
 def test_cli_teammates_remove(mock_get_config_path):
     """Test removing a teammate."""
     runner = CliRunner()
@@ -107,7 +107,7 @@ def test_cli_teammates_remove(mock_get_config_path):
         assert 'test@example.com' not in config.teammates_mail_list
 
 
-@patch('claude_remote_control.config.get_config_path')
+@patch('claude_mail_bridge.config.get_config_path')
 def test_cli_teammates_remove_not_found(mock_get_config_path):
     """Test removing a teammate that doesn't exist."""
     runner = CliRunner()
@@ -123,7 +123,7 @@ def test_cli_teammates_remove_not_found(mock_get_config_path):
         assert 'not found' in result.output.lower()
 
 
-@patch('claude_remote_control.config.get_config_path')
+@patch('claude_mail_bridge.config.get_config_path')
 def test_cli_teammates_list(mock_get_config_path):
     """Test listing teammates."""
     runner = CliRunner()
@@ -153,7 +153,7 @@ def test_cli_teammates_list(mock_get_config_path):
         assert 'bob@example.com' in result.output
 
 
-@patch('claude_remote_control.config.get_config_path')
+@patch('claude_mail_bridge.config.get_config_path')
 def test_cli_teammates_no_config(mock_get_config_path):
     """Test teammates commands when no config exists."""
     runner = CliRunner()

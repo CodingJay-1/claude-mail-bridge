@@ -1,4 +1,4 @@
-# src/claude_remote_control/assets/mcps/presence_system/mcp.py
+# src/claude_mail_bridge/assets/mcps/presence_system/mcp.py
 """MCP server for presence state management."""
 from datetime import datetime, timezone, timedelta
 from pathlib import Path

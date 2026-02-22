@@ -5,7 +5,7 @@ import pytest
 from pathlib import Path
 from datetime import datetime
 
-from claude_remote_control.presence import PresenceManager, PresenceState
+from claude_mail_bridge.presence import PresenceManager, PresenceState
 
 
 class TestPresenceState:

@@ -11,8 +11,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
-from claude_remote_control.presence import PresenceManager
-from claude_remote_control.paths import HOOK_LOG, ensure_dirs
+from claude_mail_bridge.presence import PresenceManager
+from claude_mail_bridge.paths import HOOK_LOG, ensure_dirs
 
 # Ensure directories exist
 ensure_dirs()

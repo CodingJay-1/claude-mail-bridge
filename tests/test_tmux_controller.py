@@ -1,5 +1,5 @@
 from unittest.mock import patch, MagicMock
-from claude_remote_control.tmux_controller import TmuxController
+from claude_mail_bridge.tmux_controller import TmuxController
 
 
 def test_get_current_session():

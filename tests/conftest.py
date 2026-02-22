@@ -1,4 +1,4 @@
-"""Shared pytest fixtures for claude_remote_control tests."""
+"""Shared pytest fixtures for claude_mail_bridge tests."""
 import sys
 from pathlib import Path
 from unittest.mock import patch
@@ -13,5 +13,5 @@ if str(src_path) not in sys.path:
 @pytest.fixture
 def mock_imap():
     """Fixture for mocking IMAP connection."""
-    with patch('claude_remote_control.email_service.imaplib.IMAP4_SSL') as mock:
+    with patch('claude_mail_bridge.email_service.imaplib.IMAP4_SSL') as mock:
         yield mock

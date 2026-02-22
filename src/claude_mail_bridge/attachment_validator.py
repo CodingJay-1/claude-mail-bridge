@@ -1,4 +1,4 @@
-# src/claude_remote_control/attachment_validator.py
+# src/claude_mail_bridge/attachment_validator.py
 """Attachment validation for email system."""
 from dataclasses import dataclass
 from pathlib import Path

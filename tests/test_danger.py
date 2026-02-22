@@ -1,7 +1,7 @@
 # tests/test_danger.py
 """Tests for danger module - dangerous command detection."""
 import pytest
-from claude_remote_control.danger import is_dangerous_command, DANGEROUS_COMMANDS
+from claude_mail_bridge.danger import is_dangerous_command, DANGEROUS_COMMANDS
 
 
 class TestIsDangerousCommand:

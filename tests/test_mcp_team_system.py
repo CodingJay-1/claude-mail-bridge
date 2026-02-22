@@ -7,12 +7,12 @@ from unittest.mock import Mock, patch, AsyncMock
 def test_team_system_add_to_teammates_permission_check():
     """Test that add_to_teammates validates caller permission."""
     from unittest.mock import Mock, patch
-    from claude_remote_control.config import Config, EmailConfig
+    from claude_mail_bridge.config import Config, EmailConfig
 
-    with patch('claude_remote_control.assets.mcps.team_system.mcp.get_config_path') as mock_path:
+    with patch('claude_mail_bridge.assets.mcps.team_system.mcp.get_config_path') as mock_path:
         mock_path.return_value.exists.return_value = True
 
-        with patch('claude_remote_control.assets.mcps.team_system.mcp.load_config') as mock_config:
+        with patch('claude_mail_bridge.assets.mcps.team_system.mcp.load_config') as mock_config:
             mock_config.return_value = Config(
                 email=EmailConfig(
                     smtp_host="smtp.example.com",
@@ -27,7 +27,7 @@ def test_team_system_add_to_teammates_permission_check():
             )
 
             # Import the implementation function after mocking
-            from claude_remote_control.assets.mcps.team_system.mcp import _add_to_teammates
+            from claude_mail_bridge.assets.mcps.team_system.mcp import _add_to_teammates
 
             # Should raise PermissionError for unauthorized caller
             with pytest.raises(PermissionError):
@@ -41,12 +41,12 @@ def test_team_system_add_to_teammates_permission_check():
 def test_team_system_add_to_teammates_success():
     """Test that add_to_teammates works for authorized caller."""
     from unittest.mock import Mock, patch, MagicMock
-    from claude_remote_control.config import Config, EmailConfig
+    from claude_mail_bridge.config import Config, EmailConfig
 
-    with patch('claude_remote_control.assets.mcps.team_system.mcp.get_config_path') as mock_path:
+    with patch('claude_mail_bridge.assets.mcps.team_system.mcp.get_config_path') as mock_path:
         mock_path.return_value.exists.return_value = True
 
-        with patch('claude_remote_control.assets.mcps.team_system.mcp.load_config') as mock_config:
+        with patch('claude_mail_bridge.assets.mcps.team_system.mcp.load_config') as mock_config:
             config = Config(
                 email=EmailConfig(
                     smtp_host="smtp.example.com",
@@ -61,8 +61,8 @@ def test_team_system_add_to_teammates_success():
             )
             mock_config.return_value = config
 
-            with patch('claude_remote_control.assets.mcps.team_system.mcp._save_config') as mock_save:
-                from claude_remote_control.assets.mcps.team_system.mcp import _add_to_teammates
+            with patch('claude_mail_bridge.assets.mcps.team_system.mcp._save_config') as mock_save:
+                from claude_mail_bridge.assets.mcps.team_system.mcp import _add_to_teammates
 
                 result = asyncio.run(_add_to_teammates(
                     email="charlie@example.com",
@@ -78,12 +78,12 @@ def test_team_system_add_to_teammates_success():
 def test_team_system_add_to_teammates_with_alias():
     """Test that add_to_teammates works with alias."""
     from unittest.mock import Mock, patch, MagicMock
-    from claude_remote_control.config import Config, EmailConfig
+    from claude_mail_bridge.config import Config, EmailConfig
 
-    with patch('claude_remote_control.assets.mcps.team_system.mcp.get_config_path') as mock_path:
+    with patch('claude_mail_bridge.assets.mcps.team_system.mcp.get_config_path') as mock_path:
         mock_path.return_value.exists.return_value = True
 
-        with patch('claude_remote_control.assets.mcps.team_system.mcp.load_config') as mock_config:
+        with patch('claude_mail_bridge.assets.mcps.team_system.mcp.load_config') as mock_config:
             config = Config(
                 email=EmailConfig(
                     smtp_host="smtp.example.com",
@@ -98,8 +98,8 @@ def test_team_system_add_to_teammates_with_alias():
             )
             mock_config.return_value = config
 
-            with patch('claude_remote_control.assets.mcps.team_system.mcp._save_config') as mock_save:
-                from claude_remote_control.assets.mcps.team_system.mcp import _add_to_teammates
+            with patch('claude_mail_bridge.assets.mcps.team_system.mcp._save_config') as mock_save:
+                from claude_mail_bridge.assets.mcps.team_system.mcp import _add_to_teammates
 
                 result = asyncio.run(_add_to_teammates(
                     email="charlie@example.com",
@@ -116,12 +116,12 @@ def test_team_system_add_to_teammates_with_alias():
 def test_team_system_add_to_teammates_duplicate_email():
     """Test that add_to_teammates rejects duplicate email."""
     from unittest.mock import Mock, patch, MagicMock
-    from claude_remote_control.config import Config, EmailConfig
+    from claude_mail_bridge.config import Config, EmailConfig
 
-    with patch('claude_remote_control.assets.mcps.team_system.mcp.get_config_path') as mock_path:
+    with patch('claude_mail_bridge.assets.mcps.team_system.mcp.get_config_path') as mock_path:
         mock_path.return_value.exists.return_value = True
 
-        with patch('claude_remote_control.assets.mcps.team_system.mcp.load_config') as mock_config:
+        with patch('claude_mail_bridge.assets.mcps.team_system.mcp.load_config') as mock_config:
             config = Config(
                 email=EmailConfig(
                     smtp_host="smtp.example.com",
@@ -136,7 +136,7 @@ def test_team_system_add_to_teammates_duplicate_email():
             )
             mock_config.return_value = config
 
-            from claude_remote_control.assets.mcps.team_system.mcp import _add_to_teammates
+            from claude_mail_bridge.assets.mcps.team_system.mcp import _add_to_teammates
 
             # Should raise ValueError for duplicate email
             with pytest.raises(ValueError) as exc_info:
@@ -152,12 +152,12 @@ def test_team_system_add_to_teammates_duplicate_email():
 def test_team_system_remove_from_teammates():
     """Test that remove_from_teammates works."""
     from unittest.mock import Mock, patch
-    from claude_remote_control.config import Config, EmailConfig
+    from claude_mail_bridge.config import Config, EmailConfig
 
-    with patch('claude_remote_control.assets.mcps.team_system.mcp.get_config_path') as mock_path:
+    with patch('claude_mail_bridge.assets.mcps.team_system.mcp.get_config_path') as mock_path:
         mock_path.return_value.exists.return_value = True
 
-        with patch('claude_remote_control.assets.mcps.team_system.mcp.load_config') as mock_config:
+        with patch('claude_mail_bridge.assets.mcps.team_system.mcp.load_config') as mock_config:
             config = Config(
                 email=EmailConfig(
                     smtp_host="smtp.example.com",
@@ -172,8 +172,8 @@ def test_team_system_remove_from_teammates():
             )
             mock_config.return_value = config
 
-            with patch('claude_remote_control.assets.mcps.team_system.mcp._save_config') as mock_save:
-                from claude_remote_control.assets.mcps.team_system.mcp import _remove_from_teammates
+            with patch('claude_mail_bridge.assets.mcps.team_system.mcp._save_config') as mock_save:
+                from claude_mail_bridge.assets.mcps.team_system.mcp import _remove_from_teammates
 
                 result = asyncio.run(_remove_from_teammates(
                     identifier="alice@example.com",
@@ -187,12 +187,12 @@ def test_team_system_remove_from_teammates():
 def test_team_system_remove_from_teammates_by_alias():
     """Test that remove_from_teammates works with alias."""
     from unittest.mock import Mock, patch
-    from claude_remote_control.config import Config, EmailConfig
+    from claude_mail_bridge.config import Config, EmailConfig
 
-    with patch('claude_remote_control.assets.mcps.team_system.mcp.get_config_path') as mock_path:
+    with patch('claude_mail_bridge.assets.mcps.team_system.mcp.get_config_path') as mock_path:
         mock_path.return_value.exists.return_value = True
 
-        with patch('claude_remote_control.assets.mcps.team_system.mcp.load_config') as mock_config:
+        with patch('claude_mail_bridge.assets.mcps.team_system.mcp.load_config') as mock_config:
             config = Config(
                 email=EmailConfig(
                     smtp_host="smtp.example.com",
@@ -210,8 +210,8 @@ def test_team_system_remove_from_teammates_by_alias():
             )
             mock_config.return_value = config
 
-            with patch('claude_remote_control.assets.mcps.team_system.mcp._save_config') as mock_save:
-                from claude_remote_control.assets.mcps.team_system.mcp import _remove_from_teammates
+            with patch('claude_mail_bridge.assets.mcps.team_system.mcp._save_config') as mock_save:
+                from claude_mail_bridge.assets.mcps.team_system.mcp import _remove_from_teammates
 
                 result = asyncio.run(_remove_from_teammates(
                     identifier="Alice",  # Remove by alias
@@ -225,12 +225,12 @@ def test_team_system_remove_from_teammates_by_alias():
 def test_team_system_get_teammates_list():
     """Test that get_teammates_list returns the list with aliases."""
     from unittest.mock import Mock, patch
-    from claude_remote_control.config import Config, EmailConfig
+    from claude_mail_bridge.config import Config, EmailConfig
 
-    with patch('claude_remote_control.assets.mcps.team_system.mcp.get_config_path') as mock_path:
+    with patch('claude_mail_bridge.assets.mcps.team_system.mcp.get_config_path') as mock_path:
         mock_path.return_value.exists.return_value = True
 
-        with patch('claude_remote_control.assets.mcps.team_system.mcp.load_config') as mock_config:
+        with patch('claude_mail_bridge.assets.mcps.team_system.mcp.load_config') as mock_config:
             config = Config(
                 email=EmailConfig(
                     smtp_host="smtp.example.com",
@@ -245,7 +245,7 @@ def test_team_system_get_teammates_list():
             )
             mock_config.return_value = config
 
-            from claude_remote_control.assets.mcps.team_system.mcp import _get_teammates_list
+            from claude_mail_bridge.assets.mcps.team_system.mcp import _get_teammates_list
 
             result = asyncio.run(_get_teammates_list())
 
@@ -260,7 +260,7 @@ def test_team_system_get_teammates_list():
 def test_team_system_validate_caller():
     """Test _validate_caller function."""
     from unittest.mock import Mock, patch
-    from claude_remote_control.config import Config, EmailConfig
+    from claude_mail_bridge.config import Config, EmailConfig
 
     config = Config(
         email=EmailConfig(
@@ -275,7 +275,7 @@ def test_team_system_validate_caller():
         teammates_mail_list=["alice@example.com", "bob@example.com"]
     )
 
-    from claude_remote_control.assets.mcps.team_system.mcp import _validate_caller
+    from claude_mail_bridge.assets.mcps.team_system.mcp import _validate_caller
 
     # Should return True for receiver
     assert _validate_caller("user@example.com", config) is True
@@ -287,7 +287,7 @@ def test_team_system_validate_caller():
 def test_team_system_is_local_call():
     """Test _is_local_call function."""
     from unittest.mock import patch
-    from claude_remote_control.assets.mcps.team_system.mcp import _is_local_call
+    from claude_mail_bridge.assets.mcps.team_system.mcp import _is_local_call
 
     with patch('os.environ.get', return_value="true"):
         assert _is_local_call() is True
@@ -302,19 +302,19 @@ def test_team_system_is_local_call():
 class TestAddToTeammatesInitSkill:
     """Test add_to_teammates function with and without init skill invoked."""
 
-    @patch('claude_remote_control.assets.mcps.team_system.mcp.get_config_path')
+    @patch('claude_mail_bridge.assets.mcps.team_system.mcp.get_config_path')
     def test_add_to_teammates_no_init_skill_invoked(self, mock_path):
         """Test that add_to_teammates raises RuntimeError when _init_skill_invoked is False."""
         mock_path.return_value.exists.return_value = True
 
-        with patch('claude_remote_control.assets.mcps.team_system.mcp.load_config') as mock_config:
+        with patch('claude_mail_bridge.assets.mcps.team_system.mcp.load_config') as mock_config:
             mock_config.return_value = Mock()
             mock_config.return_value.is_teammate_email_exists.return_value = False
             mock_config.return_value.is_teammate_alias_exists.return_value = False
             mock_config.return_value.teammates_mail_list = []
             mock_config.return_value.receiver_email = "user@example.com"
 
-            from claude_remote_control.assets.mcps.team_system.mcp import add_to_teammates
+            from claude_mail_bridge.assets.mcps.team_system.mcp import add_to_teammates
 
             # Access the underlying function from the FastMCP FunctionTool
             wrapped_func = add_to_teammates.fn
@@ -328,12 +328,12 @@ class TestAddToTeammatesInitSkill:
                     caller_email="user@example.com"
                 ))
 
-    @patch('claude_remote_control.assets.mcps.team_system.mcp.get_config_path')
+    @patch('claude_mail_bridge.assets.mcps.team_system.mcp.get_config_path')
     def test_add_to_teammates_with_init_skill_invoked(self, mock_path):
         """Test that add_to_teammates works correctly when _init_skill_invoked is True."""
         mock_path.return_value.exists.return_value = True
 
-        with patch('claude_remote_control.assets.mcps.team_system.mcp.load_config') as mock_config:
+        with patch('claude_mail_bridge.assets.mcps.team_system.mcp.load_config') as mock_config:
             config = Mock()
             config.is_teammate_email_exists.return_value = False
             config.is_teammate_alias_exists.return_value = False
@@ -341,8 +341,8 @@ class TestAddToTeammatesInitSkill:
             config.receiver_email = "user@example.com"
             mock_config.return_value = config
 
-            with patch('claude_remote_control.assets.mcps.team_system.mcp._save_config') as mock_save:
-                from claude_remote_control.assets.mcps.team_system.mcp import add_to_teammates
+            with patch('claude_mail_bridge.assets.mcps.team_system.mcp._save_config') as mock_save:
+                from claude_mail_bridge.assets.mcps.team_system.mcp import add_to_teammates
 
                 # Access the underlying function from the FastMCP FunctionTool
                 wrapped_func = add_to_teammates.fn
@@ -363,16 +363,16 @@ class TestAddToTeammatesInitSkill:
 class TestRemoveFromTeammatesInitSkill:
     """Test remove_from_teammates function with and without init skill invoked."""
 
-    @patch('claude_remote_control.assets.mcps.team_system.mcp.get_config_path')
+    @patch('claude_mail_bridge.assets.mcps.team_system.mcp.get_config_path')
     def test_remove_from_teammates_no_init_skill_invoked(self, mock_path):
         """Test that remove_from_teammates raises RuntimeError when _init_skill_invoked is False."""
         mock_path.return_value.exists.return_value = True
 
-        with patch('claude_remote_control.assets.mcps.team_system.mcp.load_config') as mock_config:
+        with patch('claude_mail_bridge.assets.mcps.team_system.mcp.load_config') as mock_config:
             mock_config.return_value = Mock()
             mock_config.return_value.receiver_email = "user@example.com"
 
-            from claude_remote_control.assets.mcps.team_system.mcp import remove_from_teammates
+            from claude_mail_bridge.assets.mcps.team_system.mcp import remove_from_teammates
 
             # Access the underlying function from the FastMCP FunctionTool
             wrapped_func = remove_from_teammates.fn
@@ -385,19 +385,19 @@ class TestRemoveFromTeammatesInitSkill:
                     caller_email="user@example.com"
                 ))
 
-    @patch('claude_remote_control.assets.mcps.team_system.mcp.get_config_path')
+    @patch('claude_mail_bridge.assets.mcps.team_system.mcp.get_config_path')
     def test_remove_from_teammates_with_init_skill_invoked(self, mock_path):
         """Test that remove_from_teammates works correctly when _init_skill_invoked is True."""
         mock_path.return_value.exists.return_value = True
 
-        with patch('claude_remote_control.assets.mcps.team_system.mcp.load_config') as mock_config:
+        with patch('claude_mail_bridge.assets.mcps.team_system.mcp.load_config') as mock_config:
             config = Mock()
             config.receiver_email = "user@example.com"
             config.teammates_mail_list = ["test@example.com"]
             mock_config.return_value = config
 
-            with patch('claude_remote_control.assets.mcps.team_system.mcp._save_config') as mock_save:
-                from claude_remote_control.assets.mcps.team_system.mcp import remove_from_teammates
+            with patch('claude_mail_bridge.assets.mcps.team_system.mcp._save_config') as mock_save:
+                from claude_mail_bridge.assets.mcps.team_system.mcp import remove_from_teammates
 
                 # Access the underlying function from the FastMCP FunctionTool
                 wrapped_func = remove_from_teammates.fn
@@ -416,16 +416,16 @@ class TestRemoveFromTeammatesInitSkill:
 class TestGetTeammatesListInitSkill:
     """Test get_teammates_list function with and without init skill invoked."""
 
-    @patch('claude_remote_control.assets.mcps.team_system.mcp.get_config_path')
+    @patch('claude_mail_bridge.assets.mcps.team_system.mcp.get_config_path')
     def test_get_teammates_list_no_init_skill_invoked(self, mock_path):
         """Test that get_teammates_list raises RuntimeError when _init_skill_invoked is False."""
         mock_path.return_value.exists.return_value = True
 
-        with patch('claude_remote_control.assets.mcps.team_system.mcp.load_config') as mock_config:
+        with patch('claude_mail_bridge.assets.mcps.team_system.mcp.load_config') as mock_config:
             mock_config.return_value = Mock()
             mock_config.return_value.receiver_email = "user@example.com"
 
-            from claude_remote_control.assets.mcps.team_system.mcp import get_teammates_list
+            from claude_mail_bridge.assets.mcps.team_system.mcp import get_teammates_list
 
             # Access the underlying function from the FastMCP FunctionTool
             wrapped_func = get_teammates_list.fn
@@ -437,18 +437,18 @@ class TestGetTeammatesListInitSkill:
                     caller_email="user@example.com"
                 ))
 
-    @patch('claude_remote_control.assets.mcps.team_system.mcp.get_config_path')
+    @patch('claude_mail_bridge.assets.mcps.team_system.mcp.get_config_path')
     def test_get_teammates_list_with_init_skill_invoked(self, mock_path):
         """Test that get_teammates_list works correctly when _init_skill_invoked is True."""
         mock_path.return_value.exists.return_value = True
 
-        with patch('claude_remote_control.assets.mcps.team_system.mcp.load_config') as mock_config:
+        with patch('claude_mail_bridge.assets.mcps.team_system.mcp.load_config') as mock_config:
             config = Mock()
             config.receiver_email = "user@example.com"
             config.teammates_mail_list = ["alice@example.com", "bob@example.com"]
             mock_config.return_value = config
 
-            from claude_remote_control.assets.mcps.team_system.mcp import get_teammates_list
+            from claude_mail_bridge.assets.mcps.team_system.mcp import get_teammates_list
 
             # Access the underlying function from the FastMCP FunctionTool
             wrapped_func = get_teammates_list.fn

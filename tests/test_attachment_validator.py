@@ -3,7 +3,7 @@
 import pytest
 import tempfile
 from pathlib import Path
-from claude_remote_control.attachment_validator import (
+from claude_mail_bridge.attachment_validator import (
     validate_attachments,
     AttachmentValidationError,
     ALLOWED_EXTENSIONS,

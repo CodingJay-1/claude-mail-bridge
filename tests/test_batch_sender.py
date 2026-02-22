@@ -5,7 +5,7 @@ from datetime import datetime, timezone, timedelta
 from pathlib import Path
 from unittest.mock import patch, MagicMock
 
-from claude_remote_control.batch_sender import (
+from claude_mail_bridge.batch_sender import (
     get_pending_requests,
     build_request_details,
     cleanup_pending,

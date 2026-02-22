@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 
 def test_session_to_dict():
     """Test Session serialization to dict."""
-    from claude_remote_control.state import Session
+    from claude_mail_bridge.state import Session
 
     session = Session(
         id="session_001",
@@ -25,7 +25,7 @@ def test_session_to_dict():
 
 def test_permission_request_to_dict():
     """Test PermissionRequest serialization to dict."""
-    from claude_remote_control.state import PermissionRequest
+    from claude_mail_bridge.state import PermissionRequest
 
     request = PermissionRequest(
         id="perm_abc123",
@@ -48,7 +48,7 @@ def test_permission_request_to_dict():
 
 def test_permission_request_is_expired():
     """Test PermissionRequest expiration check."""
-    from claude_remote_control.state import PermissionRequest
+    from claude_mail_bridge.state import PermissionRequest
 
     # Expired request
     request = PermissionRequest(
@@ -83,7 +83,7 @@ def test_permission_request_is_expired():
 
 def test_permission_request_is_pending():
     """Test PermissionRequest pending status check."""
-    from claude_remote_control.state import PermissionRequest
+    from claude_mail_bridge.state import PermissionRequest
     from datetime import timedelta
 
     # Pending and not expired
@@ -121,7 +121,7 @@ def test_state_manager_save_load_session():
     """Test StateManager saves and loads sessions."""
     import tempfile
     from pathlib import Path
-    from claude_remote_control.state import StateManager, Session
+    from claude_mail_bridge.state import StateManager, Session
 
     with tempfile.TemporaryDirectory() as tmpdir:
         manager = StateManager(Path(tmpdir))
@@ -150,7 +150,7 @@ def test_state_manager_save_load_request():
     import tempfile
     from pathlib import Path
     from datetime import timedelta
-    from claude_remote_control.state import StateManager, PermissionRequest
+    from claude_mail_bridge.state import StateManager, PermissionRequest
 
     with tempfile.TemporaryDirectory() as tmpdir:
         manager = StateManager(Path(tmpdir))
@@ -181,7 +181,7 @@ def test_state_manager_list_pending_requests():
     import tempfile
     from pathlib import Path
     from datetime import timedelta
-    from claude_remote_control.state import StateManager, PermissionRequest
+    from claude_mail_bridge.state import StateManager, PermissionRequest
 
     with tempfile.TemporaryDirectory() as tmpdir:
         manager = StateManager(Path(tmpdir))
@@ -236,7 +236,7 @@ def test_state_manager_list_pending_requests():
 
 def test_session_dnd_mode_default():
     """Test that new sessions default to 'off' mode."""
-    from claude_remote_control.state import Session
+    from claude_mail_bridge.state import Session
 
     session = Session(
         id="session_test",
@@ -254,7 +254,7 @@ def test_session_dnd_mode_default():
 
 def test_session_dnd_modes():
     """Test all DND mode values."""
-    from claude_remote_control.state import Session
+    from claude_mail_bridge.state import Session
 
     # Test "on" mode
     session_on = Session(
@@ -304,7 +304,7 @@ def test_session_dnd_modes():
 
 def test_session_to_dict_with_dnd_mode():
     """Test that to_dict includes dnd_mode."""
-    from claude_remote_control.state import Session
+    from claude_mail_bridge.state import Session
     from datetime import timedelta
 
     dnd_until = datetime.now(timezone.utc) + timedelta(hours=1)
@@ -327,7 +327,7 @@ def test_session_to_dict_with_dnd_mode():
 
 def test_session_from_dict_with_dnd_mode():
     """Test that from_dict loads dnd_mode correctly."""
-    from claude_remote_control.state import Session
+    from claude_mail_bridge.state import Session
 
     data = {
         "id": "session_test",

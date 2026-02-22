@@ -1,6 +1,6 @@
 import pytest
 from click.testing import CliRunner
-from claude_remote_control.cli import main
+from claude_mail_bridge.cli import main
 
 
 @pytest.fixture

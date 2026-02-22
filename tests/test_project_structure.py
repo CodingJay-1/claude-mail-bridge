@@ -10,23 +10,23 @@ def test_pyproject_toml_exists():
 
 
 def test_package_dir_exists():
-    """Verify src/claude_remote_control directory exists."""
+    """Verify src/claude_mail_bridge directory exists."""
     project_root = Path(__file__).parent.parent
-    package_dir = project_root / "src" / "claude_remote_control"
-    assert package_dir.exists(), "src/claude_remote_control must exist"
+    package_dir = project_root / "src" / "claude_mail_bridge"
+    assert package_dir.exists(), "src/claude_mail_bridge must exist"
 
 
 def test_package_init_exists():
-    """Verify src/claude_remote_control/__init__.py exists."""
+    """Verify src/claude_mail_bridge/__init__.py exists."""
     project_root = Path(__file__).parent.parent
-    init_file = project_root / "src" / "claude_remote_control" / "__init__.py"
-    assert init_file.exists(), "src/claude_remote_control/__init__.py must exist"
+    init_file = project_root / "src" / "claude_mail_bridge" / "__init__.py"
+    assert init_file.exists(), "src/claude_mail_bridge/__init__.py must exist"
 
 
 def test_package_can_be_imported():
     """Verify package can be imported."""
-    import claude_remote_control
-    assert hasattr(claude_remote_control, "__version__") or True  # Just ensure import works
+    import claude_mail_bridge
+    assert hasattr(claude_mail_bridge, "__version__") or True  # Just ensure import works
 
 
 def test_gitignore_exists():

@@ -7,7 +7,7 @@ from pathlib import Path
 
 def test_send_email():
     """Test EmailSender sends email via SMTP."""
-    from claude_remote_control.email_service import EmailSender, EmailConfig
+    from claude_mail_bridge.email_service import EmailSender, EmailConfig
 
     with patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'testpass'}):
         config = EmailConfig(
@@ -34,7 +34,7 @@ def test_send_email():
 
 def test_send_email_with_threading():
     """Test EmailSender sends email with reply threading."""
-    from claude_remote_control.email_service import EmailSender, EmailConfig
+    from claude_mail_bridge.email_service import EmailSender, EmailConfig
 
     with patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'testpass'}):
         config = EmailConfig(
@@ -76,7 +76,7 @@ def test_send_email_utf8_subject_with_emoji():
     - Python 3.12 'Header' object is not subscriptable error
     - Emoji display as garbled text when SMTPUTF8 not supported by client
     """
-    from claude_remote_control.email_service import EmailSender, EmailConfig
+    from claude_mail_bridge.email_service import EmailSender, EmailConfig
 
     with patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'testpass'}):
         config = EmailConfig(
@@ -128,7 +128,7 @@ def test_send_email_utf8_subject_with_emoji():
 
 def test_fetch_replies():
     """Test EmailReceiver fetches unread replies."""
-    from claude_remote_control.email_service import EmailReceiver, EmailConfig
+    from claude_mail_bridge.email_service import EmailReceiver, EmailConfig
 
     with patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'testpass'}):
         config = EmailConfig(
@@ -142,9 +142,9 @@ def test_fetch_replies():
         # Patch in the module where IMAP4_SSL is used
         import sys
         if sys.version_info >= (3, 12):
-            target = 'claude_remote_control.email_service.imaplib.IMAP4_SSL'
+            target = 'claude_mail_bridge.email_service.imaplib.IMAP4_SSL'
         else:
-            target = 'claude_remote_control.email_service.imaplib.IMAP4_SSL'
+            target = 'claude_mail_bridge.email_service.imaplib.IMAP4_SSL'
 
         with patch(target) as mock_imap:
             mock_instance = MagicMock()
@@ -165,7 +165,7 @@ def test_fetch_replies():
 
 def test_decode_header_plain_text():
     """Test EmailReceiver decodes plain header."""
-    from claude_remote_control.email_service import EmailReceiver, EmailConfig
+    from claude_mail_bridge.email_service import EmailReceiver, EmailConfig
 
     with patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'testpass'}):
         config = EmailConfig(
@@ -184,7 +184,7 @@ def test_decode_header_plain_text():
 
 def test_decode_header_empty():
     """Test EmailReceiver handles empty header."""
-    from claude_remote_control.email_service import EmailReceiver, EmailConfig
+    from claude_mail_bridge.email_service import EmailReceiver, EmailConfig
 
     with patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'testpass'}):
         config = EmailConfig(
@@ -203,7 +203,7 @@ def test_decode_header_empty():
 
 def test_parse_email_message():
     """Test EmailReceiver parses email message."""
-    from claude_remote_control.email_service import EmailReceiver, EmailConfig
+    from claude_mail_bridge.email_service import EmailReceiver, EmailConfig
     from email.message import EmailMessage
 
     with patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'testpass'}):
@@ -233,7 +233,7 @@ def test_parse_email_message():
 
 def test_get_text_body_plain():
     """Test EmailReceiver extracts plain text body."""
-    from claude_remote_control.email_service import EmailReceiver, EmailConfig
+    from claude_mail_bridge.email_service import EmailReceiver, EmailConfig
     from email.message import EmailMessage
 
     with patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'testpass'}):
@@ -256,7 +256,7 @@ def test_get_text_body_plain():
 
 import pytest
 from unittest.mock import patch, AsyncMock
-from claude_remote_control.assets.mcps.email_system.mcp import _EmailFormatter, _send_email_and_wait
+from claude_mail_bridge.assets.mcps.email_system.mcp import _EmailFormatter, _send_email_and_wait
 
 
 class TestEmailFormatter:
@@ -331,7 +331,7 @@ class TestEmailReceiverSeenFlag:
 
     def test_no_auto_mark_as_seen_after_parse(self, mock_imap):
         """Test that emails are NOT auto-marked as SEEN (PEEK mode)."""
-        from claude_remote_control.email_service import EmailReceiver, EmailConfig
+        from claude_mail_bridge.email_service import EmailReceiver, EmailConfig
 
         with patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'testpass'}):
             config = EmailConfig(
@@ -364,7 +364,7 @@ class TestEmailReceiverSeenFlag:
 
     def test_no_seen_flag_on_parse_failure(self, mock_imap):
         """Test that SEEN flag is not set when email parsing fails."""
-        from claude_remote_control.email_service import EmailReceiver, EmailConfig
+        from claude_mail_bridge.email_service import EmailReceiver, EmailConfig
 
         with patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'testpass'}):
             config = EmailConfig(
@@ -398,7 +398,7 @@ class TestEmailReceiverPeekMode:
 
     def test_uses_peek_mode_not_regular_fetch(self, mock_imap):
         """Test that fetch uses BODY.PEEK[] instead of RFC822."""
-        from claude_remote_control.email_service import EmailReceiver, EmailConfig
+        from claude_mail_bridge.email_service import EmailReceiver, EmailConfig
 
         with patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'testpass'}):
             config = EmailConfig(
@@ -428,7 +428,7 @@ class TestEmailReceiverPeekMode:
 
     def test_returns_message_number_for_manual_marking(self, mock_imap):
         """Test that replies include message_num for caller to mark as read."""
-        from claude_remote_control.email_service import EmailReceiver, EmailConfig
+        from claude_mail_bridge.email_service import EmailReceiver, EmailConfig
 
         with patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'testpass'}):
             config = EmailConfig(
@@ -459,7 +459,7 @@ class TestEmailReceiverPeekMode:
 
     def test_does_not_auto_mark_as_seen(self, mock_imap):
         """Test that fetch_unread_replies does NOT automatically mark emails as SEEN."""
-        from claude_remote_control.email_service import EmailReceiver, EmailConfig
+        from claude_mail_bridge.email_service import EmailReceiver, EmailConfig
 
         with patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'testpass'}):
             config = EmailConfig(
@@ -544,7 +544,7 @@ class TestEmailReceiverMarkAsSeen:
 
     def test_mark_as_seen_calls_store(self, mock_imap):
         """Test that mark_as_seen calls IMAP store with correct flags."""
-        from claude_remote_control.email_service import EmailReceiver, EmailConfig
+        from claude_mail_bridge.email_service import EmailReceiver, EmailConfig
 
         with patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'testpass'}):
             config = EmailConfig(
@@ -571,7 +571,7 @@ class TestEmailReceiverMarkAsSeen:
 
     def test_mark_as_seen_handles_multiple_messages(self, mock_imap):
         """Test marking multiple messages as seen."""
-        from claude_remote_control.email_service import EmailReceiver, EmailConfig
+        from claude_mail_bridge.email_service import EmailReceiver, EmailConfig
 
         with patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'testpass'}):
             config = EmailConfig(
@@ -601,7 +601,7 @@ class TestAskTeammates:
     @pytest.mark.asyncio
     async def test_invalid_type_raises_error(self):
         """Test that invalid type raises ValueError."""
-        from claude_remote_control.assets.mcps.email_system.mcp import _send_teammates_email
+        from claude_mail_bridge.assets.mcps.email_system.mcp import _send_teammates_email
         with pytest.raises(ValueError, match='type must be "question" or "conclusion"'):
             await _send_teammates_email(
                 to="teammate@example.com",
@@ -614,7 +614,7 @@ class TestAskTeammates:
     @pytest.mark.asyncio
     async def test_missing_to_raises_error(self):
         """Test that missing to raises TypeError."""
-        from claude_remote_control.assets.mcps.email_system.mcp import _send_teammates_email
+        from claude_mail_bridge.assets.mcps.email_system.mcp import _send_teammates_email
         with pytest.raises(TypeError):
             await _send_teammates_email(
                 subject="Test",
@@ -626,7 +626,7 @@ class TestAskTeammates:
     @pytest.mark.asyncio
     async def test_missing_title_raises_error(self):
         """Test that missing title raises TypeError."""
-        from claude_remote_control.assets.mcps.email_system.mcp import _send_teammates_email
+        from claude_mail_bridge.assets.mcps.email_system.mcp import _send_teammates_email
         with pytest.raises(TypeError):
             await _send_teammates_email(
                 to="teammate@example.com",
@@ -638,7 +638,7 @@ class TestAskTeammates:
     @pytest.mark.asyncio
     async def test_missing_background_raises_error(self):
         """Test that missing background raises TypeError."""
-        from claude_remote_control.assets.mcps.email_system.mcp import _send_teammates_email
+        from claude_mail_bridge.assets.mcps.email_system.mcp import _send_teammates_email
         with pytest.raises(TypeError):
             await _send_teammates_email(
                 to="teammate@example.com",
@@ -650,7 +650,7 @@ class TestAskTeammates:
     @pytest.mark.asyncio
     async def test_missing_content_raises_error(self):
         """Test that missing content raises TypeError."""
-        from claude_remote_control.assets.mcps.email_system.mcp import _send_teammates_email
+        from claude_mail_bridge.assets.mcps.email_system.mcp import _send_teammates_email
         with pytest.raises(TypeError):
             await _send_teammates_email(
                 to="teammate@example.com",
@@ -662,7 +662,7 @@ class TestAskTeammates:
     @pytest.mark.asyncio
     async def test_missing_type_raises_error(self):
         """Test that missing type raises TypeError."""
-        from claude_remote_control.assets.mcps.email_system.mcp import _send_teammates_email
+        from claude_mail_bridge.assets.mcps.email_system.mcp import _send_teammates_email
         with pytest.raises(TypeError):
             await _send_teammates_email(
                 to="teammate@example.com",
@@ -677,7 +677,7 @@ class TestEmailSenderAttachments:
 
     def test_send_email_with_single_attachment(self):
         """Test EmailSender sends email with a single attachment."""
-        from claude_remote_control.email_service import EmailSender, EmailConfig
+        from claude_mail_bridge.email_service import EmailSender, EmailConfig
         import tempfile
 
         with patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'testpass'}):
@@ -721,7 +721,7 @@ class TestEmailSenderAttachments:
 
     def test_send_email_with_multiple_attachments(self):
         """Test EmailSender sends email with multiple attachments."""
-        from claude_remote_control.email_service import EmailSender, EmailConfig
+        from claude_mail_bridge.email_service import EmailSender, EmailConfig
         import tempfile
 
         with patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'testpass'}):
@@ -770,7 +770,7 @@ class TestEmailSenderAttachments:
 
     def test_send_email_without_attachments_unchanged(self):
         """Test that emails without attachments work as before."""
-        from claude_remote_control.email_service import EmailSender, EmailConfig
+        from claude_mail_bridge.email_service import EmailSender, EmailConfig
 
         with patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'testpass'}):
             config = EmailConfig(

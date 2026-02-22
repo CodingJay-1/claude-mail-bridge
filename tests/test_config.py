@@ -8,7 +8,7 @@ from unittest import mock
 
 def test_config_teammates_mail_list_default():
     """Test that Config has teammates_mail_list field with default empty list."""
-    from claude_remote_control.config import Config, EmailConfig
+    from claude_mail_bridge.config import Config, EmailConfig
     with mock.patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'test_password'}):
         config = Config(
             email=EmailConfig(
@@ -25,7 +25,7 @@ def test_config_teammates_mail_list_default():
 
 def test_get_config_path():
     """Test getting default config path."""
-    from claude_remote_control.config import get_config_path
+    from claude_mail_bridge.config import get_config_path
     path = get_config_path()
     assert str(path).endswith(".claude-remote-control/config.json")
     assert path.expanduser().parent.name == ".claude-remote-control"
@@ -48,7 +48,7 @@ def test_load_config_from_file():
     with tempfile.NamedTemporaryFile(mode='w', suffix='.json', delete=False) as f:
         json.dump(config_data, f)
         f.flush()
-        from claude_remote_control.config import load_config
+        from claude_mail_bridge.config import load_config
         with mock.patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'test_auth_code'}):
             config = load_config(Path(f.name))
 
@@ -64,7 +64,7 @@ def test_load_config_from_file():
 
 def test_config_teammates_mail_list_from_dict():
     """Test loading teammates_mail_list from dict."""
-    from claude_remote_control.config import Config
+    from claude_mail_bridge.config import Config
     config_data = {
         "crc_email": {
             "smtp_host": "smtp.example.com",
@@ -82,7 +82,7 @@ def test_config_teammates_mail_list_from_dict():
 
 def test_config_teammates_mail_list_default_from_dict():
     """Test that teammates_mail_list defaults to empty list when not in dict."""
-    from claude_remote_control.config import Config
+    from claude_mail_bridge.config import Config
     config_data = {
         "crc_email": {
             "smtp_host": "smtp.example.com",
@@ -99,7 +99,7 @@ def test_config_teammates_mail_list_default_from_dict():
 
 def test_config_receiver_alias_field():
     """Test that Config has receiver_alias field with default empty string."""
-    from claude_remote_control.config import Config, EmailConfig
+    from claude_mail_bridge.config import Config, EmailConfig
     with mock.patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'test_password'}):
         config = Config(
             email=EmailConfig(
@@ -116,7 +116,7 @@ def test_config_receiver_alias_field():
 
 def test_config_receiver_alias_from_dict():
     """Test loading receiver_alias from dict."""
-    from claude_remote_control.config import Config
+    from claude_mail_bridge.config import Config
     config_data = {
         "crc_email": {
             "smtp_host": "smtp.example.com",
@@ -134,7 +134,7 @@ def test_config_receiver_alias_from_dict():
 
 def test_config_receiver_alias_default_from_dict():
     """Test that receiver_alias defaults to empty string when not in dict."""
-    from claude_remote_control.config import Config
+    from claude_mail_bridge.config import Config
     config_data = {
         "crc_email": {
             "smtp_host": "smtp.example.com",
@@ -167,7 +167,7 @@ def test_load_config_with_receiver_alias():
     with tempfile.NamedTemporaryFile(mode='w', suffix='.json', delete=False) as f:
         json.dump(config_data, f)
         f.flush()
-        from claude_remote_control.config import load_config
+        from claude_mail_bridge.config import load_config
         with mock.patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'test_auth_code'}):
             config = load_config(Path(f.name))
 
@@ -184,7 +184,7 @@ def test_load_config_with_receiver_alias():
 
 def test_email_password_from_env():
     """Test that password is read from environment variable."""
-    from claude_remote_control.config import EmailConfig
+    from claude_mail_bridge.config import EmailConfig
 
     # Test with env var set
     with mock.patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'my_secret_password'}):
@@ -200,7 +200,7 @@ def test_email_password_from_env():
 
 def test_email_password_missing_env():
     """Test that missing env var raises ValueError."""
-    from claude_remote_control.config import EmailConfig
+    from claude_mail_bridge.config import EmailConfig
 
     # Test with env var not set
     with mock.patch.dict(os.environ, {}, clear=True):

@@ -8,11 +8,11 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
-from claude_remote_control.config import load_config, get_config_path
-from claude_remote_control.state import Session, StateManager
-from claude_remote_control.email_service import EmailSender
-from claude_remote_control.tmux_controller import TmuxController
-from claude_remote_control.paths import SESSION_START_LOG, ensure_dirs
+from claude_mail_bridge.config import load_config, get_config_path
+from claude_mail_bridge.state import Session, StateManager
+from claude_mail_bridge.email_service import EmailSender
+from claude_mail_bridge.tmux_controller import TmuxController
+from claude_mail_bridge.paths import SESSION_START_LOG, ensure_dirs
 
 
 def main():

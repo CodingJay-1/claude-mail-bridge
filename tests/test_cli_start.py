@@ -28,7 +28,7 @@ import signal
 def count_daemon_processes():
     """Count the number of running daemon processes."""
     result = subprocess.run(
-        ['pgrep', '-f', 'claude_remote_control.cli.*_run_daemon'],
+        ['pgrep', '-f', 'claude_mail_bridge.cli.*_run_daemon'],
         capture_output=True, text=True
     )
     if result.returncode != 0 or not result.stdout.strip():
@@ -39,7 +39,7 @@ def count_daemon_processes():
 
 def kill_all_daemons():
     """Kill all daemon processes."""
-    subprocess.run(['pkill', '-9', '-f', 'claude_remote_control.cli.*_run_daemon'],
+    subprocess.run(['pkill', '-9', '-f', 'claude_mail_bridge.cli.*_run_daemon'],
                    capture_output=True)
     time.sleep(2)
 

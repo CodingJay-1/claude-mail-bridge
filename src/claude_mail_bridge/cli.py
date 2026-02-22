@@ -219,8 +219,8 @@ def _install_mcps():
             click.echo(f"  → Registering {mcp_dir.name}...")
 
             # Register with Claude Code using module syntax to handle relative imports:
-            # claude mcp add <name> -- python -m claude_remote_control.assets.mcps.<name>.mcp
-            module_name = f"claude_remote_control.assets.mcps.{mcp_dir.name}.mcp"
+            # claude mcp add <name> -- python -m claude_mail_bridge.assets.mcps.<name>.mcp
+            module_name = f"claude_mail_bridge.assets.mcps.{mcp_dir.name}.mcp"
             result = subprocess.run(
                 ["claude", "mcp", "add", "--scope", "user", mcp_dir.name, "--", "python", "-m", module_name],
                 capture_output=True,
@@ -329,7 +329,7 @@ def start():
 
     # Kill any existing daemon processes first (one user = one daemon)
     result = subprocess.run(
-        ['pgrep', '-f', 'claude_remote_control.cli.*_run_daemon'],
+        ['pgrep', '-f', 'claude_mail_bridge.cli.*_run_daemon'],
         capture_output=True, text=True
     )
     if result.returncode == 0 and result.stdout.strip():
@@ -337,16 +337,16 @@ def start():
         click.echo(f"Stopping existing daemon(s): {', '.join(old_pids)}")
 
         # Try SIGTERM first
-        subprocess.run(['pkill', '-f', 'claude_remote_control.cli.*_run_daemon'], capture_output=True)
+        subprocess.run(['pkill', '-f', 'claude_mail_bridge.cli.*_run_daemon'], capture_output=True)
         time.sleep(1)
 
         # Check if still running, force kill if needed
         result = subprocess.run(
-            ['pgrep', '-f', 'claude_remote_control.cli.*_run_daemon'],
+            ['pgrep', '-f', 'claude_mail_bridge.cli.*_run_daemon'],
             capture_output=True, text=True
         )
         if result.returncode == 0 and result.stdout.strip():
-            subprocess.run(['pkill', '-9', '-f', 'claude_remote_control.cli.*_run_daemon'], capture_output=True)
+            subprocess.run(['pkill', '-9', '-f', 'claude_mail_bridge.cli.*_run_daemon'], capture_output=True)
             time.sleep(0.5)
 
         click.echo("✓ Old daemon(s) stopped")
@@ -355,7 +355,7 @@ def start():
 
     # Start daemon in background
     proc = subprocess.Popen(
-        [sys.executable, '-m', 'claude_remote_control.cli', '_run_daemon'],
+        [sys.executable, '-m', 'claude_mail_bridge.cli', '_run_daemon'],
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
         start_new_session=True,
@@ -365,7 +365,7 @@ def start():
 
     # Verify daemon started
     result = subprocess.run(
-        ['pgrep', '-f', 'claude_remote_control.cli.*_run_daemon'],
+        ['pgrep', '-f', 'claude_mail_bridge.cli.*_run_daemon'],
         capture_output=True, text=True
     )
     if result.returncode == 0 and result.stdout.strip():
@@ -404,7 +404,7 @@ def stop():
 
     # Check if daemon is running (match only actual daemon process)
     result = subprocess.run(
-        ['pgrep', '-f', 'claude_remote_control.cli.*_run_daemon'],
+        ['pgrep', '-f', 'claude_mail_bridge.cli.*_run_daemon'],
         capture_output=True, text=True
     )
 
@@ -417,24 +417,24 @@ def stop():
 
     # Try SIGTERM first
     try:
-        subprocess.run(['pkill', '-f', 'claude_remote_control.cli.*_run_daemon'], capture_output=True)
+        subprocess.run(['pkill', '-f', 'claude_mail_bridge.cli.*_run_daemon'], capture_output=True)
         time.sleep(1)
 
         # Check if still running
         result = subprocess.run(
-            ['pgrep', '-f', 'claude_remote_control.cli.*_run_daemon'],
+            ['pgrep', '-f', 'claude_mail_bridge.cli.*_run_daemon'],
             capture_output=True, text=True
         )
 
         if result.returncode == 0 and result.stdout.strip():
             # Force kill with SIGKILL
             click.echo("Process not responding, force killing...")
-            subprocess.run(['pkill', '-9', '-f', 'claude_remote_control.cli.*_run_daemon'], capture_output=True)
+            subprocess.run(['pkill', '-9', '-f', 'claude_mail_bridge.cli.*_run_daemon'], capture_output=True)
             time.sleep(1)
 
             # Final check
             result = subprocess.run(
-                ['pgrep', '-f', 'claude_remote_control.cli.*_run_daemon'],
+                ['pgrep', '-f', 'claude_mail_bridge.cli.*_run_daemon'],
                 capture_output=True, text=True
             )
 

@@ -1,13 +1,13 @@
 """Tests for presence_system MCP server."""
 import pytest
 from unittest.mock import Mock, patch, MagicMock
-from claude_remote_control.assets.mcps.presence_system.mcp import get_presence, set_presence
+from claude_mail_bridge.assets.mcps.presence_system.mcp import get_presence, set_presence
 
 
 class TestGetPresence:
     """Test get_presence function with and without init skill invoked."""
 
-    @patch('claude_remote_control.assets.mcps.presence_system.mcp.PresenceManager')
+    @patch('claude_mail_bridge.assets.mcps.presence_system.mcp.PresenceManager')
     def test_get_presence_no_init_skill_invoked(self, mock_presence_manager):
         """Test that get_presence raises RuntimeError when _init_skill_invoked is False."""
         # Access the underlying function from the FastMCP FunctionTool
@@ -25,7 +25,7 @@ class TestGetPresence:
         # Ensure get_mode was not called
         mock_manager.get_mode.assert_not_called()
 
-    @patch('claude_remote_control.assets.mcps.presence_system.mcp.PresenceManager')
+    @patch('claude_mail_bridge.assets.mcps.presence_system.mcp.PresenceManager')
     def test_get_presence_with_init_skill_invoked(self, mock_presence_manager):
         """Test that get_presence returns correct status when _init_skill_invoked is True."""
         # Access the underlying function from the FastMCP FunctionTool
@@ -47,7 +47,7 @@ class TestGetPresence:
 class TestSetPresence:
     """Test set_presence function with and without init skill invoked."""
 
-    @patch('claude_remote_control.assets.mcps.presence_system.mcp.PresenceManager')
+    @patch('claude_mail_bridge.assets.mcps.presence_system.mcp.PresenceManager')
     def test_set_presence_no_init_skill_invoked(self, mock_presence_manager):
         """Test that set_presence raises RuntimeError when _init_skill_invoked is False."""
         # Access the underlying function from the FastMCP FunctionTool
@@ -64,7 +64,7 @@ class TestSetPresence:
         # Ensure set_mode was not called
         mock_manager.set_mode.assert_not_called()
 
-    @patch('claude_remote_control.assets.mcps.presence_system.mcp.PresenceManager')
+    @patch('claude_mail_bridge.assets.mcps.presence_system.mcp.PresenceManager')
     def test_set_presence_with_init_skill_invoked(self, mock_presence_manager):
         """Test that set_presence works correctly when _init_skill_invoked is True."""
         # Access the underlying function from the FastMCP FunctionTool

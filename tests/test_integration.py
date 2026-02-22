@@ -7,10 +7,10 @@ from datetime import datetime, timezone
 from unittest.mock import patch, MagicMock
 import pytest
 
-from claude_remote_control.config import Config, EmailConfig
-from claude_remote_control.state import StateManager, Session, PermissionRequest
-from claude_remote_control.daemon import Daemon
-from claude_remote_control.danger import is_dangerous_command
+from claude_mail_bridge.config import Config, EmailConfig
+from claude_mail_bridge.state import StateManager, Session, PermissionRequest
+from claude_mail_bridge.daemon import Daemon
+from claude_mail_bridge.danger import is_dangerous_command
 
 
 @pytest.fixture
@@ -124,7 +124,7 @@ def test_daemon_integration_with_state():
 
 def test_email_config_integration():
     """Test EmailConfig integration with EmailSender."""
-    from claude_remote_control.email_service import EmailSender
+    from claude_mail_bridge.email_service import EmailSender
 
     with tempfile.TemporaryDirectory() as tmpdir:
         with patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'testpass'}):

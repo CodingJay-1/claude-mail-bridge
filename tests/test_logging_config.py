@@ -6,7 +6,7 @@ from pathlib import Path
 
 def test_setup_logger_creates_file():
     """Test that setup_logger creates log file and writes to it."""
-    from claude_remote_control.logging_config import setup_logger
+    from claude_mail_bridge.logging_config import setup_logger
 
     with tempfile.TemporaryDirectory() as tmpdir:
         log_path = Path(tmpdir) / "test.log"
