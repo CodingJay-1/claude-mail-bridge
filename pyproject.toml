@@ -1,7 +1,7 @@
 [project]
-name = "claude-remote-control"
+name = "claude-mail-bridge"
 dynamic = ["version"]
-description = "Remote control service for Claude Code via email"
+description = "Mail bridge for Claude Code via email"
 requires-python = ">=3.9"
 dependencies = [
     "click>=8.0",
@@ -9,7 +9,7 @@ dependencies = [
 ]
 
 [project.scripts]
-claude-remote-control = "claude_remote_control.cli:main"
+claude-mail-bridge = "claude_mail_bridge.cli:main"
 
 [build-system]
 requires = ["setuptools>=68", "wheel"]
@@ -19,7 +19,7 @@ build-backend = "setuptools.build_meta"
 where = ["src"]
 
 [tool.setuptools.dynamic]
-version = {attr = "claude_remote_control.__version__"}
+version = {attr = "claude_mail_bridge.__version__"}
 
 [tool.setuptools.package-data]
-claude_remote_control = ["assets/**/*"]
+claude_mail_bridge = ["assets/**/*"]
