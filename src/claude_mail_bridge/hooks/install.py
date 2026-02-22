@@ -62,6 +62,19 @@ def install_hooks():
     with open(settings_path, 'w') as f:
         json.dump(settings, f, indent=2)
 
+    # Ensure hook scripts have execute permissions
+    # Setuptools doesn't preserve permissions for package files, so we need to set them here
+    hook_scripts = [
+        hooks_dir / "session_start.py",
+        hooks_dir / "permission_request.py",
+        hooks_dir / "stop.py"
+    ]
+    for script in hook_scripts:
+        if script.exists():
+            current_mode = script.stat().st_mode
+            script.chmod(current_mode | 0o111)  # Add execute for all (user/group/others)
+            print(f"  + Set execute permission: {script.name}")
+
     print(f"Hooks installed to {settings_path}")
     return settings_path
 

@@ -1,0 +1,7 @@
+# Include package data
+recursive-include src/claude_mail_bridge/assets *.json *.md
+
+# Preserve execute permissions for hook scripts
+# Note: setuptools may not preserve permissions during install,
+# so install_hooks() also sets them explicitly
+include src/claude_mail_bridge/hooks/*.py
