@@ -1,9 +1,9 @@
 ---
-name: claude-remote-control-wakeup
+name: claude-mail-bridge-wakeup
 description: Use when AI receives messages starting with `[Remote System : type]`. Provides guidelines for handling system wake-up messages and email communication.
 ---
 
-# Claude Remote Control Wake-up Response Guidelines
+# Claude Mail Bridge Wake-up Response Guidelines
 
 ## Overview
 
@@ -49,7 +49,7 @@ mcp__email_system__mail_user_and_wait(
 )
 ```
 
-For detailed parameter documentation and usage examples, use `/claude-remote-control-init`.
+For detailed parameter documentation and usage examples, use `/claude-mail-bridge-init`.
 
 ## Notes
 

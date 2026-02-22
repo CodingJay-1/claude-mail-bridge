@@ -1,9 +1,9 @@
 ---
-name: claude-remote-control-team_rules
+name: claude-mail-bridge-team_rules
 description: Use when operations involve emailing teammates (mail_teammates MCP tool). Defines strict privacy rules for team communication.
 ---
 
-# Claude Remote Control Team Rules
+# Claude Mail Bridge Team Rules
 
 ## Overview
 
