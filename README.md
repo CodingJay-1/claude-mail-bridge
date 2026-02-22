@@ -60,6 +60,23 @@ CMB works anywhere you have email access - on a plane, in a subway, or just with
 pip install claude-mail-bridge
 ```
 
+### Manual Install from GitHub
+
+If you prefer to install from the source code:
+
+```bash
+# Clone the repository
+git clone https://github.com/CodingJay-1/claude-mail-bridge.git
+cd claude-mail-bridge
+
+# Build the package
+pip install build
+python -m build
+
+# Install the built wheel
+pip install dist/claude_mail_bridge-*.whl
+```
+
 ### 2. Set Environment Variable
 
 SMTP password is configured via environment variable for security:
