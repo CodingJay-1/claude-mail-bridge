@@ -97,7 +97,7 @@ def main():
         )
 
         # Send notification email
-        body = f"""[CMB] Session started #{session_id}"""
+        body = f"""[CMB] Session started #{session_id}
 
 Session ID: {session_id}
 Project: {project_name}
