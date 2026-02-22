@@ -40,3 +40,14 @@ reference/
 # Claude Remote Control runtime files
 # (users should not commit these)
 .claude-remote-control/
+
+# Internal development files
+TODO.md
+claude.md
+rebuild.sh
+RELEASE_NOTES_*.md
+
+# Internal documentation
+docs/bugs/
+docs/plans/
+docs/archive/
