@@ -3,7 +3,10 @@ import asyncio
 import os
 import uuid
 import time
+import subprocess
+from datetime import datetime
 from dataclasses import dataclass
+from pathlib import Path
 from fastmcp import FastMCP
 from ....config import load_config, get_config_path
 from ....email_service import EmailSender, EmailReceiver
@@ -22,11 +25,75 @@ def _generate_ticket_id() -> str:
     return f"ticket_{uuid.uuid4().hex[:8]}"
 
 
+def _get_session_info() -> dict[str, str | None]:
+    """Get session information for email header.
+
+    Returns:
+        Dictionary with session_id, project, branch, working_dir, started_at
+    """
+    info = {
+        "session_id": os.environ.get("CLAUDE_SESSION_ID"),
+        "project": None,
+        "branch": None,
+        "working_dir": os.getcwd(),
+        "started_at": None,
+    }
+
+    # Get project and branch from git if in a git repo
+    try:
+        # Get project name (from remote or directory)
+        result = subprocess.run(
+            ["git", "remote", "get-url", "origin"],
+            capture_output=True,
+            text=True,
+            cwd=info["working_dir"]
+        )
+        if result.returncode == 0:
+            url = result.stdout.strip()
+            # Extract project name from URL
+            if url:
+                project_name = Path(url).stem
+                if project_name.endswith(".git"):
+                    project_name = project_name[:-4]
+                info["project"] = project_name
+
+        # Get branch name
+        result = subprocess.run(
+            ["git", "branch", "--show-current"],
+            capture_output=True,
+            text=True,
+            cwd=info["working_dir"]
+        )
+        if result.returncode == 0:
+            info["branch"] = result.stdout.strip()
+
+    except (subprocess.SubprocessError, FileNotFoundError):
+        pass
+
+    # Get session started time from CLAUDE_SESSION_STARTED
+    started_at = os.environ.get("CLAUDE_SESSION_STARTED")
+    if started_at:
+        try:
+            # Parse the timestamp and format it
+            ts = int(started_at)
+            dt = datetime.fromtimestamp(ts)
+            info["started_at"] = dt.strftime("%Y-%m-%d %H:%M:%S")
+        except (ValueError, TypeError):
+            pass
+
+    return info
+
+
 @dataclass
 class _EmailFormatter:
     """Formats emails for MCP communication."""
     machine_name: str
     tmux_session: str
+    session_id: str | None = None
+    project: str | None = None
+    branch: str | None = None
+    working_dir: str | None = None
+    started_at: str | None = None
 
     def format_subject(
         self,
@@ -80,6 +147,25 @@ class _EmailFormatter:
         type_emoji = "❓" if type == "question" else "🏁"
         type_label = "Question" if type == "question" else "Conclusion"
 
+        # Build session info section
+        session_parts = []
+        if self.session_id:
+            session_parts.append(f"Session ID: {self.session_id}")
+        if self.project:
+            session_parts.append(f"Project: {self.project}")
+        if self.branch:
+            session_parts.append(f"Branch: {self.branch}")
+        if self.working_dir:
+            session_parts.append(f"Working directory: {self.working_dir}")
+        if self.tmux_session:
+            session_parts.append(f"tmux session: {self.tmux_session}")
+        if self.started_at:
+            session_parts.append(f"Started at: {self.started_at}")
+
+        session_info = ""
+        if session_parts:
+            session_info = "🖼️ " + "\n🖼️ ".join(session_parts) + "\n\n"
+
         # Determine footer based on type and timeout
         if type == "question":
             footer = "Please reply directly to this email. Your response will be automatically forwarded to Claude."
@@ -90,7 +176,7 @@ class _EmailFormatter:
             # Regular conclusion email
             footer = "This is a notification email. Reply is not necessary, but your response will be automatically forwarded to Claude."
 
-        return f"""📝 Background
+        return f"""{session_info}📝 Background
 {background}
 
 {type_emoji} {type_label}
@@ -155,13 +241,21 @@ async def _send_email_and_wait(
     config = load_config(config_path)
     tmux = TmuxController()
 
+    # Get session info
+    session_info = _get_session_info()
+
     # Generate ticket
     ticket_id = _generate_ticket_id()
 
     # Format email
     formatter = _EmailFormatter(
         machine_name=config.machine_name or "unknown",
-        tmux_session=tmux.get_current_session() or "unknown"
+        tmux_session=tmux.get_current_session() or "unknown",
+        session_id=session_info["session_id"],
+        project=session_info["project"],
+        branch=session_info["branch"],
+        working_dir=session_info["working_dir"],
+        started_at=session_info["started_at"]
     )
 
     subject = formatter.format_subject(ticket_id, subject, type, is_teammate=False)
