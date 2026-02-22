@@ -668,7 +668,7 @@ tmux capture-pane -t {session} -p -S -100            # 获取更多内容用于�
 
 ```json
 {
-  "email": {
+  "crc_email": {
     "smtp_host": "smtp.qq.com",
     "smtp_port": 465,
     "imap_host": "imap.qq.com",

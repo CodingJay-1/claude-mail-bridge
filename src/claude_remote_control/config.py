@@ -46,8 +46,7 @@ class Config:
 
     @classmethod
     def from_dict(cls, data: dict) -> "Config":
-        # Support both "crc_email" (new) and "email" (legacy) keys
-        email_data = data.get("crc_email") or data["email"]
+        email_data = data["crc_email"]
         email = EmailConfig(
             smtp_host=email_data["smtp_host"],
             smtp_port=email_data["smtp_port"],

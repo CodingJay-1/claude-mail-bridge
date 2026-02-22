@@ -160,7 +160,7 @@ def _save_config(config_path: Path, config):
     """Save config to file."""
     with open(config_path, 'w') as f:
         json.dump({
-            "email": {
+            "crc_email": {
                 "smtp_host": config.email.smtp_host,
                 "smtp_port": config.email.smtp_port,
                 "imap_host": config.email.imap_host,

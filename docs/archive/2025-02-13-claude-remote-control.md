@@ -91,7 +91,7 @@ from claude_remote_control.config import Config, load_config
 
 def test_load_config_from_file():
     config_data = {
-        "email": {
+        "crc_email": {
             "smtp_host": "smtp.qq.com",
             "smtp_port": 465,
             "imap_host": "imap.qq.com",
@@ -2078,7 +2078,7 @@ def setup():
     config_path.parent.mkdir(parents=True, exist_ok=True)
     with open(config_path, 'w') as f:
         json.dump({
-            "email": {
+            "crc_email": {
                 "smtp_host": config.email.smtp_host,
                 "smtp_port": config.email.smtp_port,
                 "imap_host": config.email.imap_host,

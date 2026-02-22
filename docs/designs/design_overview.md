@@ -356,7 +356,7 @@ send-keys        (非阻塞时)      [Remote System]...
 
 ```json
 {
-  "email": {
+  "crc_email": {
     "smtp_host": "smtp.qq.com",
     "smtp_port": 465,
     "imap_host": "imap.qq.com",

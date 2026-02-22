@@ -34,7 +34,7 @@ def test_get_config_path():
 def test_load_config_from_file():
     """Test loading config from JSON file."""
     config_data = {
-        "email": {
+        "crc_email": {
             "smtp_host": "smtp.qq.com",
             "smtp_port": 465,
             "imap_host": "imap.qq.com",
@@ -62,40 +62,11 @@ def test_load_config_from_file():
             assert config.poll_interval == 30
 
 
-def test_load_config_from_file_with_crc_email_key():
-    """Test loading config from JSON file with new crc_email key."""
-    config_data = {
-        "crc_email": {
-            "smtp_host": "smtp.qq.com",
-            "smtp_port": 465,
-            "imap_host": "imap.qq.com",
-            "imap_port": 993,
-            "user": "test@qq.com"
-        },
-        "receiver_email": "user@example.com",
-        "poll_interval": 30
-    }
-
-    with tempfile.NamedTemporaryFile(mode='w', suffix='.json', delete=False) as f:
-        json.dump(config_data, f)
-        f.flush()
-        from claude_remote_control.config import load_config
-        with mock.patch.dict(os.environ, {'CRC_SMTP_PASSWORD': 'test_auth_code'}):
-            config = load_config(Path(f.name))
-
-            assert config.email.smtp_host == "smtp.qq.com"
-            assert config.email.smtp_port == 465
-            assert config.email.imap_host == "imap.qq.com"
-            assert config.email.imap_port == 993
-            assert config.email.user == "test@qq.com"
-            assert config.email.password == "test_auth_code"
-
-
 def test_config_teammates_mail_list_from_dict():
     """Test loading teammates_mail_list from dict."""
     from claude_remote_control.config import Config
     config_data = {
-        "email": {
+        "crc_email": {
             "smtp_host": "smtp.example.com",
             "smtp_port": 465,
             "imap_host": "imap.example.com",
@@ -113,7 +84,7 @@ def test_config_teammates_mail_list_default_from_dict():
     """Test that teammates_mail_list defaults to empty list when not in dict."""
     from claude_remote_control.config import Config
     config_data = {
-        "email": {
+        "crc_email": {
             "smtp_host": "smtp.example.com",
             "smtp_port": 465,
             "imap_host": "imap.example.com",
@@ -147,7 +118,7 @@ def test_config_receiver_alias_from_dict():
     """Test loading receiver_alias from dict."""
     from claude_remote_control.config import Config
     config_data = {
-        "email": {
+        "crc_email": {
             "smtp_host": "smtp.example.com",
             "smtp_port": 465,
             "imap_host": "imap.example.com",
@@ -165,7 +136,7 @@ def test_config_receiver_alias_default_from_dict():
     """Test that receiver_alias defaults to empty string when not in dict."""
     from claude_remote_control.config import Config
     config_data = {
-        "email": {
+        "crc_email": {
             "smtp_host": "smtp.example.com",
             "smtp_port": 465,
             "imap_host": "imap.example.com",
@@ -181,7 +152,7 @@ def test_config_receiver_alias_default_from_dict():
 def test_load_config_with_receiver_alias():
     """Test loading config from JSON file with receiver_alias."""
     config_data = {
-        "email": {
+        "crc_email": {
             "smtp_host": "smtp.qq.com",
             "smtp_port": 465,
             "imap_host": "imap.qq.com",

@@ -11,7 +11,7 @@ from claude_remote_control.config import load_config
 def _create_test_config(config_dir: Path) -> Path:
     """Helper to create a test config file."""
     config = {
-        "email": {
+        "crc_email": {
             "smtp_host": "smtp.example.com",
             "smtp_port": 465,
             "imap_host": "imap.example.com",

@@ -140,7 +140,7 @@ Requires email approval:
 #### Configuration Format
 ```json
 {
-  "email": {
+  "crc_email": {
     "smtp_host": "smtp.qq.com",
     "smtp_port": 465,
     "imap_host": "imap.qq.com",
