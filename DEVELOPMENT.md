@@ -1,88 +1,88 @@
-# Claude Mail Bridge - 开发文档
+# Claude Mail Bridge - Development Guide
 
-本文档面向开发者，介绍项目架构、开发环境、测试和贡献指南。
+This document is for developers, covering project architecture, development environment, testing, and contribution guidelines.
 
-## 架构设计
+## Architecture
 
-### 整体架构
+### Overall Architecture
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
-│                    Claude Code (tmux/终端)                    │
+│                    Claude Code (tmux/terminal)            │
 │                                                              │
 │  ┌─────────────┐  ┌─────────────┐  ┌─────────────┐          │
 │  │   Skills    │  │  MCP Tools  │  │   Hooks     │          │
-│  │  (行为指南)  │  │ (邮件/状态)  │  │ (事件钩子)  │          │
+│  │  (Behavior)  │  │ (email/state)  │  (Event hooks)  │          │
 │  └─────────────┘  └─────────────┘  └─────────────┘          │
 └─────────────────────────────────────────────────────────────┘
                            │
-                    邮件通信 / 状态文件
+                    Email communication / state files
                            ↓
 ┌─────────────────────────────────────────────────────────────┐
-│                   Daemon (后台守护进程)                       │
-│  - 监听邮件回复，转发给 Claude                                 │
-│  - 定时清理过期文件                                           │
+│                   Daemon (background process)                  │
+│  - Listen for email replies, forward to Claude                   │
+│  - Periodically clean up expired files                           │
 └─────────────────────────────────────────────────────────────┘
                            │
-                    读取/写入状态文件
+                    Read/write state files
                            ↓
 ┌─────────────────────────────────────────────────────────────┐
 │                 ~/.claude-mail-bridge/                       │
-│  - config.json     配置文件                                   │
-│  - presence.json   用户在线状态                               │
-│  - sessions/       会话状态                                   │
-│  - requests/       权限请求                                   │
-│  - logs/           日志文件                                   │
+│  - config.json     Configuration file                           │
+│  - presence.json   User online status                           │
+│  - sessions/       Session state                               │
+│  - requests/       Permission requests                          │
+│  - logs/           Log files                                 │
 └─────────────────────────────────────────────────────────────┘
 ```
 
-### 核心组件
+### Core Components
 
-1. **Skills** - Claude 的行为指南
-   - `claude-mail-bridge-init`: 初始化行为指南
-   - `claude-mail-bridge-wakeup`: 唤醒响应处理
-   - `claude-mail-bridge-team_rules`: 团队通信规则
+1. **Skills** - Claude's behavior guidelines
+   - `claude-mail-bridge-init`: Initial behavior guidelines
+   - `claude-mail-bridge-wakeup`: Wakeup response handling
+   - `claude-mail-bridge-team_rules`: Team communication rules
 
-2. **MCP Servers** - 模型上下文协议服务
-   - `presence_system`: 用户在线状态管理
-   - `email_system`: 邮件通信
-   - `team_system`: 团队成员管理
+2. **MCP Servers** - Model Context Protocol services
+   - `presence_system`: User online status management
+   - `email_system`: Email communication
+   - `team_system`: Team member management
 
-3. **Hooks** - Claude Code 事件钩子
-   - `SessionStart`: 会话启动时触发
-   - `PermissionRequest`: 权限请求时触发
-   - `Stop`: 会话结束时触发
+3. **Hooks** - Claude Code event hooks
+   - `SessionStart`: Triggered when session starts
+   - `PermissionRequest`: Triggered on permission requests
+   - `Stop`: Triggered when session ends
 
-4. **Daemon** - 后台守护进程
-   - 监听 IMAP 邮件
-   - 转发回复给 Claude
+4. **Daemon** - Background daemon process
+   - Listen to IMAP emails
+   - Forward replies to Claude
 
-### 核心设计原则
+### Core Design Principles
 
-1. **状态驱动** - Claude 根据用户在线状态采取不同行为
-2. **邮件优先** - away 状态下通过邮件通信
-3. **安全第一** - 密码通过环境变量配置，敏感信息不存储
+1. **State-driven** - Claude behaves differently based on user online status
+2. **Email-first** - Communicate via email when in away state
+3. **Security-first** - Password configured via environment variable, sensitive data not stored
 
-## 项目结构
+## Project Structure
 
 ```
 claude-mail-bridge/
 ├── src/claude_mail_bridge/
 │   ├── __init__.py
-│   ├── cli.py                    # CLI 入口
-│   ├── cli_teammates.py          # teammates 子命令
-│   ├── config.py                 # 配置管理
-│   ├── daemon.py                 # 守护进程
-│   ├── presence.py               # 状态管理
-│   ├── state.py                  # 会话/请求状态
-│   ├── email_service.py          # 邮件服务
-│   ├── email_parser.py           # 邮件解析
-│   ├── tmux_controller.py        # tmux 控制
-│   ├── danger.py                 # 危险命令检测
-│   ├── attachment_validator.py   # 附件验证
-│   ├── paths.py                  # 路径管理
-│   ├── constants.py              # 常量定义
-│   ├── logging_config.py         # 日志配置
+│   ├── cli.py                    # CLI entry point
+│   ├── cli_teammates.py          # teammates subcommand
+│   ├── config.py                 # Configuration management
+│   ├── daemon.py                 # Daemon process
+│   ├── presence.py               # State management
+│   ├── state.py                  # Session/request state
+│   ├── email_service.py          # Email service
+│   ├── email_parser.py           # Email parsing
+│   ├── tmux_controller.py        # tmux control
+│   ├── danger.py                 # Danger command detection
+│   ├── attachment_validator.py   # Attachment validation
+│   ├── paths.py                  # Path management
+│   ├── constants.py              # Constants definition
+│   ├── logging_config.py         # Logging configuration
 │   └── hooks/                    # Claude Code hooks
 │       ├── install.py
 │       ├── session_start.py
@@ -97,51 +97,51 @@ claude-mail-bridge/
 │       ├── presence_system/
 │       ├── email_system/
 │       └── team_system/
-├── tests/                        # 测试文件
-├── docs/                         # 文档
+├── tests/                        # Test files
+├── docs/                         # Documentation
 ├── pyproject.toml
 └── README.md
 ```
 
-## 开发环境设置
+## Development Environment Setup
 
-### 1. 克隆仓库
+### 1. Clone Repository
 
 ```bash
 git clone https://github.com/your-repo/claude-mail-bridge.git
 cd claude-mail-bridge
 ```
 
-### 2. 创建虚拟环境
+### 2. Create Virtual Environment
 
 ```bash
 python -m venv venv
 source venv/bin/activate  # Linux/Mac
 ```
 
-### 3. 安装开发依赖
+### 3. Install Development Dependencies
 
 ```bash
 pip install -e ".[dev]"
 ```
 
-### 4. 设置环境变量
+### 4. Set Environment Variables
 
 ```bash
 export CMB_SMTP_PASSWORD='your_smtp_password'
 ```
 
-### 5. 运行测试
+### 5. Run Tests
 
 ```bash
 pytest
 ```
 
-## 配置管理
+## Configuration Management
 
-### 配置文件格式
+### Configuration File Format
 
-配置保存在 `~/.claude-mail-bridge/config.json`：
+Configuration is saved at `~/.claude-mail-bridge/config.json`:
 
 ```json
 {
@@ -153,15 +153,15 @@ pytest
     "user": "your_bot@qq.com"
   },
   "receiver_email": "your_personal@gmail.com",
-  "receiver_alias": "你的名字",
+  "receiver_alias": "Your Name",
   "machine_name": "workstation",
   "teammates_mail_list": []
 }
 ```
 
-**注意**：SMTP 密码通过 `CMB_SMTP_PASSWORD` 环境变量配置，不存储在配置文件中。
+**Note**: SMTP password is configured via `CMB_SMTP_PASSWORD` environment variable, not stored in config file.
 
-### Config 类
+### Config Class
 
 ```python
 @dataclass
@@ -174,7 +174,7 @@ class EmailConfig:
 
     @property
     def password(self) -> str:
-        """从环境变量获取密码"""
+        """Get password from environment variable"""
         return os.environ.get('CMB_SMTP_PASSWORD')
 
 @dataclass
@@ -187,38 +187,38 @@ class Config:
     teammates_mail_list: list = field(default_factory=list)
 ```
 
-## MCP 服务器
+## MCP Servers
 
 ### Presence System
 
-用户在线状态管理：
+User online status management:
 
 ```python
 # mcp__presence_system__get_presence
-# 返回 "online" 或 "away"
+# Returns "online" or "away"
 
 # mcp__presence_system__set_presence
-# 设置 "online" 或 "away"
+# Set "online" or "away"
 
 # mcp__presence_system__set_dnd_mode
-# 设置免打扰模式: "off", "on", "fixed", "auto"
+# Set do-not-disturb mode: "off", "on", "fixed", "auto"
 ```
 
 ### Email System
 
-邮件通信：
+Email communication:
 
 ```python
 # mcp__email_system__mail_user_and_wait
-# 发送邮件给用户并等待回复
+# Send email to user and wait for reply
 
 # mcp__email_system__mail_teammates
-# 发送邮件给团队成员
+# Send email to team members
 ```
 
 ### Team System
 
-团队成员管理：
+Team member management:
 
 ```python
 # mcp__team_system__add_to_teammates
@@ -226,69 +226,69 @@ class Config:
 # mcp__team_system__remove_from_teammates
 ```
 
-## 测试指南
+## Testing Guide
 
-### 运行测试
+### Running Tests
 
 ```bash
-# 运行所有测试
+# Run all tests
 pytest
 
-# 运行特定测试
+# Run specific test
 pytest tests/test_danger.py -v
 
-# 查看覆盖率
+# View coverage
 pytest --cov=claude_mail_bridge
 ```
 
-### 关键测试
+### Key Tests
 
-- `test_danger.py`: 危险命令检测
-- `test_email_parser.py`: 邮件解析
-- `test_integration.py`: 集成测试
-- `test_mcp_*.py`: MCP 服务器测试
+- `test_danger.py`: Danger command detection
+- `test_email_parser.py`: Email parsing
+- `test_integration.py`: Integration tests
+- `test_mcp_*.py`: MCP server tests
 
-## 代码规范
+## Code Standards
 
-### 格式化
+### Formatting
 
 ```bash
-# 使用 Black 格式化
+# Format with Black (optional)
 black src/ tests/
 
-# 使用 isort 排序导入
+# Sort imports with isort (optional)
 isort src/ tests/
 ```
 
 ### PEP 8
 
-- 使用类型提示
-- 最大行长度 100 字符
-- 导入按标准库 → 第三方库 → 本地模块排序
+- Use type hints
+- Maximum line length 100 characters
+- Import order: standard library → third-party → local modules
 
-## 危险命令检测
+## Danger Command Detection
 
-检测危险命令模式：
+Detect dangerous command patterns:
 
 ```python
 DANGEROUS_COMMANDS = [
-    r'rm\s+-rf\s+/',     # 从根目录删除
-    r'rm\s+-rf\s+~',     # 从家目录删除
-    r'>\s*/dev/',        # 重定向到设备
-    r'mkfs',             # 格式化
-    r'dd\s+if=',         # 磁盘写入
+    r'rm\s+-rf\s+/',     # Delete from root
+    r'rm\s+-rf\s+~',     # Delete from home
+    r'>\s*/dev/',        # Redirect to device
+    r'mkfs',             # Format
+    r'dd\s+if=',         # Disk write
 ]
 
 def is_dangerous_command(command: str) -> bool:
     ...
 ```
 
-## 相关资源
+## Related Resources
 
 - [Claude Code Documentation](https://docs.anthropic.com/claude/docs/claude-code)
 - [FastMCP Documentation](https://github.com/jlowin/fastmcp)
 - [Click Documentation](https://click.palletsprojects.com/)
 
-## 许可证
+## License
 
 MIT License
