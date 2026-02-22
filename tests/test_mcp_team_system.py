@@ -411,6 +411,7 @@ class TestRemoveFromTeammatesInitSkill:
 
                 # Should work when _init_skill_invoked=True
                 result = asyncio.run(wrapped_func(
+                    _team_rules_skill_invoked=True,
                     _init_skill_invoked=True,
                     identifier="test@example.com",
                     caller_email="user@example.com"
@@ -463,6 +464,7 @@ class TestGetTeammatesListInitSkill:
             # Should work when _init_skill_invoked=True
             result = asyncio.run(wrapped_func(
                 _init_skill_invoked=True,
+                    _team_rules_skill_invoked=True,
                 caller_email="user@example.com"
             ))
 
