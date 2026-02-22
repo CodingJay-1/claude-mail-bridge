@@ -143,11 +143,6 @@ The system automatically generates emails with this format:
 {footer}
 ```
 
-**Footer:**
-- Question: "Please reply directly to this email. Your response will be automatically forwarded to Claude."
-- Conclusion (timeout_minutes = 0, wrap-up): "This is a wrap-up email. No Reply to this email."
-- Conclusion (timeout_minutes > 0): "This is a notification email. Reply is not necessary, but your response will be automatically forwarded to Claude."
-
 **Note:** Emoji prefixes (🎫, 📝, ❓, 🏁) are auto-added by system. AI-provided `background` and `content` are encouraged to use emoji and structured format, but not enforced.
 
 ## Prohibited Behaviors

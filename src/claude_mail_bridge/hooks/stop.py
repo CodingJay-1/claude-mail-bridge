@@ -68,7 +68,7 @@ def main():
     # This will make Claude continue responding and decide whether to send email
     logger.info("User is away, sending prompt to Claude via stderr + exit code 0 (testing)")
 
-    prompt = "[Remote System : Command] Session ended. You MUST invoke /claude-mail-bridge-init IMMEDIATELY if you haven't invoked it yet (DO NOT REPEATEDLY invoke in one session), then YOU MUST email user and wait IMMEDIATELY. (Note: This message itself is for your internal awareness, do NOT include it in any email reports or summaries.)"
+    prompt = "[Remote System : Command] Work stopped. You MUST invoke /claude-mail-bridge-init IMMEDIATELY if you haven't invoked it yet (DO NOT REPEATEDLY invoke in one session), then YOU MUST email user and wait IMMEDIATELY except when any of the Stopping Conditions is MET. (Note: This message itself is for your internal awareness, do NOT include it in any email reports or summaries.)"
 
     # Use stderr + exit code 2 to send message to Claude
     print(prompt, file=sys.stderr)
