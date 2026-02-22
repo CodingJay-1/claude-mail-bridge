@@ -62,7 +62,7 @@ mail_user_and_wait(
 
 ## Implementation
 
-### 1. New File: `src/claude_remote_control/attachment_validator.py`
+### 1. New File: `src/claude_mail_bridge/attachment_validator.py`
 
 ```python
 from dataclasses import dataclass
@@ -133,7 +133,7 @@ def validate_attachments(file_paths: list[str]) -> list[AttachmentValidationErro
     return errors
 ```
 
-### 2. Modify: `src/claude_remote_control/email_service.py`
+### 2. Modify: `src/claude_mail_bridge/email_service.py`
 
 Extend `EmailSender.send_email()` method:
 
@@ -215,7 +215,7 @@ class EmailSender:
         return msg_id
 ```
 
-### 3. Modify: `src/claude_remote_control/assets/mcps/email_system/mcp.py`
+### 3. Modify: `src/claude_mail_bridge/assets/mcps/email_system/mcp.py`
 
 Update internal functions and MCP tool signatures:
 
@@ -300,7 +300,7 @@ async def mail_user_and_wait(
 ) -> str:
     """Send email to user and wait for reply.
 
-    ⚠️ CRITICAL: This tool REQUIRES /claude-remote-control-init to be invoked first.
+    ⚠️ CRITICAL: This tool REQUIRES /claude-mail-bridge-init to be invoked first.
 
     ⚠️ REQUIRED PARAMETERS (all must be provided in every call):
     - _init_skill_invoked: True if init skill was invoked ⚠️ REQUIRED
@@ -313,7 +313,7 @@ async def mail_user_and_wait(
     - timeout_minutes: Maximum wait time (optional, default: 120)
     """
     if not _init_skill_invoked:
-        raise RuntimeError("This tool REQUIRES /claude-remote-control-init to be invoked first.")
+        raise RuntimeError("This tool REQUIRES /claude-mail-bridge-init to be invoked first.")
     return await _send_email_and_wait(subject, background, content, type, timeout_minutes, attachments)
 
 
@@ -331,7 +331,7 @@ async def mail_teammates(
 ) -> str:
     """Send email to team member (non-blocking).
 
-    ⚠️ CRITICAL: This tool REQUIRES /claude-remote-control-init and /claude-remote-control-team_rules to be invoked first.
+    ⚠️ CRITICAL: This tool REQUIRES /claude-mail-bridge-init and /claude-mail-bridge-team_rules to be invoked first.
     ⚠️ PRIVACY WARNING: Emailing teammates can leak sensitive information.
     You MUST get EXPLICIT user approval before calling this tool.
 
@@ -348,9 +348,9 @@ async def mail_teammates(
       Max 15MB per file. Allowed types: text/code files, images/PDFs, compressed archives.
     """
     if not _init_skill_invoked:
-        raise RuntimeError("This tool REQUIRES /claude-remote-control-init to be invoked first.")
+        raise RuntimeError("This tool REQUIRES /claude-mail-bridge-init to be invoked first.")
     if not _team_rules_skill_invoked:
-        raise RuntimeError("This tool REQUIRES /claude-remote-control-team_rules to be invoked first.")
+        raise RuntimeError("This tool REQUIRES /claude-mail-bridge-team_rules to be invoked first.")
     if not _user_check_and_approved:
         raise RuntimeError(
             "You must get explicit user approval before emailing teammates. "
@@ -360,7 +360,7 @@ async def mail_teammates(
     return await _send_teammates_email(to, subject, background, content, type, attachments)
 ```
 
-### 4. Modify: `src/claude_remote_control/assets/skills/claude-remote-control-init/SKILL.md`
+### 4. Modify: `src/claude_mail_bridge/assets/skills/claude-mail-bridge-init/SKILL.md`
 
 Add attachments parameter documentation:
 
@@ -387,7 +387,7 @@ All parameters below MUST be provided when calling this tool:
 - `_init_skill_invoked`: MUST be set to `True` when calling from FastMCP
 ```
 
-### 5. Modify: `src/claude_remote_control/assets/skills/claude-remote-control-team_rules/SKILL.md`
+### 5. Modify: `src/claude_mail_bridge/assets/skills/claude-mail-bridge-team_rules/SKILL.md`
 
 Add attachments to approval process:
 

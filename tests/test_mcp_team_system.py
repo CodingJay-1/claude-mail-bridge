@@ -320,7 +320,7 @@ class TestAddToTeammatesInitSkill:
             wrapped_func = add_to_teammates.fn
 
             # Should raise RuntimeError when _init_skill_invoked=False
-            with pytest.raises(RuntimeError, match="This tool REQUIRES /claude-remote-control-init to be invoked first."):
+            with pytest.raises(RuntimeError, match="This tool REQUIRES /claude-mail-bridge-init to be invoked first."):
                 asyncio.run(wrapped_func(
                     _init_skill_invoked=False,
                     email="test@example.com",
@@ -378,7 +378,7 @@ class TestRemoveFromTeammatesInitSkill:
             wrapped_func = remove_from_teammates.fn
 
             # Should raise RuntimeError when _init_skill_invoked=False
-            with pytest.raises(RuntimeError, match="This tool REQUIRES /claude-remote-control-init to be invoked first."):
+            with pytest.raises(RuntimeError, match="This tool REQUIRES /claude-mail-bridge-init to be invoked first."):
                 asyncio.run(wrapped_func(
                     _init_skill_invoked=False,
                     identifier="test@example.com",
@@ -431,7 +431,7 @@ class TestGetTeammatesListInitSkill:
             wrapped_func = get_teammates_list.fn
 
             # Should raise RuntimeError when _init_skill_invoked=False
-            with pytest.raises(RuntimeError, match="This tool REQUIRES /claude-remote-control-init to be invoked first."):
+            with pytest.raises(RuntimeError, match="This tool REQUIRES /claude-mail-bridge-init to be invoked first."):
                 asyncio.run(wrapped_func(
                     _init_skill_invoked=False,
                     caller_email="user@example.com"

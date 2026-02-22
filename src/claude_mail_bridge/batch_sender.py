@@ -342,7 +342,7 @@ def main():
     tmux_session_id = sys.argv[1]
     logger.info(f"Batch sender started for session: {tmux_session_id}")
 
-    base_path = Path.home() / ".claude-remote-control"
+    base_path = Path.home() / ".claude-mail-bridge"
     pending_dir = base_path / "pending"
     requests_dir = base_path / "requests"
     sending_flag = pending_dir / tmux_session_id / ".sending"

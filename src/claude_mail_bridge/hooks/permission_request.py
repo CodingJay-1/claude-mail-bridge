@@ -160,7 +160,7 @@ def main():
         logger.info(f"Configuration loaded: email={config.email.user}, poll_interval={config.poll_interval}")
 
         logger.info("Initializing state manager...")
-        state_manager = StateManager(Path.home() / ".claude-remote-control")
+        state_manager = StateManager(Path.home() / ".claude-mail-bridge")
 
         # Check if this is a dangerous command
         is_dangerous = False
@@ -227,7 +227,7 @@ def main():
 
         # Read presence for auto mode
         presence = "online"  # default
-        presence_file = Path.home() / ".claude-remote-control" / "presence.json"
+        presence_file = Path.home() / ".claude-mail-bridge" / "presence.json"
         if presence_file.exists():
             try:
                 with open(presence_file) as f:
@@ -252,7 +252,7 @@ def main():
 
         # === Batch mechanism ===
         # Save request to pending directory first (use tmux_session_id for proper batching)
-        pending_dir = Path.home() / ".claude-remote-control" / "pending" / tmux_session_id
+        pending_dir = Path.home() / ".claude-mail-bridge" / "pending" / tmux_session_id
         pending_dir.mkdir(parents=True, exist_ok=True)
         pending_file = pending_dir / f"{request_id}.json"
 

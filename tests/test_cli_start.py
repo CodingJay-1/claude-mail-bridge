@@ -4,7 +4,7 @@ Test that start command kills all existing daemon processes.
 IMPORTANT: This is a CRITICAL test that MUST pass!
 ===============================================
 
-The `claude-remote-control start` command MUST kill all previously running
+The `claude-mail-bridge start` command MUST kill all previously running
 daemon processes before starting a new one. If this fails:
 
 1. Multiple daemons will run simultaneously
@@ -54,7 +54,7 @@ def test_only_one_daemon_after_multiple_starts():
     for i in range(3):
         print(f"Starting daemon {i+1}/3...")
         proc = subprocess.Popen(
-            ['claude-remote-control', 'start'],
+            ['claude-mail-bridge', 'start'],
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE
         )
@@ -86,7 +86,7 @@ def test_start_kills_orphaned_daemons():
         proc = subprocess.Popen(
             ['python', '-c',
              'import time; import subprocess; '
-             'subprocess.run(["claude-remote-control", "start"]); '
+             'subprocess.run(["claude-mail-bridge", "start"]); '
              'time.sleep(60)'],
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL
@@ -101,7 +101,7 @@ def test_start_kills_orphaned_daemons():
 
     # Now run a normal start - it should kill all and leave exactly one
     subprocess.Popen(
-        ['claude-remote-control', 'start'],
+        ['claude-mail-bridge', 'start'],
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL
     )

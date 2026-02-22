@@ -16,7 +16,7 @@ v0.4.0 removes the project-level whitelist mechanism and aligns with Claude Code
 ### 1. Delete old whitelist file
 
 ```bash
-rm ~/.claude-remote-control/user_whitelist.json
+rm ~/.claude-mail-bridge/user_whitelist.json
 ```
 
 ### 2. Configure Claude Code native autoApproveTools
@@ -101,7 +101,7 @@ If you don't see the "Note: ⚠️ High Risk" warning for dangerous commands:
 1. Verify you're using the updated code (v0.4.0 or later)
 2. Check the logs for any errors:
    ```bash
-   tail -f ~/.claude-remote-control/logs/hook.log
+   tail -f ~/.claude-mail-bridge/logs/hook.log
    ```
 3. Ensure the `danger.py` module is correctly installed
 

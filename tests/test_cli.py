@@ -13,7 +13,7 @@ def test_cli_help():
     runner = CliRunner()
     result = runner.invoke(main, ['--help'])
     assert result.exit_code == 0
-    assert 'claude-remote-control' in result.output.lower() or 'usage' in result.output.lower()
+    assert 'claude-mail-bridge' in result.output.lower() or 'usage' in result.output.lower()
 
 
 def test_cli_version():
@@ -54,21 +54,21 @@ def test_status_command_exists():
 class TestPresenceCLI:
     def test_presence_set_away(self, cli_runner, tmp_path, monkeypatch):
         """Setting presence to away should succeed."""
-        monkeypatch.setenv("CLAUDE_REMOTE_CONTROL_STATE_DIR", str(tmp_path))
+        monkeypatch.setenv("CLAUDE_MAIL_BRIDGE_STATE_DIR", str(tmp_path))
         result = cli_runner.invoke(main, ['presence', 'set', 'away'])
         assert result.exit_code == 0
         assert "away" in result.output.lower()
 
     def test_presence_set_online(self, cli_runner, tmp_path, monkeypatch):
         """Setting presence to online should succeed."""
-        monkeypatch.setenv("CLAUDE_REMOTE_CONTROL_STATE_DIR", str(tmp_path))
+        monkeypatch.setenv("CLAUDE_MAIL_BRIDGE_STATE_DIR", str(tmp_path))
         result = cli_runner.invoke(main, ['presence', 'set', 'online'])
         assert result.exit_code == 0
         assert "online" in result.output.lower()
 
     def test_presence_get(self, cli_runner, tmp_path, monkeypatch):
         """Getting presence should show current mode."""
-        monkeypatch.setenv("CLAUDE_REMOTE_CONTROL_STATE_DIR", str(tmp_path))
+        monkeypatch.setenv("CLAUDE_MAIL_BRIDGE_STATE_DIR", str(tmp_path))
 
         # Set to away first
         cli_runner.invoke(main, ['presence', 'set', 'away'])
@@ -80,6 +80,6 @@ class TestPresenceCLI:
 
     def test_presence_set_invalid(self, cli_runner, tmp_path, monkeypatch):
         """Setting invalid presence mode should fail."""
-        monkeypatch.setenv("CLAUDE_REMOTE_CONTROL_STATE_DIR", str(tmp_path))
+        monkeypatch.setenv("CLAUDE_MAIL_BRIDGE_STATE_DIR", str(tmp_path))
         result = cli_runner.invoke(main, ['presence', 'set', 'invalid'])
         assert result.exit_code != 0

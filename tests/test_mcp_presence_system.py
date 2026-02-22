@@ -19,7 +19,7 @@ class TestGetPresence:
         mock_presence_manager.return_value = mock_manager
 
         # Call with _init_skill_invoked=False and expect RuntimeError
-        with pytest.raises(RuntimeError, match="This tool REQUIRES /claude-remote-control-init to be invoked first."):
+        with pytest.raises(RuntimeError, match="This tool REQUIRES /claude-mail-bridge-init to be invoked first."):
             wrapped_func(_init_skill_invoked=False)
 
         # Ensure get_mode was not called
@@ -58,7 +58,7 @@ class TestSetPresence:
         mock_presence_manager.return_value = mock_manager
 
         # Call with _init_skill_invoked=False and expect RuntimeError
-        with pytest.raises(RuntimeError, match="This tool REQUIRES /claude-remote-control-init to be invoked first."):
+        with pytest.raises(RuntimeError, match="This tool REQUIRES /claude-mail-bridge-init to be invoked first."):
             wrapped_func(_init_skill_invoked=False, mode="online")
 
         # Ensure set_mode was not called

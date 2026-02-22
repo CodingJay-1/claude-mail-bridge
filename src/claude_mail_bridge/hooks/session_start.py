@@ -74,12 +74,12 @@ def main():
     # Check if daemon is configured
     config_path = get_config_path()
     if not config_path.exists():
-        print("claude-remote-control not configured. Run 'claude-remote-control' to setup.", file=sys.stderr)
+        print("claude-mail-bridge not configured. Run 'claude-mail-bridge' to setup.", file=sys.stderr)
         sys.exit(0)
 
     try:
         config = load_config(config_path)
-        state_manager = StateManager(Path.home() / ".claude-remote-control")
+        state_manager = StateManager(Path.home() / ".claude-mail-bridge")
         tmux = TmuxController()
         sender = EmailSender(config.email)
 
@@ -135,14 +135,14 @@ Reply "mail me" to communicate with Claude via email
         print(f"[Remote System : Warning] Failed to send session notification: {e}", file=sys.stderr)
 
     # V2: Output behavior guidelines
-    guidelines = """#[Remote System : Guide] Claude Remote Control Installed
+    guidelines = """#[Remote System : Guide] Claude Mail Bridge Installed
 
 ## IMPORTANT
-Before using any remote control related skills or MCP tools, you MUST first invoke /claude-remote-control-init to load the behavior guidelines.
+Before using any remote control related skills or MCP tools, you MUST first invoke /claude-mail-bridge-init to load the behavior guidelines.
 
 ## Available Skills
-- claude-remote-control-init: Initial behavior guidance
-- claude-remote-control-wakeup: Wakeup response handling
+- claude-mail-bridge-init: Initial behavior guidance
+- claude-mail-bridge-wakeup: Wakeup response handling
 
 ## Quick Start
 1. Get user status: mcp__presence_system__get_presence
@@ -153,7 +153,7 @@ Before using any remote control related skills or MCP tools, you MUST first invo
 - Come back: "I'm back", "I'm here", "I'm at the terminal", "我回来了", "我在", "我在电脑前"
 - mail system: "mail me for future communication", "邮件联系"
 
-If related keywords are detected, you MUST invoke /claude-remote-control-init IMMEDIATELY to load the behavior guidelines.
+If related keywords are detected, you MUST invoke /claude-mail-bridge-init IMMEDIATELY to load the behavior guidelines.
 """
     print(guidelines)
 

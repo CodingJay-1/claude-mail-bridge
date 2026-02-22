@@ -1,14 +1,14 @@
-# Claude Remote Control - 架构设计文档
+# Claude Mail Bridge - 架构设计文档
 
 > 最后更新：2026-02-20
 
-本文档描述 Claude Remote Control 项目的整体架构，帮助新团队成员快速理解系统设计。
+本文档描述 Claude Mail Bridge 项目的整体架构，帮助新团队成员快速理解系统设计。
 
 ---
 
 ## 概述
 
-Claude Remote Control 是一个为 Claude Code 提供远程控制能力的系统，允许用户不在电脑前时通过邮件进行权限审批和双向沟通。
+Claude Mail Bridge 是一个为 Claude Code 提供远程控制能力的系统，允许用户不在电脑前时通过邮件进行权限审批和双向沟通。
 
 ### 核心功能
 
@@ -26,7 +26,7 @@ Claude Remote Control 是一个为 Claude Code 提供远程控制能力的系统
 - **服务器**：远程机房（无法使用 VPN，只能出不能进）
 - **轮询机制**：必须使用 IMAP 主动轮询，无法使用推送
 - **终端环境**：tmux（用于命令注入和屏幕捕获）
-- **配置路径**：`~/.claude-remote-control/`
+- **配置路径**：`~/.claude-mail-bridge/`
 
 ---
 
@@ -48,7 +48,7 @@ Claude Remote Control 是一个为 Claude Code 提供远程控制能力的系统
                        │ MCP 调用
                        ↓
 ┌─────────────────────────────────────────────────────────────────────┐
-│              Claude Remote Control Daemon                    │
+│              Claude Mail Bridge Daemon                    │
 │                                                            │
 │  ┌────────────────────────────────────────────────────────────┐  │
 │  │ IMAP 轮询 (每 30 秒)                         │  │
@@ -127,7 +127,7 @@ Claude Remote Control 是一个为 Claude Code 提供远程控制能力的系统
 
 ### 1. Daemon（守护进程）
 
-**文件**: `src/claude_remote_control/daemon.py`
+**文件**: `src/claude_mail_bridge/daemon.py`
 
 **职责**：
 - 轮询 IMAP 邮箱（每 30 秒）
@@ -170,7 +170,7 @@ send-keys        (非阻塞时)      [Remote System]...
 
 ### 2. MCP 服务器
 
-**位置**: `src/claude_remote_control/assets/mcps/`
+**位置**: `src/claude_mail_bridge/assets/mcps/`
 
 #### email_system（邮件系统）
 
@@ -222,11 +222,11 @@ send-keys        (非阻塞时)      [Remote System]...
 | `get_presence()` | 获取用户在线状态 (online/away) |
 | `set_presence(mode)` | 设置用户在线状态 |
 
-**状态存储**: `~/.claude-remote-control/presence.json`
+**状态存储**: `~/.claude-mail-bridge/presence.json`
 
 ### 3. Hooks（行为注入）
 
-**位置**: `src/claude_remote_control/assets/hooks/`
+**位置**: `src/claude_mail_bridge/assets/hooks/`
 
 #### SessionStart
 
@@ -293,27 +293,27 @@ send-keys        (非阻塞时)      [Remote System]...
 
 ### 4. CLI 命令
 
-**文件**: `src/claude_remote_control/cli.py`
+**文件**: `src/claude_mail_bridge/cli.py`
 
 | 命令 | 说明 |
 |------|------|
-| `claude-remote-control` | 首次使用时交互式引导配置 |
-| `claude-remote-control start` | 启动 daemon（前台运行） |
-| `claude-remote-control stop` | 停止 daemon |
-| `claude-remote-control status` | 查看当前状态 |
-| `claude-remote-control dnd <duration>` | 开启勿扰模式 |
-| `claude-remote-control dnd off` | 关闭勿扰模式 |
-| `claude-remote-control teammates add/remove/list` | 管理团队成员列表 |
+| `claude-mail-bridge` | 首次使用时交互式引导配置 |
+| `claude-mail-bridge start` | 启动 daemon（前台运行） |
+| `claude-mail-bridge stop` | 停止 daemon |
+| `claude-mail-bridge status` | 查看当前状态 |
+| `claude-mail-bridge dnd <duration>` | 开启勿扰模式 |
+| `claude-mail-bridge dnd off` | 关闭勿扰模式 |
+| `claude-mail-bridge teammates add/remove/list` | 管理团队成员列表 |
 
 ### 5. Skills（AI 行为指导）
 
-**位置**: `src/claude_remote_control/assets/skills/`
+**位置**: `src/claude_mail_bridge/assets/skills/`
 
 | Skill | 说明 |
 |-------|------|
-| `claude-remote-control-init` | 初始行为指导，告知 AI 系统存在及可用工具 |
-| `claude-remote-control-wakeup` | 唤醒响应处理，指导 AI 处理远程唤醒消息 |
-| `claude-remote-control-teammates-reply` | 团队成员回复指导，定义安全边界 |
+| `claude-mail-bridge-init` | 初始行为指导，告知 AI 系统存在及可用工具 |
+| `claude-mail-bridge-wakeup` | 唤醒响应处理，指导 AI 处理远程唤醒消息 |
+| `claude-mail-bridge-teammates-reply` | 团队成员回复指导，定义安全边界 |
 
 **安全边界**（团队成员）：
 - ✓ 只读操作（查询代码、分析日志）
@@ -331,7 +331,7 @@ send-keys        (非阻塞时)      [Remote System]...
 ### 目录结构
 
 ```
-~/.claude-remote-control/
+~/.claude-mail-bridge/
 ├── config.json                    # 邮箱配置（SMTP/IMAP、邮箱地址）
 ├── presence.json                  # 用户在线状态
 ├── processed_emails.json          # 已处理邮件 ID 防重复
@@ -568,10 +568,10 @@ dangerous_patterns = [
 bash rebuild.sh
 
 # 2. 交互式配置
-claude-remote-control
+claude-mail-bridge
 
 # 3. 启动 daemon
-claude-remote-control start
+claude-mail-bridge start
 ```
 
 ### Hooks 自动安装
@@ -586,11 +586,11 @@ claude-remote-control start
 
 | 场景 | 命令 |
 |------|------|
-| 开发中需要审批 | `claude-remote-control start`（在另一个终端） |
-| 查看状态 | `claude-remote-control status` |
-| 暂停通知 | `claude-remote-control dnd 1h` |
-| 恢复通知 | `claude-remote-control dnd off` |
-| 管理团队成员 | `claude-remote-control teammates add/remove/list` |
+| 开发中需要审批 | `claude-mail-bridge start`（在另一个终端） |
+| 查看状态 | `claude-mail-bridge status` |
+| 暂停通知 | `claude-mail-bridge dnd 1h` |
+| 恢复通知 | `claude-mail-bridge dnd off` |
+| 管理团队成员 | `claude-mail-bridge teammates add/remove/list` |
 
 ---
 

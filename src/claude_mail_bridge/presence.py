@@ -35,11 +35,11 @@ class PresenceManager:
     def __init__(self, base_path: Optional[Path] = None):
         if base_path is None:
             # Check environment variable first
-            env_dir = os.environ.get("CLAUDE_REMOTE_CONTROL_STATE_DIR")
+            env_dir = os.environ.get("CLAUDE_MAIL_BRIDGE_STATE_DIR")
             if env_dir:
                 base_path = Path(env_dir)
             else:
-                base_path = Path.home() / ".claude-remote-control"
+                base_path = Path.home() / ".claude-mail-bridge"
 
         self.base_path = Path(base_path)
         self.state_file = self.base_path / "presence.json"

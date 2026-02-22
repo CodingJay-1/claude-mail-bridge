@@ -22,7 +22,7 @@ def test_mail_user_and_wait_requires_init_skill_invoked():
             type="question"
         ))
 
-    assert "REQUIRES /claude-remote-control-init to be invoked first" in str(exc_info.value)
+    assert "REQUIRES /claude-mail-bridge-init to be invoked first" in str(exc_info.value)
 
 
 def test_mail_user_and_wait_with_init_skill_invoked_true():
@@ -74,7 +74,7 @@ def test_mail_user_and_wait_with_init_skill_invoked_true():
                                 ))
 
                             # Should NOT raise RuntimeError about init skill
-                            assert "REQUIRES /claude-remote-control-init" not in str(exc_info.value)
+                            assert "REQUIRES /claude-mail-bridge-init" not in str(exc_info.value)
 
 
 def test_mail_teammates_init_not_invoked():
@@ -98,7 +98,7 @@ def test_mail_teammates_init_not_invoked():
             type="question"
         ))
 
-    assert "REQUIRES /claude-remote-control-init to be invoked first" in str(exc_info.value)
+    assert "REQUIRES /claude-mail-bridge-init to be invoked first" in str(exc_info.value)
 
 
 def test_mail_teammates_with_init_skill_invoked_true():
@@ -160,7 +160,7 @@ async def test_mail_teammates_requires_team_rules_skill():
     # Access the wrapped function
     wrapped_func = mail_teammates.fn
 
-    with pytest.raises(RuntimeError, match="REQUIRES /claude-remote-control-team_rules"):
+    with pytest.raises(RuntimeError, match="REQUIRES /claude-mail-bridge-team_rules"):
         await wrapped_func(
             _init_skill_invoked=True,
             _team_rules_skill_invoked=False,

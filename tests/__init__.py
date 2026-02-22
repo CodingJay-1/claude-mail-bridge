@@ -1,1 +1,1 @@
-"""Tests for claude-remote-control."""
+"""Tests for claude-mail-bridge."""

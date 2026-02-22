@@ -10,10 +10,10 @@ def teammates():
     """Manage teammates mail list.
 
     Examples:
-        claude-remote-control teammates add alice@example.com --alias Alice
-        claude-remote-control teammates remove bob@example.com
-        claude-remote-control teammates remove Alice
-        claude-remote-control teammates list
+        claude-mail-bridge teammates add alice@example.com --alias Alice
+        claude-mail-bridge teammates remove bob@example.com
+        claude-mail-bridge teammates remove Alice
+        claude-mail-bridge teammates list
     """
     pass
 
@@ -30,7 +30,7 @@ def add(email: str, alias: str):
 
     config_path = get_config_path()
     if not config_path.exists():
-        click.echo("Error: Not configured. Run 'claude-remote-control setup' first.")
+        click.echo("Error: Not configured. Run 'claude-mail-bridge setup' first.")
         raise click.Abort()
 
     config = load_config(config_path)
@@ -75,7 +75,7 @@ def remove(identifier: str):
 
     config_path = get_config_path()
     if not config_path.exists():
-        click.echo("Error: Not configured. Run 'claude-remote-control setup' first.")
+        click.echo("Error: Not configured. Run 'claude-mail-bridge setup' first.")
         raise click.Abort()
 
     config = load_config(config_path)
@@ -126,7 +126,7 @@ def list_teammates():
 
     config_path = get_config_path()
     if not config_path.exists():
-        click.echo("Error: Not configured. Run 'claude-remote-control setup' first.")
+        click.echo("Error: Not configured. Run 'claude-mail-bridge setup' first.")
         raise click.Abort()
 
     config = load_config(config_path)

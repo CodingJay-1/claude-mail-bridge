@@ -1,4 +1,4 @@
-"""Constants for the claude-remote-control system."""
+"""Constants for the claude-mail-bridge system."""
 
 
 # Batch permission timing

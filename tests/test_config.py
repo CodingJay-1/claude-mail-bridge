@@ -27,8 +27,8 @@ def test_get_config_path():
     """Test getting default config path."""
     from claude_mail_bridge.config import get_config_path
     path = get_config_path()
-    assert str(path).endswith(".claude-remote-control/config.json")
-    assert path.expanduser().parent.name == ".claude-remote-control"
+    assert str(path).endswith(".claude-mail-bridge/config.json")
+    assert path.expanduser().parent.name == ".claude-mail-bridge"
 
 
 def test_load_config_from_file():

@@ -39,7 +39,7 @@ def test_cli_teammates_add(mock_get_config_path):
     runner = CliRunner()
     with runner.isolated_filesystem():
         # Create config directory and file
-        config_dir = Path(".claude-remote-control")
+        config_dir = Path(".claude-mail-bridge")
         config_dir.mkdir()
         config_file = _create_test_config(config_dir)
 
@@ -59,7 +59,7 @@ def test_cli_teammates_add_duplicate(mock_get_config_path):
     """Test adding a duplicate teammate."""
     runner = CliRunner()
     with runner.isolated_filesystem():
-        config_dir = Path(".claude-remote-control")
+        config_dir = Path(".claude-mail-bridge")
         config_dir.mkdir()
         config_file = _create_test_config(config_dir)
 
@@ -85,7 +85,7 @@ def test_cli_teammates_remove(mock_get_config_path):
     """Test removing a teammate."""
     runner = CliRunner()
     with runner.isolated_filesystem():
-        config_dir = Path(".claude-remote-control")
+        config_dir = Path(".claude-mail-bridge")
         config_dir.mkdir()
         config_file = _create_test_config(config_dir)
 
@@ -112,7 +112,7 @@ def test_cli_teammates_remove_not_found(mock_get_config_path):
     """Test removing a teammate that doesn't exist."""
     runner = CliRunner()
     with runner.isolated_filesystem():
-        config_dir = Path(".claude-remote-control")
+        config_dir = Path(".claude-mail-bridge")
         config_dir.mkdir()
         config_file = _create_test_config(config_dir)
 
@@ -128,7 +128,7 @@ def test_cli_teammates_list(mock_get_config_path):
     """Test listing teammates."""
     runner = CliRunner()
     with runner.isolated_filesystem():
-        config_dir = Path(".claude-remote-control")
+        config_dir = Path(".claude-mail-bridge")
         config_dir.mkdir()
         config_file = _create_test_config(config_dir)
 
@@ -159,7 +159,7 @@ def test_cli_teammates_no_config(mock_get_config_path):
     runner = CliRunner()
     with runner.isolated_filesystem():
         # Don't create a config file
-        config_dir = Path(".claude-remote-control")
+        config_dir = Path(".claude-mail-bridge")
         config_file = config_dir / "config.json"
 
         mock_get_config_path.return_value = config_file
