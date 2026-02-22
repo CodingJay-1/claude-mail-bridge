@@ -5,6 +5,8 @@ import json
 import os
 from typing import Union
 
+from .paths import CLAUDE_MAIL_BRIDGE_DIR, DAEMON_LOG, CONFIG_FILE
+
 
 @dataclass
 class EmailConfig:
@@ -37,7 +39,7 @@ class Config:
     receiver_alias: str = ""  # User's friendly name/alias for display purposes (e.g., in emails to teammates)
     machine_name: str = ""  # Friendly name for this machine (shown in email subjects)
     poll_interval: int = 30
-    log_file: str = "~/.claude-remote-control/logs/daemon.log"
+    log_file: str = ""  # Default set in from_dict using paths.DAEMON_LOG
     log_max_size_mb: int = 10
     # Each teammate can be:
     # - str (email only, for backward compatibility)
@@ -60,7 +62,7 @@ class Config:
             receiver_alias=data.get("receiver_alias", ""),
             machine_name=data.get("machine_name", ""),
             poll_interval=data.get("poll_interval", 30),
-            log_file=data.get("log_file", "~/.claude-remote-control/logs/daemon.log"),
+            log_file=data.get("log_file", str(DAEMON_LOG)),
             log_max_size_mb=data.get("log_max_size_mb", 10),
             teammates_mail_list=data.get("teammates_mail_list", [])
         )
@@ -109,7 +111,7 @@ class Config:
 
 def get_config_path() -> Path:
     """Return the default config file path."""
-    return Path.home() / ".claude-remote-control" / "config.json"
+    return CONFIG_FILE
 
 
 def load_config(path: Path) -> Config:
