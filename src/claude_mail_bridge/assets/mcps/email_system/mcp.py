@@ -14,7 +14,7 @@ from ....attachment_validator import validate_attachments
 mcp = FastMCP("Email System")
 
 PRECONDITION_NOTE = """
-⚠️ CRITICAL: This tool REQUIRES /claude-remote-control-init to be invoked first."""
+⚠️ CRITICAL: This tool REQUIRES /claude-mail-bridge-init to be invoked first."""
 
 
 def _generate_ticket_id() -> str:
@@ -142,8 +142,8 @@ async def _send_email_and_wait(
     config_path = get_config_path()
     if not config_path.exists():
         raise RuntimeError(
-            "Claude Remote Control not configured. "
-            "Run 'claude-remote-control setup' first."
+            "Claude Mail Bridge not configured. "
+            "Run 'claude-mail-bridge setup' first."
         )
 
     config = load_config(config_path)
@@ -220,7 +220,7 @@ async def mail_user_and_wait(
     Used to get input when user is not at the terminal. Sends an email
     with #ticket_xxx ID, then blocks waiting for user's reply.
 
-    ⚠️ CRITICAL: This tool REQUIRES /claude-remote-control-init to be invoked first.
+    ⚠️ CRITICAL: This tool REQUIRES /claude-mail-bridge-init to be invoked first.
 
     ⚠️ REQUIRED PARAMETERS (all must be provided in every call):
     - _init_skill_invoked: True if init skill was invoked ⚠️ REQUIRED
@@ -232,7 +232,7 @@ async def mail_user_and_wait(
     - attachments: List of file paths to attach (optional)
 
     Args:
-        _init_skill_invoked: True if /claude-remote-control-init was invoked ⚠️ REQUIRED
+        _init_skill_invoked: True if /claude-mail-bridge-init was invoked ⚠️ REQUIRED
         subject: Short summary for email subject ⚠️ REQUIRED
         background: Context and progress status ⚠️ REQUIRED
         content: The question or conclusion message ⚠️ REQUIRED
@@ -248,10 +248,10 @@ async def mail_user_and_wait(
         RuntimeError: Not in tmux environment or not configured, or init skill not invoked
         TimeoutError: No reply received within timeout
 
-    ⚠️ CRITICAL: This tool REQUIRES /claude-remote-control-init to be invoked first.
+    ⚠️ CRITICAL: This tool REQUIRES /claude-mail-bridge-init to be invoked first.
     ⚠️ ALL 5 parameters (_init_skill_invoked, subject, background, content, type) are REQUIRED in every call."""
     if not _init_skill_invoked:
-        raise RuntimeError("This tool REQUIRES /claude-remote-control-init to be invoked first.")
+        raise RuntimeError("This tool REQUIRES /claude-mail-bridge-init to be invoked first.")
     return await _send_email_and_wait(subject, background, content, type, timeout_minutes, attachments)
 
 
@@ -302,8 +302,8 @@ async def _send_teammates_email(
     config_path = get_config_path()
     if not config_path.exists():
         raise RuntimeError(
-            "Claude Remote Control not configured. "
-            "Run 'claude-remote-control setup' first."
+            "Claude Mail Bridge not configured. "
+            "Run 'claude-mail-bridge setup' first."
         )
 
     config = load_config(config_path)
@@ -311,7 +311,7 @@ async def _send_teammates_email(
     # Validate that user alias is set
     if not config.receiver_alias:
         raise RuntimeError(
-            "Error: User alias not set. Please run 'claude-remote-control setup' to set your alias."
+            "Error: User alias not set. Please run 'claude-mail-bridge setup' to set your alias."
         )
 
     # Resolve email from identifier (email or alias)
@@ -358,7 +358,7 @@ async def mail_teammates(
 ) -> str:
     """Send email to team member (non-blocking).
 
-    ⚠️ CRITICAL: This tool REQUIRES /claude-remote-control-init and /claude-remote-control-team_rules to be invoked first.
+    ⚠️ CRITICAL: This tool REQUIRES /claude-mail-bridge-init and /claude-mail-bridge-team_rules to be invoked first.
     ⚠️ PRIVACY WARNING: Emailing teammates can leak sensitive information.
     You MUST get EXPLICIT user approval before calling this tool.
 
@@ -374,8 +374,8 @@ async def mail_teammates(
     - attachments: List of file paths to attach (optional)
 
     Args:
-        _init_skill_invoked: True if /claude-remote-control-init was invoked ⚠️ REQUIRED
-        _team_rules_skill_invoked: True if /claude-remote-control-team_rules was invoked ⚠️ REQUIRED
+        _init_skill_invoked: True if /claude-mail-bridge-init was invoked ⚠️ REQUIRED
+        _team_rules_skill_invoked: True if /claude-mail-bridge-team_rules was invoked ⚠️ REQUIRED
         _user_check_and_approved: True if user checked and approved in natural language ⚠️ REQUIRED
         to: Team member's email or alias ⚠️ REQUIRED
         subject: Short summary for email subject ⚠️ REQUIRED
@@ -391,12 +391,12 @@ async def mail_teammates(
         ValueError: If type is invalid, email/alias not in teammates_mail_list, or attachment validation fails
         RuntimeError: Not in tmux or not configured, or init/team_rules skill not invoked, or user approval not obtained
 
-    ⚠️ CRITICAL: This tool REQUIRES /claude-remote-control-init and /claude-remote-control-team_rules to be invoked first.
+    ⚠️ CRITICAL: This tool REQUIRES /claude-mail-bridge-init and /claude-mail-bridge-team_rules to be invoked first.
     ⚠️ ALL 7 parameters (_init_skill_invoked, _team_rules_skill_invoked, _user_check_and_approved, to, subject, background, content, type) are REQUIRED in every call."""
     if not _init_skill_invoked:
-        raise RuntimeError("This tool REQUIRES /claude-remote-control-init to be invoked first.")
+        raise RuntimeError("This tool REQUIRES /claude-mail-bridge-init to be invoked first.")
     if not _team_rules_skill_invoked:
-        raise RuntimeError("This tool REQUIRES /claude-remote-control-team_rules to be invoked first.")
+        raise RuntimeError("This tool REQUIRES /claude-mail-bridge-team_rules to be invoked first.")
     if not _user_check_and_approved:
         raise RuntimeError(
             "You must get explicit user approval before emailing teammates. "

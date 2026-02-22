@@ -9,7 +9,7 @@ from ....config import load_config, get_config_path
 mcp = FastMCP("Team System")
 
 PRECONDITION_NOTE = """
-⚠️ CRITICAL: This tool REQUIRES /claude-remote-control-init and /claude-remote-control-team_rules to be invoked first."""
+⚠️ CRITICAL: This tool REQUIRES /claude-mail-bridge-init and /claude-mail-bridge-team_rules to be invoked first."""
 
 
 def _validate_caller(caller_email: str, config) -> bool:
@@ -19,7 +19,7 @@ def _validate_caller(caller_email: str, config) -> bool:
 
 def _is_local_call() -> bool:
     """Check if call is from local (non-email) source."""
-    return os.environ.get("CLAUDE_REMOTE_CONTROL_LOCAL", "") == "true"
+    return os.environ.get("CLAUDE_MAIL_BRIDGE_LOCAL", "") == "true"
 
 
 async def _add_to_teammates(
@@ -208,11 +208,11 @@ async def add_to_teammates(
         ValueError: Email or alias already exists
         RuntimeError: If _init_skill_invoked or _team_rules_skill_invoked is False
 
-    ⚠️ CRITICAL: This tool REQUIRES /claude-remote-control-init and /claude-remote-control-team_rules to be invoked first."""
+    ⚠️ CRITICAL: This tool REQUIRES /claude-mail-bridge-init and /claude-mail-bridge-team_rules to be invoked first."""
     if not _init_skill_invoked:
-        raise RuntimeError("This tool REQUIRES /claude-remote-control-init to be invoked first.")
+        raise RuntimeError("This tool REQUIRES /claude-mail-bridge-init to be invoked first.")
     if not _team_rules_skill_invoked:
-        raise RuntimeError("This tool REQUIRES /claude-remote-control-team_rules to be invoked first.")
+        raise RuntimeError("This tool REQUIRES /claude-mail-bridge-team_rules to be invoked first.")
     return await _add_to_teammates(email, alias, caller_email)
 
 
@@ -243,11 +243,11 @@ async def remove_from_teammates(
         ValueError: Not found
         RuntimeError: If _init_skill_invoked or _team_rules_skill_invoked is False
 
-    ⚠️ CRITICAL: This tool REQUIRES /claude-remote-control-init and /claude-remote-control-team_rules to be invoked first."""
+    ⚠️ CRITICAL: This tool REQUIRES /claude-mail-bridge-init and /claude-mail-bridge-team_rules to be invoked first."""
     if not _init_skill_invoked:
-        raise RuntimeError("This tool REQUIRES /claude-remote-control-init to be invoked first.")
+        raise RuntimeError("This tool REQUIRES /claude-mail-bridge-init to be invoked first.")
     if not _team_rules_skill_invoked:
-        raise RuntimeError("This tool REQUIRES /claude-remote-control-team_rules to be invoked first.")
+        raise RuntimeError("This tool REQUIRES /claude-mail-bridge-team_rules to be invoked first.")
     return await _remove_from_teammates(identifier, caller_email)
 
 
@@ -274,11 +274,11 @@ async def get_teammates_list(
     Raises:
         RuntimeError: If _init_skill_invoked or _team_rules_skill_invoked is False
 
-    ⚠️ CRITICAL: This tool REQUIRES /claude-remote-control-init and /claude-remote-control-team_rules to be invoked first."""
+    ⚠️ CRITICAL: This tool REQUIRES /claude-mail-bridge-init and /claude-mail-bridge-team_rules to be invoked first."""
     if not _init_skill_invoked:
-        raise RuntimeError("This tool REQUIRES /claude-remote-control-init to be invoked first.")
+        raise RuntimeError("This tool REQUIRES /claude-mail-bridge-init to be invoked first.")
     if not _team_rules_skill_invoked:
-        raise RuntimeError("This tool REQUIRES /claude-remote-control-team_rules to be invoked first.")
+        raise RuntimeError("This tool REQUIRES /claude-mail-bridge-team_rules to be invoked first.")
     return await _get_teammates_list(caller_email)
 
 

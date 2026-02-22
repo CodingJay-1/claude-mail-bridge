@@ -10,7 +10,7 @@ from ....tmux_controller import TmuxController
 mcp = FastMCP("Presence System")
 
 PRECONDITION_NOTE = """
-⚠️ CRITICAL: This tool REQUIRES /claude-remote-control-init to be invoked first."""
+⚠️ CRITICAL: This tool REQUIRES /claude-mail-bridge-init to be invoked first."""
 
 # Helper function to get current tmux session ID
 def _get_current_tmux_session_id() -> str:
@@ -34,9 +34,9 @@ def get_presence(_init_skill_invoked: bool = False) -> str:
     Raises:
         RuntimeError: If _init_skill_invoked is False
 
-    ⚠️ CRITICAL: This tool REQUIRES /claude-remote-control-init to be invoked first."""
+    ⚠️ CRITICAL: This tool REQUIRES /claude-mail-bridge-init to be invoked first."""
     if not _init_skill_invoked:
-        raise RuntimeError("This tool REQUIRES /claude-remote-control-init to be invoked first.")
+        raise RuntimeError("This tool REQUIRES /claude-mail-bridge-init to be invoked first.")
     return PresenceManager().get_mode()
 
 @mcp.tool
@@ -56,9 +56,9 @@ def set_presence(mode: str, _init_skill_invoked: bool = False) -> str:
     Raises:
         RuntimeError: If _init_skill_invoked is False
 
-    ⚠️ CRITICAL: This tool REQUIRES /claude-remote-control-init to be invoked first."""
+    ⚠️ CRITICAL: This tool REQUIRES /claude-mail-bridge-init to be invoked first."""
     if not _init_skill_invoked:
-        raise RuntimeError("This tool REQUIRES /claude-remote-control-init to be invoked first.")
+        raise RuntimeError("This tool REQUIRES /claude-mail-bridge-init to be invoked first.")
     PresenceManager().set_mode(mode)
     return f"presence set to {mode}"
 
@@ -85,9 +85,9 @@ def set_dnd_mode(
         RuntimeError: If _init_skill_invoked is False
         ValueError: If mode is invalid or duration_minutes missing for "fixed" mode
 
-    ⚠️ CRITICAL: This tool REQUIRES /claude-remote-control-init to be invoked first."""
+    ⚠️ CRITICAL: This tool REQUIRES /claude-mail-bridge-init to be invoked first."""
     if not _init_skill_invoked:
-        raise RuntimeError("This tool REQUIRES /claude-remote-control-init to be invoked first.")
+        raise RuntimeError("This tool REQUIRES /claude-mail-bridge-init to be invoked first.")
 
     if mode not in ("off", "on", "fixed", "auto"):
         raise ValueError(f"Invalid mode: {mode}. Must be 'off', 'on', 'fixed', or 'auto'.")
@@ -99,7 +99,7 @@ def set_dnd_mode(
     tmux_session_id = _get_current_tmux_session_id()
 
     # Create or update DND settings
-    state_manager = StateManager(Path.home() / ".claude-remote-control")
+    state_manager = StateManager(Path.home() / ".claude-mail-bridge")
 
     if mode == "fixed":
         dnd_until = datetime.now(timezone.utc) + timedelta(minutes=duration_minutes)
