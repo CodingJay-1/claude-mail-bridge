@@ -1,4 +1,4 @@
-# Claude Remote Control
+# Claude Mail Bridge
 
 A remote control tool that keeps you connected with Claude Code even when you're away from your terminal.
 
@@ -19,11 +19,11 @@ A remote control tool that keeps you connected with Claude Code even when you're
 
 When you're away from your terminal, Claude can report progress and ask for decisions via email. Your email replies are automatically forwarded back to Claude.
 
-## Why CRC?
+## Why CMB?
 
-CRC is designed for specific scenarios where real-time solutions may not be ideal:
+CMB is designed for specific scenarios where real-time solutions may not be ideal:
 
-| Scenario | How CRC Helps |
+| Scenario | How CMB Helps |
 |-----------|----------------|
 | **Unstable networks** | Email works on weak 4G/5G connections that would break real-time streams |
 | **Offline-first** | Emails queue and deliver when network returns - no need to watch continuously |
@@ -32,14 +32,14 @@ CRC is designed for specific scenarios where real-time solutions may not be idea
 | **No extra infrastructure** | Uses your existing email - no servers to deploy or maintain |
 | **Team collaboration** | Email team members directly from Claude with attachments support |
 
-CRC works anywhere you have email access - on a plane, in a subway, or just without a stable internet connection.
+CMB works anywhere you have email access - on a plane, in a subway, or just without a stable internet connection.
 
 ## Installation
 
 ### 1. Install the Package
 
 ```bash
-pip install claude-remote-control
+pip install claude-mail-bridge
 ```
 
 ### 2. Set Environment Variable
@@ -48,7 +48,7 @@ SMTP password is configured via environment variable for security:
 
 ```bash
 # Add to ~/.bashrc or ~/.zshrc
-export CRC_SMTP_PASSWORD='your_smtp_password'
+export CMB_SMTP_PASSWORD='your_smtp_password'
 ```
 
 > **Getting SMTP Password**:
@@ -58,7 +58,7 @@ export CRC_SMTP_PASSWORD='your_smtp_password'
 ### 3. Run Setup Wizard
 
 ```bash
-claude-remote-control setup
+claude-mail-bridge setup
 ```
 
 Follow the prompts to enter:
@@ -69,12 +69,12 @@ Follow the prompts to enter:
 - **Your Alias**: Display name (optional)
 - **Machine Name**: Identifier for this machine (shown in email subjects)
 
-Configuration will be saved to `~/.claude-remote-control/config.json`
+Configuration will be saved to `~/.claude-mail-bridge/config.json`
 
 ### 4. Install Claude Code Plugin
 
 ```bash
-claude-remote-control install-claude-plugin
+claude-mail-bridge install-claude-plugin
 ```
 
 This installs:
@@ -85,7 +85,7 @@ This installs:
 ### 5. Start the Daemon
 
 ```bash
-claude-remote-control start
+claude-mail-bridge start
 ```
 
 ## Usage
@@ -94,26 +94,26 @@ claude-remote-control start
 
 ```bash
 # Start daemon
-claude-remote-control start
+claude-mail-bridge start
 
 # Stop daemon
-claude-remote-control stop
+claude-mail-bridge stop
 
 # Show status
-claude-remote-control status
+claude-mail-bridge status
 
 # Set presence status
-claude-remote-control presence set online   # At terminal
-claude-remote-control presence set away     # Away from terminal
+claude-mail-bridge presence set online   # At terminal
+claude-mail-bridge presence set away     # Away from terminal
 
 # Get current presence
-claude-remote-control presence get
+claude-mail-bridge presence get
 
 # Test email functionality
-claude-remote-control test-email
+claude-mail-bridge test-email
 
 # Uninstall plugin
-claude-remote-control uninstall
+claude-mail-bridge uninstall
 ```
 
 ### How to Trigger Remote Control
@@ -157,13 +157,13 @@ When your status is `away`, Claude will automatically:
 
 ```bash
 # Add team member
-claude-remote-control teammates add teammate@example.com --alias "John"
+claude-mail-bridge teammates add teammate@example.com --alias "John"
 
 # List team members
-claude-remote-control teammates list
+claude-mail-bridge teammates list
 
 # Remove team member
-claude-remote-control teammates remove teammate@example.com
+claude-mail-bridge teammates remove teammate@example.com
 ```
 
 **Have Claude email team members**:
@@ -206,9 +206,9 @@ Claude Code automatically invokes these skills based on context:
 
 | Skill | Trigger |
 |-------|---------|
-| `claude-remote-control-init` | Remote control keywords detected or session ends |
-| `claude-remote-control-wakeup` | Wakeup message received |
-| `claude-remote-control-team_rules` | Need to email team members |
+| `claude-mail-bridge-init` | Remote control keywords detected or session ends |
+| `claude-mail-bridge-wakeup` | Wakeup message received |
+| `claude-mail-bridge-team_rules` | Need to email team members |
 
 ## Workflow Example
 
@@ -232,11 +232,11 @@ Claude Code automatically invokes these skills based on context:
 
 ## Configuration File
 
-Configuration saved at `~/.claude-remote-control/config.json`:
+Configuration saved at `~/.claude-mail-bridge/config.json`:
 
 ```json
 {
-  "crc_email": {
+  "cmb_email": {
     "smtp_host": "smtp.qq.com",
     "smtp_port": 465,
     "imap_host": "imap.qq.com",
@@ -252,25 +252,25 @@ Configuration saved at `~/.claude-remote-control/config.json`:
 }
 ```
 
-**Note**: SMTP password is configured via `CRC_SMTP_PASSWORD` environment variable, not stored in config file.
+**Note**: SMTP password is configured via `CMB_SMTP_PASSWORD` environment variable, not stored in config file.
 
 ## Logs
 
-Log file location: `~/.claude-remote-control/logs/daemon.log`
+Log file location: `~/.claude-mail-bridge/logs/daemon.log`
 
 ## Troubleshooting
 
 ### Not receiving emails?
 
-1. Check if daemon is running: `claude-remote-control status`
-2. Check logs: `tail -f ~/.claude-remote-control/logs/daemon.log`
-3. Test email functionality: `claude-remote-control test-email`
+1. Check if daemon is running: `claude-mail-bridge status`
+2. Check logs: `tail -f ~/.claude-mail-bridge/logs/daemon.log`
+3. Test email functionality: `claude-mail-bridge test-email`
 
 ### Claude not triggering remote control?
 
 Ensure plugin is installed:
 ```bash
-claude-remote-control install-claude-plugin
+claude-mail-bridge install-claude-plugin
 ```
 
 Check if MCP services are registered:
@@ -284,8 +284,8 @@ You should see `presence_system`, `email_system`, `team_system`.
 
 ```bash
 # Clone repository
-git clone https://github.com/your-repo/claude-remote-control.git
-cd claude-remote-control
+git clone https://github.com/your-repo/claude-mail-bridge.git
+cd claude-mail-bridge
 
 # Install dev dependencies
 pip install -e ".[dev]"
