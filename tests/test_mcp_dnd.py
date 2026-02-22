@@ -25,7 +25,7 @@ class TestSetDNDMode:
 
     @patch('claude_mail_bridge.assets.mcps.presence_system.mcp.StateManager')
     @patch('claude_mail_bridge.assets.mcps.presence_system.mcp.TmuxController')
-    @patch('claude_mail_bridge.assets.mcps.presence_system.mcp._get_current_session_id')
+    @patch('claude_mail_bridge.assets.mcps.presence_system.mcp._get_current_tmux_session_id')
     def test_set_dnd_mode_off(self, mock_get_session_id, mock_tmux, mock_sm):
         """Test setting DND mode to 'off'."""
         # Setup mocks
@@ -56,7 +56,7 @@ class TestSetDNDMode:
 
     @patch('claude_mail_bridge.assets.mcps.presence_system.mcp.StateManager')
     @patch('claude_mail_bridge.assets.mcps.presence_system.mcp.TmuxController')
-    @patch('claude_mail_bridge.assets.mcps.presence_system.mcp._get_current_session_id')
+    @patch('claude_mail_bridge.assets.mcps.presence_system.mcp._get_current_tmux_session_id')
     def test_set_dnd_mode_on(self, mock_get_session_id, mock_tmux, mock_sm):
         """Test setting DND mode to 'on'."""
         mock_get_session_id.return_value = "session_test"
@@ -85,7 +85,7 @@ class TestSetDNDMode:
 
     @patch('claude_mail_bridge.assets.mcps.presence_system.mcp.StateManager')
     @patch('claude_mail_bridge.assets.mcps.presence_system.mcp.TmuxController')
-    @patch('claude_mail_bridge.assets.mcps.presence_system.mcp._get_current_session_id')
+    @patch('claude_mail_bridge.assets.mcps.presence_system.mcp._get_current_tmux_session_id')
     def test_set_dnd_mode_fixed(self, mock_get_session_id, mock_tmux, mock_sm):
         """Test setting DND mode to 'fixed' with duration."""
         mock_get_session_id.return_value = "session_test"
@@ -114,7 +114,7 @@ class TestSetDNDMode:
 
     @patch('claude_mail_bridge.assets.mcps.presence_system.mcp.StateManager')
     @patch('claude_mail_bridge.assets.mcps.presence_system.mcp.TmuxController')
-    @patch('claude_mail_bridge.assets.mcps.presence_system.mcp._get_current_session_id')
+    @patch('claude_mail_bridge.assets.mcps.presence_system.mcp._get_current_tmux_session_id')
     def test_set_dnd_mode_auto(self, mock_get_session_id, mock_tmux, mock_sm):
         """Test setting DND mode to 'auto'."""
         mock_get_session_id.return_value = "session_test"

@@ -152,7 +152,7 @@ def test_config_from_dict_integration():
     """Test Config.from_dict creates proper EmailConfig."""
     with patch.dict(os.environ, {'CMB_SMTP_PASSWORD': 'test_auth_code'}):
         config_data = {
-            "crc_email": {
+            "cmb_email": {
                 "smtp_host": "smtp.qq.com",
                 "smtp_port": 465,
                 "imap_host": "imap.qq.com",

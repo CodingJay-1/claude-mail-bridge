@@ -65,7 +65,7 @@ class TestPresenceState:
     def test_custom_state_dir_from_env(self, tmp_path, monkeypatch):
         """State directory should be customizable via environment variable."""
         custom_dir = tmp_path / "custom"
-        monkeypatch.setenv("CLAUDE_REMOTE_CONTROL_STATE_DIR", str(custom_dir))
+        monkeypatch.setenv("CLAUDE_MAIL_BRIDGE_STATE_DIR", str(custom_dir))
 
         manager = PresenceManager()
         manager.set_mode("away")

@@ -486,7 +486,7 @@ def test_daemon_config_reload():
 
         # Create initial config
         initial_config_data = {
-            "crc_email": {
+            "cmb_email": {
                 "smtp_host": "smtp.test.com",
                 "smtp_port": 465,
                 "imap_host": "imap.test.com",

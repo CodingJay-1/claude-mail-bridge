@@ -31,7 +31,7 @@ def test_team_system_add_to_teammates_permission_check():
 
             # Should raise PermissionError for unauthorized caller
             with pytest.raises(PermissionError):
-                asyncio.run(_add_to_teammates(
+                asyncio.run(_add_to_teammates(_init_skill_invoked=True, _team_rules_skill_invoked=True,
                     email="charlie@example.com",
                     alias=None,
                     caller_email="charlie@example.com"  # Not in receiver
@@ -67,7 +67,9 @@ def test_team_system_add_to_teammates_success():
                 result = asyncio.run(_add_to_teammates(
                     email="charlie@example.com",
                     alias=None,
-                    caller_email="user@example.com"  # Authorized caller
+                    caller_email="user@example.com",  # Authorized caller
+                    _init_skill_invoked=True,
+                    _team_rules_skill_invoked=True
                 ))
 
                 # Should succeed
@@ -101,7 +103,7 @@ def test_team_system_add_to_teammates_with_alias():
             with patch('claude_mail_bridge.assets.mcps.team_system.mcp._save_config') as mock_save:
                 from claude_mail_bridge.assets.mcps.team_system.mcp import _add_to_teammates
 
-                result = asyncio.run(_add_to_teammates(
+                result = asyncio.run(_add_to_teammates(_init_skill_invoked=True, _team_rules_skill_invoked=True,
                     email="charlie@example.com",
                     alias="Charlie",
                     caller_email="user@example.com"
@@ -140,7 +142,7 @@ def test_team_system_add_to_teammates_duplicate_email():
 
             # Should raise ValueError for duplicate email
             with pytest.raises(ValueError) as exc_info:
-                asyncio.run(_add_to_teammates(
+                asyncio.run(_add_to_teammates(_init_skill_invoked=True, _team_rules_skill_invoked=True,
                     email="alice@example.com",  # Already in list
                     alias=None,
                     caller_email="user@example.com"
@@ -177,7 +179,9 @@ def test_team_system_remove_from_teammates():
 
                 result = asyncio.run(_remove_from_teammates(
                     identifier="alice@example.com",
-                    caller_email="user@example.com"
+                    caller_email="user@example.com",
+                    _init_skill_invoked=True,
+                    _team_rules_skill_invoked=True
                 ))
 
                 assert "removed" in result.lower()
@@ -247,7 +251,10 @@ def test_team_system_get_teammates_list():
 
             from claude_mail_bridge.assets.mcps.team_system.mcp import _get_teammates_list
 
-            result = asyncio.run(_get_teammates_list())
+            result = asyncio.run(_get_teammates_list(
+                    _init_skill_invoked=True,
+                    _team_rules_skill_invoked=True
+                ))
 
             # Now returns list of dicts with email and alias
             assert len(result) == 2
