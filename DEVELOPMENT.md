@@ -1,4 +1,4 @@
-# Claude Remote Control - 开发文档
+# Claude Mail Bridge - 开发文档
 
 本文档面向开发者，介绍项目架构、开发环境、测试和贡献指南。
 
@@ -27,7 +27,7 @@
                     读取/写入状态文件
                            ↓
 ┌─────────────────────────────────────────────────────────────┐
-│                 ~/.claude-remote-control/                    │
+│                 ~/.claude-mail-bridge/                       │
 │  - config.json     配置文件                                   │
 │  - presence.json   用户在线状态                               │
 │  - sessions/       会话状态                                   │
@@ -39,9 +39,9 @@
 ### 核心组件
 
 1. **Skills** - Claude 的行为指南
-   - `claude-remote-control-init`: 初始化行为指南
-   - `claude-remote-control-wakeup`: 唤醒响应处理
-   - `claude-remote-control-team_rules`: 团队通信规则
+   - `claude-mail-bridge-init`: 初始化行为指南
+   - `claude-mail-bridge-wakeup`: 唤醒响应处理
+   - `claude-mail-bridge-team_rules`: 团队通信规则
 
 2. **MCP Servers** - 模型上下文协议服务
    - `presence_system`: 用户在线状态管理
@@ -66,8 +66,8 @@
 ## 项目结构
 
 ```
-claude-remote-control/
-├── src/claude_remote_control/
+claude-mail-bridge/
+├── src/claude_mail_bridge/
 │   ├── __init__.py
 │   ├── cli.py                    # CLI 入口
 │   ├── cli_teammates.py          # teammates 子命令
@@ -88,11 +88,11 @@ claude-remote-control/
 │       ├── session_start.py
 │       ├── permission_request.py
 │       └── stop.py
-├── src/claude_remote_control/assets/
+├── src/claude_mail_bridge/assets/
 │   ├── skills/                   # Claude Code Skills
-│   │   ├── claude-remote-control-init/
-│   │   ├── claude-remote-control-wakeup/
-│   │   └── claude-remote-control-team_rules/
+│   │   ├── claude-mail-bridge-init/
+│   │   ├── claude-mail-bridge-wakeup/
+│   │   └── claude-mail-bridge-team_rules/
 │   └── mcps/                     # MCP Servers
 │       ├── presence_system/
 │       ├── email_system/
@@ -108,8 +108,8 @@ claude-remote-control/
 ### 1. 克隆仓库
 
 ```bash
-git clone https://github.com/your-repo/claude-remote-control.git
-cd claude-remote-control
+git clone https://github.com/your-repo/claude-mail-bridge.git
+cd claude-mail-bridge
 ```
 
 ### 2. 创建虚拟环境
@@ -128,7 +128,7 @@ pip install -e ".[dev]"
 ### 4. 设置环境变量
 
 ```bash
-export CRC_SMTP_PASSWORD='your_smtp_password'
+export CMB_SMTP_PASSWORD='your_smtp_password'
 ```
 
 ### 5. 运行测试
@@ -141,11 +141,11 @@ pytest
 
 ### 配置文件格式
 
-配置保存在 `~/.claude-remote-control/config.json`：
+配置保存在 `~/.claude-mail-bridge/config.json`：
 
 ```json
 {
-  "crc_email": {
+  "cmb_email": {
     "smtp_host": "smtp.qq.com",
     "smtp_port": 465,
     "imap_host": "imap.qq.com",
@@ -159,7 +159,7 @@ pytest
 }
 ```
 
-**注意**：SMTP 密码通过 `CRC_SMTP_PASSWORD` 环境变量配置，不存储在配置文件中。
+**注意**：SMTP 密码通过 `CMB_SMTP_PASSWORD` 环境变量配置，不存储在配置文件中。
 
 ### Config 类
 
@@ -175,7 +175,7 @@ class EmailConfig:
     @property
     def password(self) -> str:
         """从环境变量获取密码"""
-        return os.environ.get('CRC_SMTP_PASSWORD')
+        return os.environ.get('CMB_SMTP_PASSWORD')
 
 @dataclass
 class Config:
@@ -238,7 +238,7 @@ pytest
 pytest tests/test_danger.py -v
 
 # 查看覆盖率
-pytest --cov=claude_remote_control
+pytest --cov=claude_mail_bridge
 ```
 
 ### 关键测试
