@@ -164,7 +164,7 @@ class _EmailFormatter:
 
         session_info = ""
         if session_parts:
-            session_info = "🖼️ " + "\n🖼️ ".join(session_parts) + "\n\n"
+            session_info = "🖼️ Session Info:\n" + "\n".join(session_parts) + "\n\n"
 
         # Determine footer based on type and timeout
         if type == "question":
