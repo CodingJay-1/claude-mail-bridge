@@ -27,8 +27,12 @@ def test_mail_user_and_wait_requires_init_skill_invoked():
 
 def test_mail_user_and_wait_with_init_skill_invoked_true():
     """Test that mail_user_and_wait proceeds when _init_skill_invoked is True."""
+    import os
     from claude_mail_bridge.config import Config, EmailConfig
     from claude_mail_bridge.assets.mcps.email_system.mcp import mail_user_and_wait
+
+    # Set the environment variable for password
+    os.environ["CMB_SMTP_PASSWORD"] = "testpass"
 
     # Access the wrapped function
     wrapped_func = mail_user_and_wait.fn
@@ -47,8 +51,7 @@ def test_mail_user_and_wait_with_init_skill_invoked_true():
                         smtp_port=587,
                         imap_host="imap.example.com",
                         imap_port=993,
-                        user="user@example.com",
-                        password="testpass"
+                        user="user@example.com"
                     ),
                     receiver_email="receiver@example.com",
                     machine_name="test-machine"
@@ -103,8 +106,12 @@ def test_mail_teammates_init_not_invoked():
 
 def test_mail_teammates_with_init_skill_invoked_true():
     """Test that mail_teammates proceeds when _init_skill_invoked is True."""
+    import os
     from claude_mail_bridge.config import Config, EmailConfig
     from claude_mail_bridge.assets.mcps.email_system.mcp import mail_teammates
+
+    # Set the environment variable for password
+    os.environ["CMB_SMTP_PASSWORD"] = "testpass"
 
     # Access the wrapped function
     wrapped_func = mail_teammates.fn
@@ -123,8 +130,7 @@ def test_mail_teammates_with_init_skill_invoked_true():
                         smtp_port=587,
                         imap_host="imap.example.com",
                         imap_port=993,
-                        user="user@example.com",
-                        password="testpass"
+                        user="user@example.com"
                     ),
                     receiver_email="receiver@example.com",
                     receiver_alias="sender",
@@ -147,9 +153,10 @@ def test_mail_teammates_with_init_skill_invoked_true():
                             type="question"
                         ))
 
-                        # Should return success message, not raise RuntimeError
-                        assert "Email sent to" in result
-                        assert "teammate@example.com" in result
+                        # Should return structured dict with status and message
+                        assert result["status"] == "success"
+                        assert "Email sent to" in result["message"]
+                        assert "teammate@example.com" in result["message"]
 
 
 @pytest.mark.asyncio
@@ -196,10 +203,14 @@ async def test_mail_teammates_requires_user_approval():
 
 def test_mail_user_and_wait_with_valid_attachment():
     """Test mail_user_and_wait with valid attachment."""
+    import os
     import tempfile
     from pathlib import Path
     from claude_mail_bridge.config import Config, EmailConfig
     from claude_mail_bridge.assets.mcps.email_system.mcp import mail_user_and_wait
+
+    # Set the environment variable for password
+    os.environ["CMB_SMTP_PASSWORD"] = "testpass"
 
     wrapped_func = mail_user_and_wait.fn
 
@@ -222,8 +233,7 @@ def test_mail_user_and_wait_with_valid_attachment():
                             smtp_port=587,
                             imap_host="imap.example.com",
                             imap_port=993,
-                            user="user@example.com",
-                            password="testpass"
+                            user="user@example.com"
                         ),
                         receiver_email="receiver@example.com",
                         machine_name="test-machine"
@@ -258,8 +268,12 @@ def test_mail_user_and_wait_with_valid_attachment():
 
 def test_mail_user_and_wait_with_invalid_attachment_raises_value_error():
     """Test mail_user_and_wait with invalid attachment raises ValueError."""
+    import os
     from claude_mail_bridge.config import Config, EmailConfig
     from claude_mail_bridge.assets.mcps.email_system.mcp import mail_user_and_wait
+
+    # Set the environment variable for password
+    os.environ["CMB_SMTP_PASSWORD"] = "testpass"
 
     wrapped_func = mail_user_and_wait.fn
 
@@ -276,8 +290,7 @@ def test_mail_user_and_wait_with_invalid_attachment_raises_value_error():
                         smtp_port=587,
                         imap_host="imap.example.com",
                         imap_port=993,
-                        user="user@example.com",
-                        password="testpass"
+                        user="user@example.com"
                     ),
                     receiver_email="receiver@example.com"
                 )
@@ -301,10 +314,14 @@ def test_mail_user_and_wait_with_invalid_attachment_raises_value_error():
 
 def test_mail_teammates_with_valid_attachment():
     """Test mail_teammates with valid attachment."""
+    import os
     import tempfile
     from pathlib import Path
     from claude_mail_bridge.config import Config, EmailConfig
     from claude_mail_bridge.assets.mcps.email_system.mcp import mail_teammates
+
+    # Set the environment variable for password
+    os.environ["CMB_SMTP_PASSWORD"] = "testpass"
 
     wrapped_func = mail_teammates.fn
 
@@ -326,8 +343,7 @@ def test_mail_teammates_with_valid_attachment():
                             smtp_port=587,
                             imap_host="imap.example.com",
                             imap_port=993,
-                            user="user@example.com",
-                            password="testpass"
+                            user="user@example.com"
                         ),
                         receiver_email="receiver@example.com",
                         receiver_alias="Test User",
@@ -354,6 +370,8 @@ def test_mail_teammates_with_valid_attachment():
                             # Verify send_email was called with attachments
                             call_args = mock_sender.return_value.send_email.call_args
                             assert call_args[1]['attachments'] == [temp_path]
-                            assert "Email sent" in result
+                            # Should return structured dict with status and message
+                            assert result["status"] == "success"
+                            assert "Email sent" in result["message"]
     finally:
         Path(temp_path).unlink()

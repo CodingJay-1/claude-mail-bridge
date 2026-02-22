@@ -70,7 +70,7 @@ When user status is `away`:
 
 1. **Explicit stop instruction** - User explicitly indicates they are leaving or stopping
    - Examples: "stop", "够了", "不用了"
-   - After receiving such instruction, send a final summary email (with timeout_minutes = 0, only use in this scenario) and stop
+   - No further emails needed for this stop
 
 2. **No response timeout** - User does not respond to a `question` type email within the timeout period
     - No further emails needed for this stop

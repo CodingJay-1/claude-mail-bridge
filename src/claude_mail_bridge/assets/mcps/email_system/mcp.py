@@ -220,7 +220,7 @@ async def mail_user_and_wait(
     type: str,
     timeout_minutes: int = 120,
     attachments: list[str] = []
-) -> str:
+) -> dict:
     """Send email to user and wait for reply.
 
     Used to get input when user is not at the terminal. Sends an email
@@ -247,7 +247,7 @@ async def mail_user_and_wait(
         attachments: List of file paths to attach (optional)
 
     Returns:
-        User's reply content
+        {"mail_response": "User's reply content"}
 
     Raises:
         ValueError: If type is not "question" or "conclusion", or attachment validation fails
@@ -258,7 +258,8 @@ async def mail_user_and_wait(
     ⚠️ ALL 5 parameters (_init_skill_invoked, subject, background, content, type) are REQUIRED in every call."""
     if not _init_skill_invoked:
         raise RuntimeError("This tool REQUIRES /claude-mail-bridge-init to be invoked first.")
-    return await _send_email_and_wait(subject, background, content, type, timeout_minutes, attachments)
+    result = await _send_email_and_wait(subject, background, content, type, timeout_minutes, attachments)
+    return {"mail_response": result}
 
 
 async def _send_teammates_email(
@@ -361,7 +362,7 @@ async def mail_teammates(
     content: str,
     type: str,
     attachments: list[str] = []
-) -> str:
+) -> dict:
     """Send email to team member (non-blocking).
 
     ⚠️ CRITICAL: This tool REQUIRES /claude-mail-bridge-init and /claude-mail-bridge-team_rules to be invoked first.
@@ -391,7 +392,7 @@ async def mail_teammates(
         attachments: List of file paths to attach (optional)
 
     Returns:
-        Send result
+        {"status": "success", "message": "Email sent to recipient (email@example.com)"}
 
     Raises:
         ValueError: If type is invalid, email/alias not in teammates_mail_list, or attachment validation fails
@@ -409,7 +410,8 @@ async def mail_teammates(
             "Confirm with the user in natural language the recipient, subject, and content summary. "
             "Then set _user_check_and_approved=True."
         )
-    return await _send_teammates_email(to, subject, background, content, type, attachments)
+    message = await _send_teammates_email(to, subject, background, content, type, attachments)
+    return {"status": "success", "message": message}
 
 
 if __name__ == "__main__":
