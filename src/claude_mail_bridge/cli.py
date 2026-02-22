@@ -70,7 +70,12 @@ def setup():
         imap_host = click.prompt("IMAP host", type=str)
         imap_port = click.prompt("IMAP port", type=int, default=993)
 
-    password = click.prompt("Authorization code / App password", type=str, hide_input=True)
+    # Password is set via environment variable CMB_SMTP_PASSWORD
+    click.echo("\n[Password] - Set via environment variable")
+    click.echo("Please set CMB_SMTP_PASSWORD environment variable:")
+    click.echo("  export CMB_SMTP_PASSWORD='your_authorization_code'")
+    click.echo("Or add to your ~/.bashrc for persistence:")
+    click.echo("  echo \"export CMB_SMTP_PASSWORD='your_authorization_code'\" >> ~/.bashrc")
 
     click.echo("\n[Receiver Email] - Your personal email to receive requests and send commands")
     receiver_email = click.prompt("Receiver email address", type=str)
@@ -83,15 +88,14 @@ def setup():
     default_name = socket.gethostname().split('.')[0]
     machine_name = click.prompt("Machine name", type=str, default=default_name)
 
-    # Create config
+    # Create config (password from env var)
     config = Config(
         email=EmailConfig(
             smtp_host=smtp_host,
             smtp_port=smtp_port,
             imap_host=imap_host,
             imap_port=imap_port,
-            user=system_email,
-            password=password
+            user=system_email
         ),
         receiver_email=receiver_email,
         receiver_alias=receiver_alias,
@@ -107,8 +111,7 @@ def setup():
                 "smtp_port": config.email.smtp_port,
                 "imap_host": config.email.imap_host,
                 "imap_port": config.email.imap_port,
-                "user": config.email.user,
-                "password": config.email.password
+                "user": config.email.user
             },
             "receiver_email": config.receiver_email,
             "receiver_alias": config.receiver_alias,

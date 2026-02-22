@@ -6,6 +6,7 @@
     "imap_port": 993,
     "user": "your_email@example.com"
   },
+  "_note_password": "Set CMB_SMTP_PASSWORD environment variable instead of storing password here",
   "receiver_email": "your_personal_email@example.com",
   "receiver_alias": "Your Name",
   "machine_name": "my-machine",
