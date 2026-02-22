@@ -1,1 +1,1 @@
-"""MCP servers package for Claude Remote Control."""
+"""MCP servers package for Claude Mail Bridge."""

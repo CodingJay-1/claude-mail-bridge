@@ -21,6 +21,6 @@ class TestSessionStartHook:
 
         captured = capsys.readouterr()
         # Should include behavior guidelines
-        assert "Claude Remote Control" in captured.out
+        assert "Claude Mail Bridge" in captured.out
         assert "mail_user_and_wait" in captured.out
         assert "get_presence" in captured.out

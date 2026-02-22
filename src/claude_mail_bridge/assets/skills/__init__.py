@@ -1,1 +1,1 @@
-"""Skills package for Claude Remote Control."""
+"""Skills package for Claude Mail Bridge."""

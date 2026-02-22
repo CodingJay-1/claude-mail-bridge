@@ -672,7 +672,7 @@ Reply mail me - Deny and communicate with Claude via email
         try:
             machine_name = self.config.machine_name or "unknown"
 
-            body = f"""[CMB] Request invalid"""
+            body = f"""[CMB] Request invalid
 
 Request ID: #{entity_id}
 Status: {reason}
@@ -733,9 +733,9 @@ If you need to continue communication, please reply to the latest session or per
             The option number as a string (e.g., '1', '2'), or None if not found
 
         Matching rules:
-        - yes → matches option line containing "yes"
-        - no → matches option line containing "no"
-        - always → matches option line containing both "yes" AND ("don't ask" or "allow")
+        - yes: matches option line containing "yes"
+        - no: matches option line containing "no"
+        - always: matches option line containing both "yes" AND ("don't ask" or "allow")
         """
         # Extract all option lines (e.g., "1. Yes", "2) No", "(3) Yes, and don't ask again")
         option_lines = re.findall(r'^\s*(\d+)[\.\)]\s*(.+)$', screen_content, re.MULTILINE)

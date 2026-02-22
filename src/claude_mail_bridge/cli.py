@@ -33,7 +33,7 @@ def main(ctx):
 @main.command()
 def setup():
     """Interactive setup for first-time use."""
-    click.echo("Claude Remote Control Setup")
+    click.echo("Claude Mail Bridge Setup")
     click.echo("=" * 40)
 
     config_path = Path.home() / ".claude-mail-bridge" / "config.json"
@@ -152,7 +152,7 @@ def install_claude_plugin_command():
 
 @main.command()
 def uninstall():
-    """Uninstall Claude Remote Control plugins."""
+    """Uninstall Claude Mail Bridge plugins."""
     if click.confirm("Uninstall all Claude Code plugins?", default=False):
         uninstall_claude_plugin()
 

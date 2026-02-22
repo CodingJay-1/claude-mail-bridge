@@ -1,1 +1,1 @@
-"""Assets package for Claude Remote Control."""
+"""Assets package for Claude Mail Bridge."""
