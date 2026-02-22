@@ -20,10 +20,10 @@ from . import cli_teammates
 @click.version_option(version='0.1.0')
 @click.pass_context
 def main(ctx):
-    """Claude Remote Control - Remote management for Claude Code."""
+    """Claude Mail Bridge - Remote management for Claude Code."""
     if ctx.invoked_subcommand is None:
         # No subcommand, check if setup needed
-        config_path = Path.home() / ".claude-remote-control" / "config.json"
+        config_path = Path.home() / ".claude-mail-bridge" / "config.json"
         if not config_path.exists():
             ctx.invoke(setup)
         else:
@@ -36,7 +36,7 @@ def setup():
     click.echo("Claude Remote Control Setup")
     click.echo("=" * 40)
 
-    config_path = Path.home() / ".claude-remote-control" / "config.json"
+    config_path = Path.home() / ".claude-mail-bridge" / "config.json"
 
     # Check if already configured
     if config_path.exists():
@@ -124,7 +124,7 @@ def setup():
     if click.confirm("\nInstall Claude Code plugin?", default=True):
         install_claude_plugin()
 
-    click.echo("\nSetup complete! Run 'claude-remote-control start' to begin.")
+    click.echo("\nSetup complete! Run 'claude-mail-bridge start' to begin.")
 
 
 def install_claude_plugin():
@@ -254,7 +254,7 @@ def _uninstall_skills():
         return 0
 
     removed = 0
-    for skill_dir in skills_dir.glob("claude-remote-control-*"):
+    for skill_dir in skills_dir.glob("claude-mail-bridge-*"):
         if skill_dir.is_dir():
             shutil.rmtree(skill_dir)
             click.echo(f"  - {skill_dir.name}")
@@ -324,7 +324,7 @@ def start():
     """Start the daemon."""
     config_path = get_config_path()
     if not config_path.exists():
-        click.echo("Error: Not configured. Run 'claude-remote-control setup' first.")
+        click.echo("Error: Not configured. Run 'claude-mail-bridge setup' first.")
         sys.exit(1)
 
     # Kill any existing daemon processes first (one user = one daemon)
@@ -380,7 +380,7 @@ def _run_daemon():
     """Internal command to run the daemon."""
     config_path = get_config_path()
     config = load_config(config_path)
-    state_path = Path.home() / ".claude-remote-control"
+    state_path = Path.home() / ".claude-mail-bridge"
 
     # Setup root logger - logs only to file
     logger = setup_root_logger(config.log_file)
@@ -457,7 +457,7 @@ def status():
         click.echo("Status: Not configured")
         return
 
-    state_path = Path.home() / ".claude-remote-control"
+    state_path = Path.home() / ".claude-mail-bridge"
     sessions_path = state_path / "sessions"
     requests_path = state_path / "requests"
 
@@ -520,7 +520,7 @@ def test_email(timeout: int):
     """Send a test email and wait for reply (for development/debugging)."""
     config_path = get_config_path()
     if not config_path.exists():
-        click.echo("Error: Not configured. Run 'claude-remote-control setup' first.")
+        click.echo("Error: Not configured. Run 'claude-mail-bridge setup' first.")
         sys.exit(1)
 
     config = load_config(config_path)
