@@ -5,10 +5,10 @@ A remote control tool that keeps you connected with Claude Code even when you're
 ## How It Works
 
 ```
-┌─────────────────┐         Email          ┌─────────────────┐
+┌─────────────────┐         Email         ┌─────────────────┐
 │                 │ ◄───────────────────► │                 │
 │   Claude Code   │                       │   Your Email    │
-│   (tmux/term)   │                       │   (phone/PC)    │
+│   (tmux)        │                       │   (phone/PC)    │
 │                 │                       │                 │
 └─────────────────┘                       └─────────────────┘
         │
